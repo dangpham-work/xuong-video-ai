@@ -56,17 +56,21 @@ Xét từ trên xuống, gặp dòng nào khớp thì dừng:
 
 ## 5. Bảng phân công Giai đoạn 0
 
-| Thẻ | Mức | Làm | Model · effort | Kiểm |
-| :--- | :--- | :--- | :--- | :--- |
-| T0.1 Repo riêng, cắt CI, test baseline | 1 | Claude (Đăng duyệt tạo repo) | Sonnet 5.5 · medium | Đăng tự duyệt |
-| T0.2 Walking skeleton | 2 | Claude (lần đầu) | Sonnet 5.5 · high | Antigravity · Medium |
-| T0.3 Đổi tên, dọn link | 1 | Codex (hết lượt thì Sonnet 5.5) | — | Claude soát; Đăng tự duyệt |
-| T0.4 Bản đồ mã nguồn | 2 | **Đăng** lần luồng; Claude soát | Haiku 5.5 tra cứu, Sonnet 5.5 soát | Đăng |
-| T0.5 Chuẩn hóa tiếng Việt cho giọng đọc | 3 (đụng đồng bộ tiếng và chữ) | Claude. Module đọc số: Sonnet; nối vào pipeline: Opus | Sonnet 5.5 · high; Opus 5.5 · high | Antigravity · High; Đăng nghe |
-| T0.6 Ngắt dòng phụ đề | 2 | Claude (lần đầu) | Sonnet 5.5 · high | Antigravity · Medium |
-| T0.7 Giọng VieNeu-TTS | 2 | Claude (lần đầu bọc TTS) | Sonnet 5.5 · high | Antigravity · Medium; Đăng nghe |
-| T0.8 Giọng FPT.AI và dự phòng | 2, đụng khóa và dịch vụ trả phí | Claude | Opus 5.5 · medium | Antigravity · Medium |
-| T0.9 Docker Compose, nghiệm thu | 2 | Claude | Sonnet 5.5 · medium | Antigravity · High (nghiệm thu cả giai đoạn) |
+Đăng duyệt cách chia này ngày 05/12/2026: Claude làm phần chính, Codex làm phần phụ theo mẫu, Antigravity kiểm thử song song.
+
+| Thẻ | Mức | Claude (phần chính) | Codex (phần phụ, có test viết sẵn) | Model của Claude · effort | Kiểm |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| T0.1 Repo riêng, cắt CI, test baseline | 1 | Toàn bộ (Đăng duyệt tạo repo) | — | Sonnet 5.5 · medium | Đăng tự duyệt |
+| T0.2 Walking skeleton | 2 | Script smoke và bộ mẫu (lần đầu) | — | Sonnet 5.5 · high | Antigravity · Medium |
+| T0.3 Đổi tên, dọn link | 1 | Soát PR | **Toàn bộ** (hết lượt thì Sonnet 5.5) | — | Antigravity · Low; Đăng tự duyệt |
+| T0.4 Bản đồ mã nguồn | 2 | Soát lại | — | Haiku 5.5 tra cứu, Sonnet 5.5 soát | **Đăng** tự lần luồng |
+| T0.5 Chuẩn hóa tiếng Việt cho giọng đọc | 3 (đụng đồng bộ tiếng và chữ) | Module đọc số; nối vào `generate_audio`; ghép mốc phụ đề | Thêm từ viết tắt vào `doc_chu.yaml`; chuyển bảng ca của Đăng thành test | Sonnet 5.5 · high; Opus 5.5 · high | Antigravity · High; Đăng nghe |
+| T0.6 Ngắt dòng phụ đề | 2 | Hàm ngắt dòng, nối vào `subtitle_shaping` (lần đầu) | Bộ dữ liệu test (30 câu bán hàng, 20 từ ghép) theo khung Claude viết sẵn | Sonnet 5.5 · high | Antigravity · Medium |
+| T0.7 Giọng VieNeu-TTS | 2 | Nhà cung cấp `vieneu:` (lần đầu bọc TTS) | Danh sách giọng trong cấu hình mẫu; mục VieNeu trong README | Sonnet 5.5 · high | Antigravity · Medium; Đăng nghe |
+| T0.8 Giọng FPT.AI và dự phòng | 2, đụng khóa và dịch vụ trả phí | Toàn bộ | — | Opus 5.5 · medium | Antigravity · Medium (chỉ giả lập) |
+| T0.9 Docker Compose, nghiệm thu | 2 | `docker-compose`, smoke nghiệm thu | Mục hướng dẫn chạy Docker trong README | Sonnet 5.5 · medium | Antigravity · High (nghiệm thu cả giai đoạn) |
+
+**Nhịp chạy:** Claude làm thẻ N rồi mở PR. Trong lúc Antigravity kiểm thẻ N, Codex làm phần phụ (ví dụ T0.3 chạy trong lúc Antigravity kiểm T0.2). Claude soát phần của Codex. Đăng duyệt merge. Mỗi lúc chỉ một công cụ viết code (mục 8).
 
 ## 6. Một thẻ đi qua ba công cụ thế nào
 
