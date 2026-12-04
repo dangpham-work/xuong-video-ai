@@ -25,7 +25,14 @@ Từ đề bài của Đăng (05/12/2026):
 - Edge TTS chỉ làm dự phòng miễn phí khi thử nghiệm.
 - Lộ trình 4 giai đoạn; chỉ sang giai đoạn sau khi giai đoạn trước đạt đủ tiêu chí.
 
-Cách tổ chức repo (Claude đề xuất ngày 05/12/2026, Đăng yêu cầu dựng bộ tài liệu theo cách làm của các dự án khác):
+Đăng chốt ngày 05/12/2026 (đồng ý mọi đề xuất trong "Chỗ trống Đăng điền"):
+- Kế hoạch Giai đoạn 0 được duyệt; repo riêng tư `dangpham-work/xuong-video-ai`.
+- M10 chỉ bản địa hóa video có quyền dùng; bỏ remix chống trùng lặp và tự xóa watermark.
+- Thay model phi thương mại và AGPL theo bảng giấy phép; nhân bản giọng và avatar cần người được nhân bản đồng ý; nhãn AI luôn bật với video có avatar, nhép môi, giọng nhân bản.
+- CI của repo riêng chỉ giữ Ubuntu Python 3.11; bỏ job Windows, lịch chạy của `security.yml`, tự đẩy image GHCR.
+- Bảng chọn model ở [phân-công.md](phân-công.md) mục 9.
+
+Cách tổ chức repo (Claude đề xuất, Đăng duyệt cùng ngày):
 - Clone tại `~/VSCODE/xvai`, từ commit `0be6677` (v1.3.11, 02/12/2026) của repo gốc.
 - Tài liệu riêng của Xưởng đặt ở `docs/xvai/`, tách khỏi `docs/` của repo gốc để khi lấy bản vá từ `upstream` không bị đè.
 - `AGENTS.md` ngắn, chỉ chứa luật; đề bài để riêng ở `đề-bài.md` vì đề bài dài khoảng 55 KB, nạp vào mọi phiên thì tốn context mà AI dễ bỏ sót luật.
@@ -73,23 +80,23 @@ Kiểm ngày 05/12/2026 qua Hugging Face API (trọng số) và GitHub API (code
 
 ## Chỗ trống Đăng điền
 
-Mỗi dòng đã có đề xuất. Đăng sửa cột "Đăng chốt" một lượt; để trống nghĩa là đồng ý với đề xuất.
+Mỗi dòng đã có đề xuất. Đăng sửa cột "Đăng chốt" một lượt; để trống nghĩa là đồng ý với đề xuất. Ngày 05/12/2026 Đăng đồng ý cả 13 đề xuất.
 
 | # | Câu hỏi | Đề xuất | Đăng chốt |
 | :--- | :--- | :--- | :--- |
-| 1 | Duyệt kế hoạch Giai đoạn 0 ([plans/2026-12-05-kế-hoạch-0-dọn-nền.md](plans/2026-12-05-kế-hoạch-0-dọn-nền.md))? | Duyệt, sau khi nhờ ứng dụng Gemini phản biện | |
-| 2 | Tạo repo riêng tư `xuong-video-ai` trên tài khoản GitHub `dangpham-work`? | Có | |
-| 3 | M10: bỏ "remix chống trùng lặp" và tự xóa watermark, chỉ bản địa hóa video có quyền dùng, thêm ô xác nhận quyền khi dán link? | Có (xem "Giới hạn đã biết") | |
-| 4 | Giấy phép: thay các model phi thương mại và AGPL bằng model ở cột "thay bằng" của bảng giấy phép? | Có | |
-| 5 | Nhân bản giọng và avatar chỉ cho người đã đồng ý (chủ tài khoản, hoặc có bản ghi đồng ý)? | Có | |
-| 6 | Nhãn AI: video thường bật hoặc tắt tùy người dùng; video có avatar, nhép môi, giọng nhân bản thì luôn bật? | Có. Kiểm lại chính sách từng sàn và quy định của Việt Nam khi làm M8 | |
-| 7 | FPT.AI TTS: Đăng đã có API key chưa, có muốn tốn tiền thử không? | Làm code và test giả lập trước; gọi thật khi Đăng đặt key vào `.env` | |
-| 8 | Cắt CI của repo riêng tư: chỉ giữ Ubuntu Python 3.11, tắt job Windows, tắt lịch chạy của `security.yml` và `docker-ghcr.yml`? | Có, làm ở thẻ T0.1 | |
-| 9 | Bảng chọn model ở [phân-công.md](phân-công.md) mục 9? | Duyệt bản đề xuất | |
-| 10 | LLM mặc định cho bản thương mại (câu hỏi mở 1 của đề bài) | Chọn khi làm trạm `script` ở Giai đoạn 1; các model đề bài liệt kê đã cũ | |
-| 11 | Thuê GPU theo giờ hay dùng API cloud ở giai đoạn đầu (câu hỏi mở 2) | Giai đoạn 0–1 chạy CPU và API cloud; quyết định khi mở Giai đoạn 3 | |
-| 12 | Stack web app (câu hỏi mở 3) | Next.js, Tailwind, shadcn/ui, giống studyroom để dùng lại kinh nghiệm; chốt khi mở Giai đoạn 2 | |
-| 13 | Thời hạn lưu video thành phẩm theo gói (câu hỏi mở 4) | Chốt khi làm M12 ở Giai đoạn 2 | |
+| 1 | Duyệt kế hoạch Giai đoạn 0 ([plans/2026-12-05-kế-hoạch-0-dọn-nền.md](plans/2026-12-05-kế-hoạch-0-dọn-nền.md))? | Duyệt, sau khi nhờ ứng dụng Gemini phản biện | Đồng ý (05/12/2026); làm luôn, chưa qua Gemini phản biện |
+| 2 | Tạo repo riêng tư `xuong-video-ai` trên tài khoản GitHub `dangpham-work`? | Có | Đồng ý (05/12/2026) |
+| 3 | M10: bỏ "remix chống trùng lặp" và tự xóa watermark, chỉ bản địa hóa video có quyền dùng, thêm ô xác nhận quyền khi dán link? | Có (xem "Giới hạn đã biết") | Đồng ý (05/12/2026) |
+| 4 | Giấy phép: thay các model phi thương mại và AGPL bằng model ở cột "thay bằng" của bảng giấy phép? | Có | Đồng ý (05/12/2026) |
+| 5 | Nhân bản giọng và avatar chỉ cho người đã đồng ý (chủ tài khoản, hoặc có bản ghi đồng ý)? | Có | Đồng ý (05/12/2026) |
+| 6 | Nhãn AI: video thường bật hoặc tắt tùy người dùng; video có avatar, nhép môi, giọng nhân bản thì luôn bật? | Có. Kiểm lại chính sách từng sàn và quy định của Việt Nam khi làm M8 | Đồng ý (05/12/2026) |
+| 7 | FPT.AI TTS: Đăng đã có API key chưa, có muốn tốn tiền thử không? | Làm code và test giả lập trước; gọi thật khi Đăng đặt key vào `.env` | Đồng ý (05/12/2026) |
+| 8 | Cắt CI của repo riêng tư: chỉ giữ Ubuntu Python 3.11, tắt job Windows, tắt lịch chạy của `security.yml` và `docker-ghcr.yml`? | Có, làm ở thẻ T0.1 | Đồng ý (05/12/2026) |
+| 9 | Bảng chọn model ở [phân-công.md](phân-công.md) mục 9? | Duyệt bản đề xuất | Đồng ý (05/12/2026) |
+| 10 | LLM mặc định cho bản thương mại (câu hỏi mở 1 của đề bài) | Chọn khi làm trạm `script` ở Giai đoạn 1; các model đề bài liệt kê đã cũ | Đồng ý (05/12/2026) |
+| 11 | Thuê GPU theo giờ hay dùng API cloud ở giai đoạn đầu (câu hỏi mở 2) | Giai đoạn 0–1 chạy CPU và API cloud; quyết định khi mở Giai đoạn 3 | Đồng ý (05/12/2026) |
+| 12 | Stack web app (câu hỏi mở 3) | Next.js, Tailwind, shadcn/ui, giống studyroom để dùng lại kinh nghiệm; chốt khi mở Giai đoạn 2 | Đồng ý (05/12/2026) |
+| 13 | Thời hạn lưu video thành phẩm theo gói (câu hỏi mở 4) | Chốt khi làm M12 ở Giai đoạn 2 | Đồng ý (05/12/2026) |
 
 ## Phản hồi dùng thử
 

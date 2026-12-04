@@ -9,11 +9,11 @@ File này luôn được cập nhật: sửa mỗi khi xong một thẻ hoặc �
 
 | | |
 | :--- | :--- |
-| Giai đoạn hiện tại | **Giai đoạn 0: Dọn nền và chuẩn hóa tiếng Việt**: kế hoạch đã viết, chờ Đăng duyệt. Chưa sửa code |
+| Giai đoạn hiện tại | **Giai đoạn 0: Dọn nền và chuẩn hóa tiếng Việt**: Đăng duyệt kế hoạch ngày 05/12/2026 |
 | Đã xong | Clone repo gốc (v1.3.11, commit `0be6677`); khảo sát luồng xử lý một video; kế hoạch Giai đoạn 0 bản nháp; bộ tài liệu và luật cho AI (05/12/2026) |
-| Thẻ đang làm | Chưa có |
-| Việc tiếp theo | Đăng điền "Chỗ trống Đăng điền" trong [bối-cảnh.md](bối-cảnh.md); nhờ ứng dụng Gemini phản biện kế hoạch Giai đoạn 0; Đăng duyệt; rồi làm T0.1 |
-| Kế hoạch | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) (chờ duyệt) |
+| Thẻ đang làm | T0.1 Repo riêng, cắt CI, test baseline (nhánh `chore/t0-1-repo-rieng`) |
+| Việc tiếp theo | Xong T0.1 rồi làm T0.2 (walking skeleton) |
+| Kế hoạch | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) (đã duyệt) |
 | Cập nhật lần cuối | 05/12/2026 |
 
 ## Bản đồ giai đoạn
@@ -35,7 +35,7 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 
 | Thẻ | Tên | Xong khi (rút gọn) | PR | Trạng thái |
 | :--- | :--- | :--- | :--- | :--- |
-| T0.1 | Repo riêng, cắt CI, test baseline | Có remote `origin` (repo riêng) và `upstream`; CI chỉ còn job cần thiết; số test baseline ghi ở mục "Nhật ký" | | ⬜ |
+| T0.1 | Repo riêng, cắt CI, test baseline | Có remote `origin` (repo riêng) và `upstream`; CI chỉ còn job cần thiết; số test baseline ghi ở mục "Nhật ký" | | 🔄 |
 | T0.2 | Walking skeleton: video tiếng Việt qua API | `smoke_api.py` in "ĐẠT": 1080×1920, có âm thanh, có phụ đề | | ⬜ |
 | T0.3 | Đổi tên, dọn link quảng cáo | README và `webui/` không còn tên miền tài trợ; test bằng baseline | | ⬜ |
 | T0.4 | Bản đồ mã nguồn (Đăng tự lần luồng) | Mỗi hàm trong luồng có `file:dòng` đối chiếu với log job thật | | ⬜ |
@@ -80,3 +80,4 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 ## Nhật ký
 
 - **05/12/2026:** Clone MoneyPrinterTurbo v1.3.11 vào `~/VSCODE/xvai`. Khảo sát luồng xử lý (xem Kế hoạch 0, mục 2). Kiểm giấy phép 22 model và thư viện ([bối-cảnh.md](bối-cảnh.md)). Viết Kế hoạch 0 bản nháp và bộ tài liệu cho AI: `AGENTS.md`, `CLAUDE.md`, `docs/xvai/`, `.agents/rules/kiem-thu.md`, mẫu PR.
+- **05/12/2026, T0.1:** Đăng đồng ý cả 13 đề xuất. Test baseline trên máy, mã repo gốc chưa sửa (commit `0be6677`), Python 3.11.18, không chạy Redis nên test cần Redis bị bỏ qua: **3.891 đạt, 88 bỏ qua, 0 lỗi**, 13.143 subtest đạt, 9 phút 36 giây, tốn tối đa khoảng 1,1 GB RAM. Lệnh: `uv run --no-sync python -X utf8 -m pytest -q test`.

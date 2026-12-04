@@ -160,7 +160,7 @@ Không sửa code, không bật tắt container. Ghi báo cáo theo mẫu ở m�
 
 ## 9. Chọn model
 
-**Đề xuất ngày 05/12/2026, chờ Đăng chốt** ([bối-cảnh.md](bối-cảnh.md), "Chỗ trống Đăng điền", dòng 9). Nguyên tắc: dùng model rẻ nhất mà vẫn đủ chất lượng, tính theo cả việc làm xong chứ không theo từng lượt gọi (*model routing*).
+**Đăng chốt ngày 05/12/2026** ([bối-cảnh.md](bối-cảnh.md), "Chỗ trống Đăng điền", dòng 9). Nguyên tắc: dùng model rẻ nhất mà vẫn đủ chất lượng, tính theo cả việc làm xong chứ không theo từng lượt gọi (*model routing*).
 
 ### Model của từng công cụ
 
