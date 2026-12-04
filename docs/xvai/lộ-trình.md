@@ -1,0 +1,82 @@
+# Lộ trình theo giai đoạn
+
+File này luôn được cập nhật: sửa mỗi khi xong một thẻ hoặc đổi kế hoạch.
+- Cách làm một thẻ: [quy-trình.md](quy-trình.md).
+- Thẻ nào khó mức nào, công cụ nào làm, model nào, ai kiểm: [phân-công.md](phân-công.md).
+- Vì sao làm và đã quyết gì: [bối-cảnh.md](bối-cảnh.md).
+
+## Đang ở đâu
+
+| | |
+| :--- | :--- |
+| Giai đoạn hiện tại | **Giai đoạn 0: Dọn nền và chuẩn hóa tiếng Việt**: kế hoạch đã viết, chờ Đăng duyệt. Chưa sửa code |
+| Đã xong | Clone repo gốc (v1.3.11, commit `0be6677`); khảo sát luồng xử lý một video; kế hoạch Giai đoạn 0 bản nháp; bộ tài liệu và luật cho AI (05/12/2026) |
+| Thẻ đang làm | Chưa có |
+| Việc tiếp theo | Đăng điền "Chỗ trống Đăng điền" trong [bối-cảnh.md](bối-cảnh.md); nhờ ứng dụng Gemini phản biện kế hoạch Giai đoạn 0; Đăng duyệt; rồi làm T0.1 |
+| Kế hoạch | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) (chờ duyệt) |
+| Cập nhật lần cuối | 05/12/2026 |
+
+## Bản đồ giai đoạn
+
+| Giai đoạn | Tên | Khi xong, người dùng làm được gì | Kế hoạch | Cần xong trước | Trạng thái |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| 0 | Dọn nền và chuẩn hóa tiếng Việt (tuần 1–2) | Gọi API là ra video tiếng Việt đọc đúng số và ký hiệu, phụ đề không tách từ ghép, chạy bằng Docker | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) | — | 🔄 |
+| 1 | Kiến trúc trạm và bộ dựng FFmpeg (tuần 3–6) | Công thức "Video bán hàng từ clip thật" (M1–M6) chạy từ đầu đến cuối bằng bộ dựng FFmpeg, ra 3–5 phiên bản hook | Kế hoạch 1 (chưa viết) | 0 | ⬜ |
+| 2 | Web app và MVP thương mại (tuần 7–10) | Shop tự đăng ký, nạp tiền VietQR, tạo và tải video; credit tính đúng; dữ liệu các shop cô lập | Kế hoạch 2 (chưa viết) | 1 | ⬜ |
+| 3 | Mở rộng công năng AI (tháng 4–6) | Đủ 6 công thức chạy ổn trên production, GPU tự bật tắt, trang quản trị có chi phí theo job | Kế hoạch 3 (chưa viết) | 2 | ⬜ |
+
+Ký hiệu: ⬜ chưa làm, 🔄 đang làm, ✅ xong (có bằng chứng).
+
+---
+
+## Giai đoạn 0: Dọn nền và chuẩn hóa tiếng Việt
+
+Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài phạm vi) nằm trong [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md), mục 4. Bảng dưới chỉ để theo dõi trạng thái.
+
+| Thẻ | Tên | Xong khi (rút gọn) | PR | Trạng thái |
+| :--- | :--- | :--- | :--- | :--- |
+| T0.1 | Repo riêng, cắt CI, test baseline | Có remote `origin` (repo riêng) và `upstream`; CI chỉ còn job cần thiết; số test baseline ghi ở mục "Nhật ký" | | ⬜ |
+| T0.2 | Walking skeleton: video tiếng Việt qua API | `smoke_api.py` in "ĐẠT": 1080×1920, có âm thanh, có phụ đề | | ⬜ |
+| T0.3 | Đổi tên, dọn link quảng cáo | README và `webui/` không còn tên miền tài trợ; test bằng baseline | | ⬜ |
+| T0.4 | Bản đồ mã nguồn (Đăng tự lần luồng) | Mỗi hàm trong luồng có `file:dòng` đối chiếu với log job thật | | ⬜ |
+| T0.5 | Chuẩn hóa tiếng Việt cho giọng đọc | Test xanh; chữ gửi TTS đã chuẩn hóa, phụ đề giữ chữ gốc; Đăng nghe xác nhận | | ⬜ |
+| T0.6 | Ngắt dòng phụ đề không tách từ ghép | Không tách từ ghép, mỗi dòng ≤ 26 ký tự, chữ dạng NFC | | ⬜ |
+| T0.7 | Giọng VieNeu-TTS v3 Turbo | Test giả lập xanh; smoke ra video với giọng Bắc và Nam | | ⬜ |
+| T0.8 | Giọng FPT.AI và chuỗi dự phòng | Test giả lập cho ba nhánh dự phòng; gọi thật nếu có key | | ⬜ |
+| T0.9 | Docker Compose, nghiệm thu giai đoạn | `docker compose up -d` rồi smoke đạt mọi điều kiện của Kế hoạch 0, mục 5 | | ⬜ |
+
+## Giai đoạn 1 đến 3 (thẻ ở mức luồng, chi tiết hóa khi mở giai đoạn)
+
+### Giai đoạn 1: Kiến trúc trạm và bộ dựng FFmpeg
+- Tách `_run_pipeline` thành các trạm độc lập và bộ chạy công thức YAML.
+- Chốt hợp đồng Timeline JSON (JSON Schema) và bộ dựng FFmpeg cắm vào `RenderBackend`, chuyển bằng công tắc cấu hình; hỗ trợ `h264_nvenc`.
+- Trạm cốt lõi: `ingest` (file và `yt-dlp`), `silence_cut`, `scenes`, `transcribe`, `script` (LLM nhiều nhà cung cấp), phụ đề karaoke.
+- 5 mẫu dựng bán hàng và cơ chế sinh nhiều phiên bản hook.
+
+### Giai đoạn 2: Web app và MVP thương mại
+- Web app: đăng nhập, workspace, chọn công thức, form sinh từ YAML, tiến độ từng trạm theo thời gian thực, xem và tải video.
+- M7 bộ lọc từ khóa, M8 nhãn AI và báo cáo xuất file.
+- M12 phân quyền shop và agency, ví credit, VietQR.
+- Gỡ MoviePy khi bộ dựng FFmpeg ổn định. Mở thử cho 10–20 shop.
+
+### Giai đoạn 3: Mở rộng công năng AI
+- M9 cắt livestream, M10 bản địa hóa (theo giới hạn ở [bối-cảnh.md](bối-cảnh.md)), M11 ảnh thành video và avatar.
+- Worker GPU tự bật tắt; trang quản trị có chi phí API và GPU theo job.
+
+## Bảng tiến độ theo luồng
+
+| Luồng | Test | Chạy trên máy | Docker | Nghiệm thu |
+| :--- | :--- | :--- | :--- | :--- |
+| Gọi API → video tiếng Việt đọc đúng số (GĐ0) | ⬜ | ⬜ | ⬜ | ⬜ |
+| Công thức bán hàng từ clip, bộ dựng FFmpeg (GĐ1) | ⬜ | ⬜ | ⬜ | ⬜ |
+| Shop đăng ký → nạp VietQR → tạo và tải video (GĐ2) | ⬜ | ⬜ | ⬜ | ⬜ |
+| Đủ 6 công thức trên production (GĐ3) | ⬜ | ⬜ | ⬜ | ⬜ |
+
+## Việc phát sinh
+
+- Repo gốc có code tích hợp riêng cho nhiều dịch vụ tài trợ (`aigei`, `loomloom`, `ofox`, `useapi`, `infistar`, `jalapeno`…). Giai đoạn 0 chỉ dọn link trong README và giao diện; quyết định giữ, ẩn hay xóa phần code ở Giai đoạn 2.
+- Cách lấy bản vá từ `upstream` mà ít xung đột: thử lần đầu sau Giai đoạn 0, ghi lại các bước vào [quy-trình.md](quy-trình.md) mục 4.
+
+## Nhật ký
+
+- **05/12/2026:** Clone MoneyPrinterTurbo v1.3.11 vào `~/VSCODE/xvai`. Khảo sát luồng xử lý (xem Kế hoạch 0, mục 2). Kiểm giấy phép 22 model và thư viện ([bối-cảnh.md](bối-cảnh.md)). Viết Kế hoạch 0 bản nháp và bộ tài liệu cho AI: `AGENTS.md`, `CLAUDE.md`, `docs/xvai/`, `.agents/rules/kiem-thu.md`, mẫu PR.
