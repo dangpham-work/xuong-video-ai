@@ -74,7 +74,7 @@ Kiểm ngày 05/12/2026 qua Hugging Face API (trọng số) và GitHub API (code
 
 - **Máy của Đăng:** không có GPU NVIDIA, RAM 14 GB và thường còn trống khoảng 3–4 GB. Việc cần GPU thử trên máy thuê. Không chạy Docker của dự án này cùng lúc với Supabase của studyroom.
 - **Repo gốc lớn:** `task.py` 2.200 dòng, `voice.py` 4.025 dòng, `webui/Main.py` 9.879 dòng; comment phần lớn bằng tiếng Trung. Có sẵn 287 file test và CI.
-- **GitHub:** không fork được repo công khai thành repo riêng tư, nên tạo repo riêng tư mới rồi đẩy bản clone lên. Bảo vệ nhánh cho repo riêng tư cần GitHub Pro (gói GitHub Student có); chưa kiểm Đăng đang ở gói nào.
+- **GitHub:** không fork được repo công khai thành repo riêng tư, nên tạo repo riêng tư mới rồi đẩy bản clone lên. Bảo vệ nhánh cho repo riêng tư cần GitHub Pro; ngày 05/12/2026 đã bật được cho `main` của `dangpham-work/xuong-video-ai` (bắt buộc check "Python 3.11 tests", cấm force-push và xóa nhánh).
 - **CI của repo gốc:** chạy 2 bản Python trên Ubuntu, thêm một job Windows, `security.yml` chạy theo lịch, và `docker-ghcr.yml` đẩy image lên GHCR mỗi lần push. Ở repo riêng tư, mọi job đều tính vào hạn mức phút miễn phí, riêng job Windows tính gấp đôi.
 - **Việc Claude không làm:** bộ remix chống trùng lặp (tăng tốc 1,02x, lật hình, chỉnh màu để sàn không nhận ra video trùng), và xóa watermark hay logo trên video của người khác. Mục đích của các việc này là đăng lại video của người khác mà sàn không phát hiện: vi phạm bản quyền, tài khoản shop dễ bị khóa, Đăng là người vận hành nên cũng chịu rủi ro. Phần dịch, lồng tiếng, xóa phụ đề cứng cho video người dùng có quyền dùng vẫn làm bình thường.
 
