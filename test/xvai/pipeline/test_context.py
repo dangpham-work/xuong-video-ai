@@ -71,3 +71,18 @@ def test_save_is_atomic_json(tmp_path):
     assert "Giá 199k" in raw  # ensure_ascii=False
     assert json.loads(raw)["inputs"]["t"] == "Giá 199k"
     assert not list(ctx.job_dir.glob("*.tmp"))
+
+
+def test_save_from_many_threads_does_not_collide(tmp_path):
+    # Lỗi I4: file tạm .job.json.<pid>.tmp trùng tên giữa các luồng cùng tiến trình.
+    from concurrent.futures import ThreadPoolExecutor
+    ctx = JobContext.create(tmp_path, {})
+
+    def work(n):
+        for _ in range(40):
+            ctx.save()
+
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(work, range(8)))
+    assert JobContext.load(ctx.job_dir).job_id == ctx.job_id
+    assert not list(ctx.job_dir.glob(".job.json*"))

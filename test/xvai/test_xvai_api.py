@@ -109,3 +109,12 @@ def test_api_rejects_server_paths_in_inputs(client, tmp_path):
         assert r.status_code == 422 and "clips" in r.json()["errors"]
     assert client.started == []
     assert not (tmp_path / "jobs").exists() or not any((tmp_path / "jobs").iterdir())
+
+
+def test_api_resume_busy_job_returns_409(client, tmp_path):
+    from app.xvai.pipeline.context import job_lock
+    ctx = JobContext.create(tmp_path / "jobs", {}, recipe_id="ban_hang_tu_clip")
+    with job_lock(ctx.job_dir):
+        r = client.post(f"/api/v1/xvai/jobs/{ctx.job_id}/resume")
+    assert r.status_code == 409 and client.started == []
+    assert client.post(f"/api/v1/xvai/jobs/{ctx.job_id}/resume").status_code == 200

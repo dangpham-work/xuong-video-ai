@@ -16,7 +16,7 @@ from typing import Any
 
 from loguru import logger
 
-from app.xvai.pipeline.context import JobContext, StationState
+from app.xvai.pipeline.context import JobContext, StationState, job_lock
 from app.xvai.pipeline.recipe import RECIPES_DIR, Recipe, load_recipe, validate_inputs
 from app.xvai.pipeline.station import StationError, get_station, load_builtin_stations
 
@@ -71,7 +71,13 @@ def _finish(ctx: JobContext, step_id: str, state: StationState, on_progress: Pro
 
 
 def run_recipe(recipe: Recipe, ctx: JobContext, on_progress: ProgressFn | None = None) -> JobContext:
+    """Chạy công thức; giữ khóa job suốt lúc chạy (bộ chạy thứ hai bị từ chối)."""
     load_builtin_stations()  # CLI và API gọi thẳng: bảo đảm các trạm đã đăng ký
+    with job_lock(ctx.job_dir):
+        return _run_steps(recipe, ctx, on_progress)
+
+
+def _run_steps(recipe: Recipe, ctx: JobContext, on_progress: ProgressFn | None) -> JobContext:
     for step in recipe.steps:
         step_id = step.id or step.use
         log = logger.bind(job_id=ctx.job_id, station=step_id)
@@ -143,6 +149,8 @@ def start_job(
 def resume_job(
     job_dir: Path, recipes_dir: Path = RECIPES_DIR, on_progress: ProgressFn | None = None
 ) -> JobContext:
+    with job_lock(Path(job_dir)):  # từ chối sớm, trước khi đọc job.json đang bị ghi
+        pass
     ctx = JobContext.load(Path(job_dir))
     if not ctx.recipe_id:
         raise StationError("Job không ghi công thức nên không chạy lại được")

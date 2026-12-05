@@ -13,9 +13,12 @@ thư mục job, nên đọc lại `job.json` là đủ để chạy tiếp từ 
 
 from __future__ import annotations
 
+import contextlib
+import fcntl
 import json
 import os
 import re
+import tempfile
 import uuid
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -27,6 +30,36 @@ JOB_FILE = "job.json"
 TEMP_DIR = "workspace_temp"
 OUTPUT_DIR = "output"
 _STATION_NAME = re.compile(r"^[a-z0-9_]+$")
+
+
+LOCK_FILE = ".lock"
+
+
+class JobBusyError(RuntimeError):
+    """Job đang được một bộ chạy khác xử lý."""
+
+
+@contextlib.contextmanager
+def job_lock(job_dir: Path):
+    """Khóa độc quyền một job (flock, không chờ). Đang bị giữ thì ném JobBusyError.
+    Khóa tự nhả khi tiến trình chết, nên không kẹt sau sự cố."""
+    fd = os.open(Path(job_dir) / LOCK_FILE, os.O_CREAT | os.O_RDWR, 0o600)
+    try:
+        try:
+            fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise JobBusyError("Job đang chạy, chờ xong rồi thử lại") from None
+        yield
+    finally:
+        os.close(fd)
+
+
+def job_busy(job_dir: Path) -> bool:
+    try:
+        with job_lock(job_dir):
+            return False
+    except JobBusyError:
+        return True
 
 
 class UnsafePathError(ValueError):
@@ -95,11 +128,14 @@ class JobContext:
     def save(self) -> None:
         """Ghi `job.json` nguyên tử: ghi file tạm rồi đổi tên."""
         target = self.job_dir / JOB_FILE
-        tmp = self.job_dir / f".{JOB_FILE}.{os.getpid()}.tmp"
-        tmp.write_text(
-            json.dumps(self.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8"
-        )
-        os.replace(tmp, target)
+        fd, tmp = tempfile.mkstemp(prefix=f".{JOB_FILE}.", suffix=".tmp", dir=self.job_dir)
+        try:
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(json.dumps(self.to_dict(), ensure_ascii=False, indent=2))
+            os.replace(tmp, target)
+        except BaseException:
+            Path(tmp).unlink(missing_ok=True)
+            raise
 
     def resolve(self, rel: str) -> Path:
         """Đổi đường dẫn tương đối thành tuyệt đối, chặn mọi lối ra ngoài job."""

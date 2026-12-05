@@ -17,7 +17,7 @@ from loguru import logger
 
 from app.controllers.base import verify_token
 from app.utils import utils
-from app.xvai.pipeline.context import JobContext, UnsafePathError
+from app.xvai.pipeline.context import JobBusyError, JobContext, UnsafePathError, job_busy
 from app.xvai.pipeline.recipe import RECIPES_DIR, RecipeError, RecipeInputError, load_recipe, validate_inputs
 from app.xvai.pipeline.runner import resume_job
 from app.xvai.stations.ingest import load_config as ingest_config
@@ -34,6 +34,8 @@ def run_xvai_job(job_dir: str) -> None:
     """Chạy (hoặc chạy tiếp) một job; lỗi đã ghi vào job.json nên chỉ log ở đây."""
     try:
         resume_job(Path(job_dir), RECIPES_DIR)
+    except JobBusyError:
+        logger.warning("job {} đang chạy ở luồng khác, bỏ lần chạy trùng", Path(job_dir).name)
     except Exception as err:  # job.json giữ trạng thái trạm lỗi
         logger.error("job {} dừng: {}", Path(job_dir).name, err)
 
@@ -182,6 +184,8 @@ def get_job(job_id: str):
 @router.post("/jobs/{job_id}/resume", summary="Chạy tiếp job từ trạm lỗi")
 def resume(job_id: str):
     ctx = _job_or_404(job_id)
+    if job_busy(ctx.job_dir):
+        raise HTTPException(409, "Job đang chạy, chờ xong rồi thử lại")
     _schedule(ctx.job_dir)
     return {"job_id": ctx.job_id}
 
