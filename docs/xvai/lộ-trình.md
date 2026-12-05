@@ -11,8 +11,8 @@ File này luôn được cập nhật: sửa mỗi khi xong một thẻ hoặc �
 | :--- | :--- |
 | Giai đoạn hiện tại | **Giai đoạn 0: Dọn nền và chuẩn hóa tiếng Việt**: Đăng duyệt kế hoạch ngày 05/12/2026 |
 | Đã xong | Clone repo gốc (v1.3.11, commit `0be6677`); khảo sát luồng xử lý một video; kế hoạch Giai đoạn 0 bản nháp; bộ tài liệu và luật cho AI (05/12/2026) |
-| Thẻ đang làm | T0.1 Repo riêng, cắt CI, test baseline (nhánh `chore/t0-1-repo-rieng`) |
-| Việc tiếp theo | Xong T0.1 rồi làm T0.2 (walking skeleton) |
+| Thẻ đang làm | T0.2 Walking skeleton (nhánh `feat/t0-2-walking-skeleton`, Antigravity kiểm); T0.3 giao Codex |
+| Việc tiếp theo | T0.5 chuẩn hóa tiếng Việt cho giọng đọc (Claude) |
 | Kế hoạch | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) (đã duyệt) |
 | Cập nhật lần cuối | 05/12/2026 |
 
@@ -35,8 +35,8 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 
 | Thẻ | Tên | Xong khi (rút gọn) | PR | Trạng thái |
 | :--- | :--- | :--- | :--- | :--- |
-| T0.1 | Repo riêng, cắt CI, test baseline | Có remote `origin` (repo riêng) và `upstream`; CI chỉ còn job cần thiết; số test baseline ghi ở mục "Nhật ký" | | 🔄 |
-| T0.2 | Walking skeleton: video tiếng Việt qua API | `smoke_api.py` in "ĐẠT": 1080×1920, có âm thanh, có phụ đề | | ⬜ |
+| T0.1 | Repo riêng, cắt CI, test baseline | Có remote `origin` (repo riêng) và `upstream`; CI chỉ còn job cần thiết; số test baseline ghi ở mục "Nhật ký" | [#1](https://github.com/dangpham-work/xuong-video-ai/pull/1) | ✅ |
+| T0.2 | Walking skeleton: video tiếng Việt qua API | `smoke_api.py` in "ĐẠT": 1080×1920, có âm thanh, có phụ đề | [#2](https://github.com/dangpham-work/xuong-video-ai/pull/2) | 🔄 |
 | T0.3 | Đổi tên, dọn link quảng cáo | README và `webui/` không còn tên miền tài trợ; test bằng baseline | | ⬜ |
 | T0.4 | Bản đồ mã nguồn (Đăng tự lần luồng) | Mỗi hàm trong luồng có `file:dòng` đối chiếu với log job thật | | ⬜ |
 | T0.5 | Chuẩn hóa tiếng Việt cho giọng đọc | Test xanh; chữ gửi TTS đã chuẩn hóa, phụ đề giữ chữ gốc; Đăng nghe xác nhận | | ⬜ |
@@ -82,3 +82,4 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 - **05/12/2026:** Clone MoneyPrinterTurbo v1.3.11 vào `~/VSCODE/xvai`. Khảo sát luồng xử lý (xem Kế hoạch 0, mục 2). Kiểm giấy phép 22 model và thư viện ([bối-cảnh.md](bối-cảnh.md)). Viết Kế hoạch 0 bản nháp và bộ tài liệu cho AI: `AGENTS.md`, `CLAUDE.md`, `docs/xvai/`, `.agents/rules/kiem-thu.md`, mẫu PR.
 - **05/12/2026, T0.1:** Đăng đồng ý cả 13 đề xuất. Test baseline trên máy, mã repo gốc chưa sửa (commit `0be6677`), Python 3.11.18, không chạy Redis nên test cần Redis bị bỏ qua: **3.891 đạt, 88 bỏ qua, 0 lỗi**, 13.143 subtest đạt, 9 phút 36 giây, tốn tối đa khoảng 1,1 GB RAM. Lệnh: `uv run --no-sync python -X utf8 -m pytest -q test`.
 - **05/12/2026, T0.1:** Tạo repo riêng tư `dangpham-work/xuong-video-ai`, remote `origin`; `upstream` giữ repo gốc. Bật bảo vệ nhánh `main`. Cắt CI (chỉ Python 3.11, bỏ job Windows, bỏ lịch `security.yml`, `docker-ghcr.yml` chỉ chạy tay). Sửa `.gitignore` để `test/xvai/**/test_*.py` lên được Git (repo gốc chặn mọi `test_*.py` ngoài `test/` và `test/services/`).
+- **05/12/2026, T0.2:** `scripts/xvai/smoke_api.py` in "ĐẠT" trên máy (API chạy bằng `uv run python main.py`, giọng Edge `vi-VN-HoaiMyNeural-Female`, 3 clip mẫu sinh bằng `scripts/xvai/make_samples.py`): video 1080×1920 h264 30 fps, có luồng AAC, phụ đề 6 câu, video 14,42 giây và giọng 14,424 giây. **Test đỏ cho T0.5:** chép lại audio bằng Whisper small thì nghe "199k" thành "199 ca", "sp" thành "ép pê", "24/7" thành "24-7"; phụ đề vẫn giữ "199k", "sp", "50%", "24/7". Whisper đổi số về chữ số nên Đăng cần nghe để chắc.
