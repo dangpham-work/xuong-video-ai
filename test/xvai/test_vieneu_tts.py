@@ -1,7 +1,5 @@
 """T0.7: giọng VieNeu-TTS v3 Turbo qua server chuẩn OpenAI (HTTP giả lập, không gọi mạng)."""
 
-import subprocess
-
 import pytest
 
 from app.services import voice
@@ -60,9 +58,7 @@ def test_moi_cau_mot_request_dung_url_va_payload(cfg, monkeypatch, tmp_path):
     assert s1 == 0 and e1 == 10_000_000
     assert s2 == e1 + int(vieneu_tts.SENTENCE_GAP_SECONDS * 1e7)
     assert e2 - s2 == 5_000_000
-    duration = float(subprocess.run(
-        ["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", str(out)],
-        capture_output=True, text=True, check=True).stdout)
+    duration = voice.get_audio_duration(str(out))
     assert abs(duration - (1.5 + vieneu_tts.SENTENCE_GAP_SECONDS)) < 0.1
 
 
@@ -109,3 +105,17 @@ def test_voice_chuyen_vieneu_sang_module_xvai(monkeypatch, tmp_path):
     assert voice.is_azure_v1_voice("vieneu:Ngọc Linh") is False
     assert voice._single_tts("Xin chào", "vieneu:Ngọc Linh", 1.0, str(tmp_path / "a.mp3")) == "ok"
     assert called == {"text": "Xin chào", "voice": "vieneu:Ngọc Linh"}
+
+
+def test_dung_ffmpeg_cua_repo_goc(cfg, monkeypatch, tmp_path):
+    """CI và máy Windows có thể không có ffmpeg trong PATH: dùng utils.get_ffmpeg_binary()."""
+    seen = {}
+
+    def fake_run(command, **kwargs):
+        seen["bin"] = command[0]
+        open(command[-1], "wb").close()
+
+    monkeypatch.setattr(vieneu_tts.utils, "get_ffmpeg_binary", lambda: "/opt/ffmpeg-rieng")
+    monkeypatch.setattr(vieneu_tts.subprocess, "run", fake_run)
+    assert vieneu_tts._write_mp3(_pcm(0.1), str(tmp_path / "a.mp3"))
+    assert seen["bin"] == "/opt/ffmpeg-rieng"
