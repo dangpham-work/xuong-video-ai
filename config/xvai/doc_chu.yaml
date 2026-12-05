@@ -1,0 +1,34 @@
+# Cách đọc ký hiệu, đơn vị và từ viết tắt khi gửi chữ cho giọng đọc (TTS).
+# Phụ đề vẫn hiện chữ gốc; file này chỉ đổi chữ gửi đi đọc.
+# So khớp nguyên từ, không phân biệt hoa thường. Thêm dòng mới thì thêm ca kiểm thử
+# vào test/xvai/data/bang_ca_doc_so.yaml.
+
+# Cụm cố định, thay trước mọi quy tắc khác.
+cum_co_dinh:
+  "24/7": hai tư trên bảy
+
+# Hậu tố tiền viết liền hoặc cách sau số. "k" nhân 1.000.
+tien:
+  k: nghìn
+  đ: đồng
+  vnđ: đồng
+  vnd: đồng
+
+# Đơn vị viết liền hoặc cách sau số.
+don_vi:
+  "%": phần trăm
+  kg: ki lô gam
+  g: gam
+  ml: mi li lít
+  l: lít
+  cm: xen ti mét
+  mm: mi li mét
+  m: mét
+  km: ki lô mét
+
+# Từ viết tắt đứng riêng thành một từ.
+viet_tat:
+  sp: sản phẩm
+  tphcm: thành phố Hồ Chí Minh
+  hcm: Hồ Chí Minh
+  hn: Hà Nội
