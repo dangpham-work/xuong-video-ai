@@ -11,8 +11,8 @@ File này luôn được cập nhật: sửa mỗi khi xong một thẻ hoặc �
 | :--- | :--- |
 | Giai đoạn hiện tại | **Giai đoạn 0: Dọn nền và chuẩn hóa tiếng Việt**: Đăng duyệt kế hoạch ngày 05/12/2026 |
 | Đã xong | Clone repo gốc (v1.3.11, commit `0be6677`); khảo sát luồng xử lý một video; kế hoạch Giai đoạn 0 bản nháp; bộ tài liệu và luật cho AI (05/12/2026) |
-| Thẻ đang làm | T0.1 Repo riêng, cắt CI, test baseline (nhánh `chore/t0-1-repo-rieng`) |
-| Việc tiếp theo | Xong T0.1 rồi làm T0.2 (walking skeleton) |
+| Thẻ đang làm | T0.2 Walking skeleton (nhánh `feat/t0-2-walking-skeleton`, Antigravity kiểm); T0.3 giao Codex |
+| Việc tiếp theo | T0.5 chuẩn hóa tiếng Việt cho giọng đọc (Claude) |
 | Kế hoạch | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) (đã duyệt) |
 | Cập nhật lần cuối | 05/12/2026 |
 
@@ -35,8 +35,8 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 
 | Thẻ | Tên | Xong khi (rút gọn) | PR | Trạng thái |
 | :--- | :--- | :--- | :--- | :--- |
-| T0.1 | Repo riêng, cắt CI, test baseline | Có remote `origin` (repo riêng) và `upstream`; CI chỉ còn job cần thiết; số test baseline ghi ở mục "Nhật ký" | | 🔄 |
-| T0.2 | Walking skeleton: video tiếng Việt qua API | `smoke_api.py` in "ĐẠT": 1080×1920, có âm thanh, có phụ đề | | ⬜ |
+| T0.1 | Repo riêng, cắt CI, test baseline | Có remote `origin` (repo riêng) và `upstream`; CI chỉ còn job cần thiết; số test baseline ghi ở mục "Nhật ký" | [#1](https://github.com/dangpham-work/xuong-video-ai/pull/1) | ✅ |
+| T0.2 | Walking skeleton: video tiếng Việt qua API | `smoke_api.py` in "ĐẠT": 1080×1920, có âm thanh, có phụ đề | [#2](https://github.com/dangpham-work/xuong-video-ai/pull/2) | 🔄 |
 | T0.3 | Đổi tên, dọn link quảng cáo | README và `webui/` không còn tên miền tài trợ; test bằng baseline | | ⬜ |
 | T0.4 | Bản đồ mã nguồn (Đăng tự lần luồng) | Mỗi hàm trong luồng có `file:dòng` đối chiếu với log job thật | | ⬜ |
 | T0.5 | Chuẩn hóa tiếng Việt cho giọng đọc | Test xanh; chữ gửi TTS đã chuẩn hóa, phụ đề giữ chữ gốc; Đăng nghe xác nhận | | ⬜ |
