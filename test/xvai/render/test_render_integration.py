@@ -76,7 +76,19 @@ def test_render_full_audio_mix_is_deterministic(media, tmp_path):
     t = small(clips, audio={"source_volume": 0.2, "voice": "voice.wav", "music": "music.wav"})
     outs = [render_timeline(t, tmp_path, tmp_path / f"o{k}.mp4", encoder="libx264").video for k in range(3)]
     md5s = {hashlib.md5(o.read_bytes()).hexdigest() for o in outs}
-    assert len(md5s) == 1, "\n".join(_stream_hashes(o) for o in outs)
+    assert len(md5s) == 1, "\n".join([*(_stream_hashes(o) for o in outs), _frame_diff(outs[0], outs[1])])
+
+
+def _frames(path) -> list[str]:
+    out = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-map", "0:v", "-f", "framemd5", "-"],
+                         capture_output=True, text=True)
+    return [line.split(",")[-1].strip() for line in out.stdout.splitlines() if not line.startswith("#")]
+
+
+def _frame_diff(a, b) -> str:
+    fa, fb = _frames(a), _frames(b)
+    diff = [i for i, (x, y) in enumerate(zip(fa, fb)) if x != y]
+    return f"khung: {len(fa)} / {len(fb)}, lệch {len(diff)}: {diff[:40]}"
 
 
 def _stream_hashes(path) -> str:
