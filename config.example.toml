@@ -891,6 +891,15 @@ model_id = "chatterbox"
 # Voice names exposed by the configured Chatterbox server.
 voices = ["default-Female"]
 
+# Xưởng Video AI: VieNeu-TTS v3 Turbo (Apache-2.0), giọng tiếng Việt ba miền, chạy CPU.
+# Chạy server: docker compose -f docker/docker-compose.yml --profile api-cpu up (repo VieNeu-TTS),
+# rồi chọn giọng dạng "vieneu:<tên giọng>", ví dụ "vieneu:Ngọc Linh". Danh sách giọng: GET <base_url>/v1/voices.
+# Trong Docker của Xưởng, biến môi trường XVAI_VIENEU_BASE_URL thắng base_url ở đây.
+[vieneu]
+base_url = "http://127.0.0.1:8000"
+model = "vieneu-v3-turbo"
+api_key = ""
+
 [kokoro]
 # OpenAI-compatible Kokoro TTS server (hexgrad/Kokoro-82M, Apache-2.0, runs on CPU).
 # The defaults target remsky/Kokoro-FastAPI running locally on port 8880.

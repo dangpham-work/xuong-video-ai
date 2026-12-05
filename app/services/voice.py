@@ -35,6 +35,7 @@ from app.services import bgm
 from app.utils import utils
 from app.utils.subtitle_reader import moviepy_subtitles
 from app.utils.subtitle_writer import staged_subtitle_file
+from app.xvai import vieneu_tts as xvai_vieneu_tts
 
 _DEFAULT_EDGE_TTS_TIMEOUT_SECONDS = 30.0
 # 无数据超时会被每个事件重置。只持续发送字幕边界、始终不给音频的连接
@@ -555,6 +556,9 @@ def is_azure_v1_voice(voice_name: str | None) -> bool:
         return False
     if is_voxcpm_voice(name):
         return False
+    # Xưởng Video AI: giọng VieNeu, FPT.AI không phải Edge.
+    if xvai_vieneu_tts.is_vieneu_voice(name) or name.lower().startswith("fptai:"):
+        return False
     return True
 
 
@@ -680,6 +684,10 @@ def _single_tts(
             text=text,
             audio_duration_seconds=duration_seconds,
         )
+
+    # Xưởng Video AI: giọng VieNeu-TTS (app/xvai/vieneu_tts.py).
+    if xvai_vieneu_tts.is_vieneu_voice(voice_name):
+        return xvai_vieneu_tts.synthesize(text, voice_name, voice_file)
 
     if is_azure_v2_voice(voice_name):
         return azure_tts_v2(
