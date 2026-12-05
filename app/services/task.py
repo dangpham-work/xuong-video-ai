@@ -47,6 +47,7 @@ from app.services import upload_post
 from app.services import state as sm
 from app.utils import file_security, utils
 from app.utils.subtitle_writer import staged_subtitle_file
+from app.xvai import tts_bridge as xvai_tts_bridge
 
 
 # 渲染入口固定走接口；当前只有本地 MoviePy 实现，行为与直接调用一致。
@@ -713,7 +714,10 @@ def generate_audio(
         logger.info("no custom audio file provided, using TTS to generate audio.")
         audio_file = path.join(utils.task_dir(task_id), "audio.mp3")
         tts_kwargs = {
-            "text": video_script,
+            # Xưởng Video AI: giọng tiếng Việt nhận chữ đã chuẩn hóa (số, ký hiệu thành chữ).
+            "text": xvai_tts_bridge.prepare_tts_text(
+                task_id, video_script, params.voice_name
+            ),
             "voice_name": voice.parse_voice_name(params.voice_name),
             "voice_rate": params.voice_rate,
             "voice_file": audio_file,
@@ -794,12 +798,30 @@ def generate_subtitle(task_id, params, video_script, sub_maker, audio_file):
     # A failed retry must never reuse captions from an earlier narration.
     with staged_subtitle_file(final_subtitle_path) as subtitle_path:
         if subtitle_provider == "edge":
+            # Xưởng Video AI: mốc từ của TTS ứng với chữ đã chuẩn hóa; ghép phụ đề từ
+            # chữ đó rồi đổi từng dòng về chữ gốc. Audio nghe thử tái dùng được đọc
+            # từ chữ gốc, nên không ra file thì thử lại với chữ gốc.
+            tts_script = xvai_tts_bridge.tts_text_for(
+                video_script, getattr(params, "voice_name", "")
+            )
             voice.create_subtitle(
-                text=video_script,
+                text=tts_script,
                 sub_maker=sub_maker,
                 subtitle_file=subtitle_path,
                 word_level=is_word_level,
             )
+            if tts_script != video_script:
+                if not xvai_tts_bridge.has_cues(subtitle_path):
+                    voice.create_subtitle(
+                        text=video_script,
+                        sub_maker=sub_maker,
+                        subtitle_file=subtitle_path,
+                        word_level=is_word_level,
+                    )
+                elif not is_word_level:
+                    xvai_tts_bridge.restore_original_text(
+                        subtitle_path, video_script, tts_script
+                    )
             if not os.path.exists(subtitle_path):
                 # Edge 字幕偶尔会因为时间轴与文案无法匹配而没有产出文件。这里不能
                 # 自动切换到 Whisper，否则首次失败会在用户不知情的情况下下载数 GB
