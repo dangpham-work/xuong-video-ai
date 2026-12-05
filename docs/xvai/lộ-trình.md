@@ -11,7 +11,7 @@ File này luôn được cập nhật: sửa mỗi khi xong một thẻ hoặc �
 | :--- | :--- |
 | Giai đoạn hiện tại | **Giai đoạn 0: Dọn nền và chuẩn hóa tiếng Việt**: Đăng duyệt kế hoạch ngày 05/12/2026 |
 | Đã xong | Clone repo gốc (v1.3.11, commit `0be6677`); khảo sát luồng xử lý một video; kế hoạch Giai đoạn 0 bản nháp; bộ tài liệu và luật cho AI (05/12/2026) |
-| Thẻ đang làm | T0.9 (PR #8) chờ merge; T0.2, T0.3, T0.5–T0.8 đã merge vào `main` |
+| Thẻ đang làm | Code Giai đoạn 0 đã merge hết vào `main` (8 PR, CI xanh). Còn T0.4 (Đăng tự làm) và các xác nhận của Đăng |
 | Việc tiếp theo | Đăng: nghe video VieNeu xác nhận cách đọc số (tiêu chí 3), điền `bang_ca_doc_so.yaml`, làm T0.4; Codex: mục README Docker; xong thì mở Giai đoạn 1 |
 | Kế hoạch | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) (đã duyệt) |
 | Cập nhật lần cuối | 05/12/2026 |
@@ -43,7 +43,7 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 | T0.6 | Ngắt dòng phụ đề không tách từ ghép | Không tách từ ghép, mỗi dòng ≤ 26 ký tự, chữ dạng NFC | [#5](https://github.com/dangpham-work/xuong-video-ai/pull/5) | ✅ |
 | T0.7 | Giọng VieNeu-TTS v3 Turbo | Test giả lập xanh; smoke ra video với giọng Bắc và Nam | [#6](https://github.com/dangpham-work/xuong-video-ai/pull/6) | ✅ |
 | T0.8 | Giọng FPT.AI và chuỗi dự phòng | Test giả lập cho ba nhánh dự phòng; gọi thật nếu có key | [#7](https://github.com/dangpham-work/xuong-video-ai/pull/7) | ✅ |
-| T0.9 | Docker Compose, nghiệm thu giai đoạn | `docker compose up -d` rồi smoke đạt mọi điều kiện của Kế hoạch 0, mục 5 | [#8](https://github.com/dangpham-work/xuong-video-ai/pull/8) | 🔄 |
+| T0.9 | Docker Compose, nghiệm thu giai đoạn | `docker compose up -d` rồi smoke đạt mọi điều kiện của Kế hoạch 0, mục 5 | [#8](https://github.com/dangpham-work/xuong-video-ai/pull/8) | ✅ |
 
 ## Giai đoạn 1 đến 3 (thẻ ở mức luồng, chi tiết hóa khi mở giai đoạn)
 
@@ -99,3 +99,4 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 - **05/12/2026, T0.3:** Codex làm qua `codex exec` (lần 1 dừng đúng luật vì file ngoài phạm vi; lần 2 sửa xong nhưng không chạy được test). Claude soát: siết 2 assert bị lỏng, trả 1 test sửa sai phạm vi về nguyên bản. Bộ test đầy đủ: 3.896 đạt, 88 bỏ qua, 0 lỗi.
 - **05/12/2026, merge:** Đăng duyệt merge #2 (`005f6a1`) và #3 (`cfbeb91`); #4–#8 chờ Antigravity kiểm. Đăng chốt VieNeu làm giọng mặc định: `[ui] tts_server = "vieneu"`, `voice_name = "vieneu:Trúc Ly"` (WebUI, CLI) và mặc định của `smoke_api.py`; chuỗi dự phòng giữ Edge rồi không giọng. Codex làm thêm: 30 câu và 20 từ ghép (T0.6), danh sách giọng VieNeu trong WebUI và README (T0.7).
 - **05/12/2026, kiểm thử:** Antigravity (chạy bằng `agy -p`, quyền lệnh cấp hẹp trong phiên) kiểm PR #4–#8 trên nhánh đỉnh: đạt mọi dòng tự kiểm được; tìm ra lỗi giọng trả phí bị gọi lại và mất `tts_text.txt` (đã sửa ở T0.8 kèm test). Đăng duyệt merge lần lượt: #4 `f4fbe69`, #5 `7442372`, #6 `6c8bcb8`, #7 `fc8a683`.
+- **05/12/2026, T0.9:** #8 merge (`74c2dca`), kèm mục README "Chạy bằng Docker" (Codex). CI `main` xanh. Giai đoạn 0 còn: T0.4, Đăng nghe xác nhận cách đọc số (tiêu chí 3), điền `test/xvai/data/bang_ca_doc_so.yaml`.
