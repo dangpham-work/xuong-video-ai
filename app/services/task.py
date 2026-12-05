@@ -702,12 +702,17 @@ def generate_audio(
         return None, None, None
 
     if not custom_audio_file:
-        reusable_preview = _resolve_reusable_voice_preview(
-            task_id,
-            params,
-            video_script,
-            voice_preview,
-        )
+        # Xưởng Video AI: audio nghe thử được đọc từ chữ gốc; nếu chữ đọc đã chuẩn hóa
+        # khác chữ gốc thì phải tổng hợp lại, không tái dùng.
+        tts_text = xvai_tts_bridge.prepare_tts_text(task_id, video_script, params.voice_name)
+        reusable_preview = None
+        if tts_text == video_script:
+            reusable_preview = _resolve_reusable_voice_preview(
+                task_id,
+                params,
+                video_script,
+                voice_preview,
+            )
         if reusable_preview:
             return reusable_preview
 
@@ -715,9 +720,7 @@ def generate_audio(
         audio_file = path.join(utils.task_dir(task_id), "audio.mp3")
         tts_kwargs = {
             # Xưởng Video AI: giọng tiếng Việt nhận chữ đã chuẩn hóa (số, ký hiệu thành chữ).
-            "text": xvai_tts_bridge.prepare_tts_text(
-                task_id, video_script, params.voice_name
-            ),
+            "text": tts_text,
             "voice_name": voice.parse_voice_name(params.voice_name),
             "voice_rate": params.voice_rate,
             "voice_file": audio_file,
@@ -844,7 +847,16 @@ def generate_subtitle(task_id, params, video_script, sub_maker, audio_file):
                 return ""
             if not is_word_level:
                 logger.info("\n\n## correcting subtitle")
-                subtitle.correct(subtitle_file=subtitle_path, video_script=video_script)
+                # Xưởng Video AI: Whisper chép từ audio đã chuẩn hóa, nên so khớp với chữ
+                # đọc rồi mới đổi từng dòng về chữ gốc.
+                tts_script = xvai_tts_bridge.tts_text_for(
+                    video_script, getattr(params, "voice_name", "")
+                )
+                subtitle.correct(subtitle_file=subtitle_path, video_script=tts_script)
+                if tts_script != video_script:
+                    xvai_tts_bridge.restore_original_text(
+                        subtitle_path, video_script, tts_script
+                    )
 
         subtitle_lines = subtitle.file_to_subtitles(subtitle_path)
         if not subtitle_lines:

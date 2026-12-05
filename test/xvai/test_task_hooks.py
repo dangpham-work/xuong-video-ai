@@ -65,3 +65,35 @@ def test_generate_subtitle_audio_tai_dung_tu_chu_goc(monkeypatch, tmp_path):
     path = tm.generate_subtitle("t1", _params(), SCRIPT, "cues-of-original", str(tmp_path / "a.mp3"))
     assert calls == [normalize_for_tts(SCRIPT), SCRIPT]
     assert "Giá chỉ 199k" in open(path, encoding="utf-8").read()
+
+
+def test_khong_tai_dung_audio_nghe_thu_khi_chu_doi(monkeypatch, tmp_path):
+    # Audio nghe thử đọc từ chữ gốc ("199k"): phải tổng hợp lại để đọc đúng số.
+    _setup(monkeypatch, tmp_path)
+    monkeypatch.setattr(
+        tm, "_resolve_reusable_voice_preview",
+        lambda *a, **k: (str(tmp_path / "preview.mp3"), 3, object()),
+    )
+    sent = {}
+    monkeypatch.setattr(tm.voice, "tts", lambda **kw: sent.update(kw) or object())
+    monkeypatch.setattr(tm.voice, "get_audio_duration", lambda target: 3.0)
+    tm.generate_audio("t1", _params(), SCRIPT, voice_preview={"audio_file": "x"})
+    assert sent.get("text") == normalize_for_tts(SCRIPT)
+
+
+def test_whisper_so_khop_chu_doc_roi_doi_ve_chu_goc(monkeypatch, tmp_path):
+    _setup(monkeypatch, tmp_path)
+    monkeypatch.setitem(tm.config.app, "subtitle_provider", "whisper")
+    tts = normalize_for_tts(SCRIPT)
+    writer = _fake_create_subtitle([])
+    monkeypatch.setattr(
+        tm.subtitle, "create",
+        lambda audio_file, subtitle_file, word_level=False: writer(tts, "cues-of-tts", subtitle_file),
+    )
+    corrected = []
+    monkeypatch.setattr(
+        tm.subtitle, "correct", lambda subtitle_file, video_script: corrected.append(video_script)
+    )
+    path = tm.generate_subtitle("t1", _params(), SCRIPT, None, str(tmp_path / "a.mp3"))
+    assert corrected == [tts]
+    assert "Giá chỉ 199k" in open(path, encoding="utf-8").read()

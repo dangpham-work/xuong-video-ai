@@ -80,6 +80,10 @@ def map_to_original(item_texts: list[str], original: str, tts_script: str) -> li
     _, tts_lines = _script_lines(tts_script)
     if len(orig_lines) != len(tts_lines):
         return None
+    # Cùng số dòng chưa đủ: từng dòng gốc chuẩn hóa ra phải đúng dòng đọc tương ứng,
+    # nếu không thì các dòng đã bị dịch và sẽ gán nhầm câu.
+    if any(_key(normalize_for_tts(o)) != _key(t) for o, t in zip(orig_lines, tts_lines)):
+        return None
 
     # Vị trí từng dòng gốc trong kịch bản, để dòng gộp giữ nguyên dấu câu như repo gốc.
     spans, cursor = [], 0

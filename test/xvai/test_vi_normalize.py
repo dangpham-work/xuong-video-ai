@@ -75,3 +75,58 @@ def _table_cases():
 @pytest.mark.parametrize("text, expected", _table_cases())
 def test_bang_ca_cua_dang(text, expected):
     assert normalize_for_tts(text) == expected
+
+
+# Các ca từ lần soát PR #4 (05/12/2026)
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        # 1. Thập phân liền chữ: đọc trọn hoặc giữ nguyên, không đọc nửa vời
+        ("giá 2,5tr", "giá hai triệu năm trăm nghìn"),
+        ("giá 1.5tr", "giá một triệu năm trăm nghìn"),
+        ("tăng 2.5x", "tăng 2.5x"),
+        # 2. Thẻ ngắt nghỉ của repo gốc giữ nguyên
+        ("Giá 99k [pause: 2] mua ngay", "Giá chín mươi chín nghìn [pause: 2] mua ngay"),
+        ("chờ [pause: 1.5s] nhé", "chờ [pause: 1.5s] nhé"),
+        # 3. Giờ
+        ("lúc 10:30 sáng", "lúc mười giờ ba mươi sáng"),
+        ("lúc 8:00", "lúc tám giờ"),
+        # 4. Số điện thoại đọc từng chữ số
+        ("Gọi 0912345678 ngay", "Gọi không chín một hai ba bốn năm sáu bảy tám ngay"),
+        ("Zalo 0987.654.321", "Zalo không chín tám bảy sáu năm bốn ba hai một"),
+        ("Hotline 1900 1234", "Hotline một chín không không một hai ba bốn"),
+        # 6. Ngày không năm và phân số: giữ nguyên
+        ("ngày 1/4", "ngày 1/4"),
+        ("Sale 11/11", "Sale 11/11"),
+        ("1/2 giá", "1/2 giá"),
+        # 7. Tên công nghệ
+        ("mạng 4G", "mạng bốn G"),
+        ("tivi 4K", "tivi bốn K"),
+        ("dung lượng 2.5M", "dung lượng 2.5M"),
+        # 8. Phân cách nghìn kiểu Anh
+        ("giá 1,299,000đ", "giá một triệu hai trăm chín mươi chín nghìn đồng"),
+        # 10. Khoảng số
+        ("giao trong 3-5 ngày", "giao trong ba đến năm ngày"),
+        # Số dính dấu chấm rồi chữ: giữ nguyên để số dòng không đổi
+        ("bước 5.Mua", "bước 5.Mua"),
+    ],
+)
+def test_ca_tu_lan_soat(text, expected):
+    assert normalize_for_tts(text) == expected
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Giá chỉ 1,5tr. Mua ngay!",
+        "Mở cửa lúc 10:30, giá chỉ 99k.",
+        "Mở cửa lúc 10:30, giá 5.Mua ngay.",
+        "Giá 1,299,000đ, gọi 0912345678.",
+    ],
+)
+def test_so_dong_khong_doi(text):
+    from app.utils import utils
+
+    assert len(utils.split_string_by_punctuations(normalize_for_tts(text))) == len(
+        utils.split_string_by_punctuations(text)
+    )

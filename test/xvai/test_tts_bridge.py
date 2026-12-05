@@ -96,3 +96,11 @@ def test_prepare_ghi_file_va_khong_log_noi_dung(tmp_path, monkeypatch):
     out = tts_bridge.prepare_tts_text("t1", SCRIPT, "vi-VN-HoaiMyNeural-Female")
     assert (tmp_path / "tts_text.txt").read_text(encoding="utf-8") == out
     assert logged and all("199" not in m and "trăm" not in m for m in logged)
+
+
+def test_map_tu_choi_khi_dong_bi_dich():
+    # Số dòng bằng nhau nhưng nội dung lệch: phải trả None, không gán nhầm câu.
+    original = "Câu một. Câu hai có 5 chữ. Câu ba."
+    tts = "Câu một. Câu hai có năm chữ. Câu ba khác hẳn."
+    items = ["Câu một", "Câu hai có năm chữ", "Câu ba khác hẳn"]
+    assert tts_bridge.map_to_original(items, original, tts) is None

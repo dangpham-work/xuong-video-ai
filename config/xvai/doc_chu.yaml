@@ -1,20 +1,28 @@
 # Cách đọc ký hiệu, đơn vị và từ viết tắt khi gửi chữ cho giọng đọc (TTS).
 # Phụ đề vẫn hiện chữ gốc; file này chỉ đổi chữ gửi đi đọc.
-# So khớp nguyên từ, không phân biệt hoa thường. Thêm dòng mới thì thêm ca kiểm thử
-# vào test/xvai/data/bang_ca_doc_so.yaml.
+# Thêm dòng mới thì thêm ca kiểm thử vào test/xvai/data/bang_ca_doc_so.yaml.
 
-# Cụm cố định, thay trước mọi quy tắc khác.
+# Cụm cố định, thay trước mọi quy tắc khác. Phân biệt hoa thường, so khớp nguyên cụm.
 cum_co_dinh:
   "24/7": hai tư trên bảy
+  "3G": ba G
+  "4G": bốn G
+  "5G": năm G
+  "4K": bốn K
+  "8K": tám K
 
-# Hậu tố tiền viết liền hoặc cách sau số. "k" nhân 1.000.
+# Hậu tố viết liền hoặc cách sau số, nghĩa là nhân 1.000 ("199k" = 199.000). Nhận cả chữ hoa ("99K").
+nhan_nghin:
+  - k
+
+# Hậu tố tiền viết liền hoặc cách sau số. Khóa viết thường; khóa nhiều chữ cái nhận cả chữ hoa ("VNĐ").
 tien:
-  k: nghìn
   đ: đồng
   vnđ: đồng
   vnd: đồng
 
-# Đơn vị viết liền hoặc cách sau số.
+# Đơn vị viết liền hoặc cách sau số. Khóa một chữ cái chỉ nhận chữ thường, để "4G", "2.5M" không
+# bị đọc thành gam, mét.
 don_vi:
   "%": phần trăm
   kg: ki lô gam
@@ -26,7 +34,7 @@ don_vi:
   m: mét
   km: ki lô mét
 
-# Từ viết tắt đứng riêng thành một từ.
+# Từ viết tắt đứng riêng thành một từ. Không phân biệt hoa thường.
 viet_tat:
   sp: sản phẩm
   tphcm: thành phố Hồ Chí Minh
