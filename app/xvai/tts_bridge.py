@@ -71,6 +71,28 @@ def retry_with_original(task_id: str, tts_func, tts_kwargs: dict, video_script: 
     return tts_func(**dict(tts_kwargs, text=video_script))
 
 
+def fallback_voices(voice_name: str) -> list[str]:
+    """Chuỗi giọng dự phòng (app.xvai_tts_fallback), bỏ giọng đang dùng."""
+    chain = config.app.get("xvai_tts_fallback", ["vi-VN-HoaiMyNeural-Female", "none"]) or []
+    current = (voice_name or "").strip()
+    return [v for v in chain if str(v).strip() and str(v).strip() != current]
+
+
+def synthesize_with_fallback(task_id: str, tts_func, tts_kwargs: dict, voice_name: str, parse):
+    """Giọng đã chọn lỗi thì thử lần lượt các giọng dự phòng; ghi lý do vào log job."""
+    previous = voice_name
+    for fallback in fallback_voices(voice_name):
+        logger.warning(
+            f"xvai: đã chuyển sang {parse(fallback)!r} vì giọng {previous!r} không tạo được âm thanh "
+            f"(task {task_id})"
+        )
+        sub_maker = tts_func(**dict(tts_kwargs, voice_name=parse(fallback)))
+        if sub_maker is not None:
+            return sub_maker
+        previous = fallback
+    return None
+
+
 def _script_lines(text: str) -> tuple[str, list[str]]:
     # Cùng cách cắt dòng với voice.create_subtitle để số dòng khớp nhau.
     from app.services import voice

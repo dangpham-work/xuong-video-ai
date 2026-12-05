@@ -147,3 +147,47 @@ def test_run_pipeline_doi_font_cho_giong_viet(monkeypatch, tmp_path):
     params = _params(font_name="STHeitiMedium.ttc", video_script=SCRIPT)
     tm._run_pipeline("t-font", params, stop_at="video")
     assert seen["font"] == "BeVietnamPro-Bold.ttf"
+
+
+def _flaky_voices(monkeypatch, ok_voices):
+    tried = []
+
+    def fake_tts(**kwargs):
+        tried.append(kwargs["voice_name"])
+        return object() if kwargs["voice_name"] in ok_voices else None
+
+    monkeypatch.setattr(tm.voice, "tts", fake_tts)
+    monkeypatch.setattr(tm.voice, "get_audio_duration", lambda target: 3.0)
+    return tried
+
+
+def test_du_phong_sang_edge_khi_giong_chinh_loi(monkeypatch, tmp_path):
+    _setup(monkeypatch, tmp_path)
+    monkeypatch.setitem(tm.config.app, "xvai_tts_fallback", ["vi-VN-HoaiMyNeural-Female", "none"])
+    warnings = []
+    monkeypatch.setattr(tm.xvai_tts_bridge.logger, "warning", warnings.append)
+    tried = _flaky_voices(monkeypatch, {"vi-VN-HoaiMyNeural"})
+    params = VideoParams(video_subject="x", voice_name="fptai:banmai")
+    audio_file, duration, sub_maker = tm.generate_audio("t1", params, "Xin chào cả nhà")
+    assert sub_maker is not None
+    assert tried == ["fptai:banmai", "vi-VN-HoaiMyNeural"]
+    assert any("đã chuyển sang" in w and "vi-VN-HoaiMyNeural" in w for w in warnings)
+
+
+def test_du_phong_sang_khong_giong_khi_edge_cung_loi(monkeypatch, tmp_path):
+    _setup(monkeypatch, tmp_path)
+    monkeypatch.setitem(tm.config.app, "xvai_tts_fallback", ["vi-VN-HoaiMyNeural-Female", "none"])
+    tried = _flaky_voices(monkeypatch, {"none"})
+    params = VideoParams(video_subject="x", voice_name="vieneu:Ngọc Linh")
+    _, _, sub_maker = tm.generate_audio("t1", params, "Xin chào cả nhà")
+    assert sub_maker is not None
+    assert tried == ["vieneu:Ngọc Linh", "vi-VN-HoaiMyNeural", "none"]
+
+
+def test_khong_cau_hinh_du_phong_thi_bao_loi(monkeypatch, tmp_path):
+    _setup(monkeypatch, tmp_path)
+    monkeypatch.setitem(tm.config.app, "xvai_tts_fallback", [])
+    tried = _flaky_voices(monkeypatch, set())
+    params = VideoParams(video_subject="x", voice_name="fptai:banmai")
+    assert tm.generate_audio("t1", params, "Xin chào cả nhà") == (None, None, None)
+    assert tried == ["fptai:banmai"]
