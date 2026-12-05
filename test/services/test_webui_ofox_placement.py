@@ -67,14 +67,15 @@ def test_ofox_settings_order_and_saved_values(language):
             "metaso_minimax_api_key_input", "loomloom_api_token_input"
         } for item in app.text_input)
         api_key_input = next(item for item in app.text_input if item.key == "ofox_api_key_input")
-        assert "https://ofox.ai/?utm_source=github&utm_medium=sponsorship&utm_content=moneyprinterturbo" in api_key_input.label
+        assert "https://ofox.ai/" in api_key_input.label
+        assert "utm_" not in api_key_input.label
         assert any(item.value == "**OfoxAI**" for item in app.markdown)
-        # 每种语言均实际渲染，仅品牌名保留推广链接，官方上游说明使用普通文字。
+        # 每种语言均实际渲染，品牌名链接不含跟踪参数，官方上游说明使用普通文字。
         messages = json.loads((WEBUI.parent / "i18n" / f"{language}.json").read_text(encoding="utf-8"))
         help_text = messages["Translation"]["OFox AI Video Help"]
         assert "http" not in help_text
         assert any(
-            "[OfoxAI](https://ofox.ai/?utm_source=github&utm_medium=sponsorship&utm_content=moneyprinterturbo)" in item.value
+            "[OfoxAI](https://ofox.ai/)" in item.value
             and help_text in item.value
             for item in app.caption
         )

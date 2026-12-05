@@ -654,11 +654,11 @@ class TestLiteLLMProvider(unittest.TestCase):
         self.assertTrue(runcrate.requires_api_key)
         self.assertEqual(
             runcrate.api_key_url,
-            "https://www.runcrate.ai/dashboard/api-keys?utm_source=MoneyPrinterTurbo&utm_medium=directory&utm_campaign=gpu_pricing",
+            "https://www.runcrate.ai/dashboard/api-keys",
         )
         self.assertEqual(
             runcrate.model_docs_url,
-            "https://www.runcrate.ai/inference/pricing?utm_source=MoneyPrinterTurbo&utm_medium=directory&utm_campaign=gpu_pricing",
+            "https://www.runcrate.ai/inference/pricing",
         )
         cloudgpu = get_llm_provider("cloudgpu")
         self.assertEqual(cloudgpu.default_model, "deepseek-v4-flash")
