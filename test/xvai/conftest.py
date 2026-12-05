@@ -72,6 +72,16 @@ class MediaFactory:
         ])
         return out
 
+    def two_colors(self, name="hai_mau.mp4", seconds_each=2.0) -> Path:
+        """seconds_each giây đỏ rồi seconds_each giây xanh: một mốc cắt cảnh."""
+        out = self.root / name
+        d = f"{seconds_each:g}"
+        _run(["-f", "lavfi", "-i", f"color=red:s=320x240:r=30:d={d}",
+              "-f", "lavfi", "-i", f"color=blue:s=320x240:r=30:d={d}",
+              "-filter_complex", "[0][1]concat=n=2:v=1", "-c:v", "libx264", "-preset", "ultrafast",
+              "-pix_fmt", "yuv420p", str(out)])
+        return out
+
     def tone(self, name="voice.wav", seconds=5.0, freq=220) -> Path:
         out = self.root / name
         _run(["-f", "lavfi", "-i", f"sine=frequency={freq}:sample_rate=48000", "-t", f"{seconds}", str(out)])
