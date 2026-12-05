@@ -18,6 +18,24 @@ uv run streamlit run webui/Main.py
 
 The API runs at <http://127.0.0.1:8080>; API documentation is available at `/docs`.
 
+## Run with Docker
+
+```bash
+docker compose up -d
+```
+
+This starts the API, WebUI, and Redis; the first build may take a while. To add the VieNeu voice service:
+
+```bash
+docker compose --profile vieneu up -d
+```
+
+The first VieNeu build takes about 10 minutes and downloads a model of about 1 GB; its container uses about 1.5 GB of RAM while idle. By default, ports are exposed only on `127.0.0.1`: API `8080`, WebUI `8501`, and VieNeu `8000`. Change them with `XVAI_API_PORT`, `XVAI_WEBUI_PORT`, and `XVAI_VIENEU_PORT`.
+
+Put keys such as `FPTAI_API_KEY` in the `.env` file; do not put keys in `compose.yaml` or commit files containing them. If `config.toml` is missing, the API copies it from `config.example.toml` on startup.
+
+Check status with `docker compose ps` and follow API logs with `docker compose logs -f api`. Stop the services with `docker compose stop`; data is retained.
+
 ## Smoke test
 
 ```bash
