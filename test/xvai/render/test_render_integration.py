@@ -74,9 +74,16 @@ def test_render_full_audio_mix_is_deterministic(media, tmp_path):
               "transition": "fade" if i % 2 == 0 else "none"} for i in range(5)]
     clips[-1]["transition"] = "none"
     t = small(clips, audio={"source_volume": 0.2, "voice": "voice.wav", "music": "music.wav"})
-    md5s = {hashlib.md5(render_timeline(t, tmp_path, tmp_path / f"o{k}.mp4", encoder="libx264").video.read_bytes())
-            .hexdigest() for k in range(3)}
-    assert len(md5s) == 1
+    outs = [render_timeline(t, tmp_path, tmp_path / f"o{k}.mp4", encoder="libx264").video for k in range(3)]
+    md5s = {hashlib.md5(o.read_bytes()).hexdigest() for o in outs}
+    assert len(md5s) == 1, "\n".join(_stream_hashes(o) for o in outs)
+
+
+def _stream_hashes(path) -> str:
+    """Chẩn đoán khi md5 lệch (chỉ thấy trên CI): luồng nào khác nhau."""
+    out = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-map", "0", "-c", "copy",
+                          "-f", "streamhash", "-hash", "md5", "-"], capture_output=True, text=True)
+    return f"{path.name}: {out.stdout.strip()}"
 
 
 def test_render_handles_hostile_filenames(media, tmp_path):
