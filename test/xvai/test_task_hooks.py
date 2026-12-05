@@ -191,3 +191,13 @@ def test_khong_cau_hinh_du_phong_thi_bao_loi(monkeypatch, tmp_path):
     params = VideoParams(video_subject="x", voice_name="fptai:banmai")
     assert tm.generate_audio("t1", params, "Xin chào cả nhà") == (None, None, None)
     assert tried == ["fptai:banmai"]
+
+
+def test_giong_khong_phai_tieng_viet_thi_khong_du_phong(monkeypatch, tmp_path):
+    """Bộ test gốc: giọng zh-CN lỗi phải báo lỗi như cũ, không bị đổi sang giọng Việt."""
+    _setup(monkeypatch, tmp_path)
+    monkeypatch.setitem(tm.config.app, "xvai_tts_fallback", ["vi-VN-HoaiMyNeural-Female", "none"])
+    tried = _flaky_voices(monkeypatch, {"vi-VN-HoaiMyNeural", "none"})
+    params = VideoParams(video_subject="x", voice_name="zh-CN-XiaoxiaoNeural-Female")
+    assert tm.generate_audio("t1", params, "你好") == (None, None, None)
+    assert tried == ["zh-CN-XiaoxiaoNeural"]
