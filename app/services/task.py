@@ -33,7 +33,6 @@ from app.services import (
     metaso_minimax,
     muapi,
     ofox,
-    render_backend,
     sonilo,
     subtitle,
     task_artifacts,
@@ -50,10 +49,11 @@ from app.utils.subtitle_writer import staged_subtitle_file
 from app.xvai import subtitle_wrap as xvai_subtitle_wrap
 from app.xvai import tts_bridge as xvai_tts_bridge
 from app.xvai import vi_font as xvai_vi_font
+from app.xvai.render.legacy_backend import select_render_backend
 
 
 # 渲染入口固定走接口；当前只有本地 MoviePy 实现，行为与直接调用一致。
-_render_backend = render_backend.LocalMoviePyBackend()
+_render_backend = select_render_backend()
 
 
 # 发布请求最长可等待数分钟，不能继续占用视频生成任务的并发名额。
