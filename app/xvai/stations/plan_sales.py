@@ -67,7 +67,11 @@ class _Planner:
         ≥ MIN_CLIP (không bao giờ phải cắt ngắn cảnh đã đặt)."""
         ov = self.overlap
         pos = sum(c["out"] - c["in"] for c in clips) - ov * (len(clips) - 1)
-        usable = [i for i in pool if self.shots[i]["out"] - self.shots[i]["in"] >= MIN_CLIP] or pool
+        def long_enough(ids):
+            return [i for i in ids if self.shots[i]["out"] - self.shots[i]["in"] >= MIN_CLIP]
+
+        # Cảnh ngắn hơn MIN_CLIP chỉ dùng khi không còn cảnh nào đủ dài (kể cả cảnh hook).
+        usable = long_enough(pool) or long_enough(range(len(self.shots))) or pool
         min_gain = MIN_CLIP - ov  # thời lượng một cảnh tối thiểu đóng góp vào video
         k = 0
         while total - pos > 1e-6:
@@ -173,6 +177,9 @@ def run_plan_sales(ctx: JobContext, params: dict) -> StationResult:
         hook_end = timeline[0]["end"]
 
         ranked = sorted(range(len(shots)), key=lambda i: (-shots[i].get("score", 0.0), i))
+        # Cảnh hook phải đủ MIN_CLIP trong nguồn; chỉ khi mọi cảnh đều ngắn mới dùng
+        # cảnh ngắn (bộ dựng giữ khung cuối cho đủ độ dài).
+        ranked = [i for i in ranked if shots[i]["out"] - shots[i]["in"] >= MIN_CLIP] or ranked
         hook_idx = ranked[(k - 1) % len(ranked)]
         hook_shot = shots[hook_idx]
         hook_len = min(tpl.hook.max_seconds, max(hook_end, MIN_CLIP))

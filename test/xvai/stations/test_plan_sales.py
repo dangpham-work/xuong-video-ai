@@ -160,3 +160,16 @@ def test_plan_valid_for_many_job_ids_and_lengths(tmp_path, template):
                 t = load_timeline(c.resolve(p))
                 assert timeline_duration(t) == pytest.approx(voice + 0.5, abs=0.01)
                 assert all(cl.out - cl.in_ >= 1.0 - 1e-6 for cl in t.clips[1:])
+
+
+def test_hook_never_longer_than_its_source(tmp_path):
+    # Lỗi I1: clip đầu 0,6 s, score đều 0 → cảnh hook 1,0 s dài hơn nguồn.
+    c, songs = make_ctx(tmp_path, media=[("ngan.mp4", "video", 0.6), ("v1.mp4", "video", 10.0)],
+                        variants=2, voice_seconds=10.0, scenes=False)
+    media = c.data["ingest"]["media"]
+    run_plan_sales(c, {"template": "hook_can_canh", "music_dir": str(songs)})
+    rooms = {m["path"]: (float("inf") if m["kind"] == "image" else m["duration"]) for m in media}
+    for p in c.data["plan_sales"]["timelines"]:
+        t = load_timeline(c.resolve(p))
+        for cl in t.clips:
+            assert cl.out <= rooms[cl.src] + 1e-6, (cl.src, cl.out)

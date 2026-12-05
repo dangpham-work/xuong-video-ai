@@ -193,3 +193,18 @@ def test_render_many_clips_with_source_audio(media, tmp_path):
     info = ffprobe(res.video)
     assert streams(info, "audio")
     assert float(info["format"]["duration"]) == pytest.approx(6.0 - 0.3, abs=0.07)
+
+
+@pytest.mark.parametrize("transition", ["fade", "none"])
+def test_render_clip_longer_than_source_holds_last_frame(media, tmp_path, transition):
+    # Lỗi I1 (review cuối): clip out=4 trên nguồn 2 s thì FFmpeg "Nothing was written".
+    media.video("ngan.mp4", 640, 360, 2.0)
+    media.video("b.mp4", 640, 360, 3.0)
+    clips = [{"src": "ngan.mp4", "in": 0, "out": 4.0, "transition": transition},
+             {"src": "b.mp4", "in": 0, "out": 2.0}]
+    t = small(clips, audio={"source_volume": 0.5})
+    info = ffprobe(render_timeline(t, tmp_path, tmp_path / "o.mp4", encoder="libx264", timeout=60).video)
+    expected = 6.0 - (0.3 if transition == "fade" else 0)
+    assert float(info["format"]["duration"]) == pytest.approx(expected, abs=0.07)
+    [v] = streams(info, "video")
+    assert float(v["duration"]) == pytest.approx(expected, abs=0.07)
