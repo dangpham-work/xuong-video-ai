@@ -57,6 +57,42 @@ def _settings() -> dict:
     }
 
 
+def get_voices(*, fallback: bool = True) -> list[str]:
+    """Lấy danh sách ID giọng từ server VieNeu, giữ URL và thông tin nhạy cảm khỏi log."""
+    settings = _settings()
+    headers = {}
+    if settings["api_key"]:
+        headers["Authorization"] = f"Bearer {settings['api_key']}"
+
+    try:
+        response = requests.get(
+            f"{settings['base_url']}/v1/voices", headers=headers, timeout=5
+        )
+        if response.status_code != 200:
+            logger.warning(f"vieneu voice list request failed (HTTP {response.status_code})")
+            return ["vieneu:Trúc Ly"] if fallback else []
+
+        data = response.json()
+        entries = data.get("voices") if isinstance(data, dict) else None
+        if not isinstance(entries, list):
+            raise ValueError("invalid voice list")
+
+        voices = []
+        for entry in entries:
+            voice_id = entry.get("id") if isinstance(entry, dict) else None
+            if isinstance(voice_id, str) and voice_id.strip():
+                name = to_nfc(voice_id.strip())
+                value = f"{PREFIX}{name}"
+                if value not in voices:
+                    voices.append(value)
+        if not voices:
+            raise ValueError("invalid voice list")
+        return voices
+    except Exception as exc:
+        logger.warning(f"vieneu voice list unavailable ({type(exc).__name__})")
+        return ["vieneu:Trúc Ly"] if fallback else []
+
+
 def _sentences(text: str) -> list[str]:
     from app.services import voice  # tránh import vòng: voice gọi lại module này
 

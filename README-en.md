@@ -28,6 +28,10 @@ English | [简体中文](README.md) | [日本語](README-ja.md) | [Releases](htt
 
 ![](docs/api.jpg)
 
+## VieNeu voice
+
+Start the server with `docker compose --profile vieneu up -d`, or run the VieNeu-TTS repository with its `api-cpu` profile. In Xưởng, select **VieNeu TTS** and choose a voice such as `vieneu:Trúc Ly`. The CPU server reads one request at a time, and generated audio includes a watermark. VieNeu-TTS is licensed under Apache-2.0.
+
 ---
 
 ## Special Thanks ❤️

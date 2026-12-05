@@ -28,6 +28,10 @@
 
 ![](docs/api.jpg)
 
+## Giọng VieNeu
+
+Khởi chạy server bằng `docker compose --profile vieneu up -d` hoặc dùng repo VieNeu-TTS với profile `api-cpu`. Trong Xưởng, chọn nhà cung cấp **VieNeu TTS** và giọng dạng `vieneu:<tên>` (ví dụ `vieneu:Trúc Ly`). Server CPU chỉ đọc một luồng và audio có watermark. VieNeu-TTS dùng giấy phép Apache-2.0.
+
 ---
 
 ## 特别感谢 ❤️
