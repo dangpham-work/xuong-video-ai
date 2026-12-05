@@ -1,0 +1,96 @@
+# Xưởng Video AI: Docker Compose cho Giai đoạn 0.
+# `docker compose` ưu tiên file này hơn docker-compose.yml của repo gốc (giữ nguyên file gốc).
+#
+#   cp config.example.toml config.toml          # không có thì api tự chép lúc khởi động
+#   docker compose up -d                        # api + webui + redis
+#   docker compose --profile vieneu up -d       # thêm giọng VieNeu (build lần đầu ~10 phút, tải model ~1 GB)
+#
+# Cổng chỉ mở trên máy mình (127.0.0.1). Đổi cổng: XVAI_API_PORT, XVAI_WEBUI_PORT, XVAI_VIENEU_PORT.
+# Khóa (FPTAI_API_KEY...) đặt trong .env, không ghi vào file này.
+
+x-xvai-app: &xvai-app
+  build:
+    context: .
+    dockerfile: Dockerfile
+    args:
+      DOCKER_BUILD_MIRROR: default   # nguồn Debian chính thức, không dùng mirror Trung Quốc
+      PIP_USE_OFFICIAL: "1"          # PyPI chính thức
+  image: xvai-app:local
+  volumes:
+    - ./:/MoneyPrinterTurbo
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    MPT_APP_ENABLE_REDIS: "true"
+    MPT_APP_REDIS_HOST: redis
+    XVAI_VIENEU_BASE_URL: http://vieneu:8000
+  depends_on:
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  api:
+    <<: *xvai-app
+    container_name: xvai-api
+    command: ["python3", "main.py"]
+    ports:
+      - "127.0.0.1:${XVAI_API_PORT:-8080}:8080"
+
+  webui:
+    <<: *xvai-app
+    container_name: xvai-webui
+    command: ["streamlit", "run", "./webui/Main.py", "--server.address=0.0.0.0", "--server.port=8501",
+              "--browser.gatherUsageStats=False", "--server.showEmailPrompt=False"]
+    ports:
+      - "127.0.0.1:${XVAI_WEBUI_PORT:-8501}:8501"
+
+  redis:
+    image: redis:7-alpine
+    container_name: xvai-redis
+    command: ["redis-server", "--save", "60", "1", "--appendonly", "no"]
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # VieNeu-TTS v3 Turbo (Apache-2.0), chạy CPU. Repo không có image dựng sẵn nên build từ mã nguồn,
+  # ghim theo commit để lần build nào cũng giống nhau.
+  vieneu:
+    profiles: ["vieneu"]
+    build:
+      context: https://github.com/pnnbao97/VieNeu-TTS.git#517cf6f9294e2d1b3192f8d3fcc883aad7a823d4
+      dockerfile: docker/Dockerfile.cpu
+    image: xvai-vieneu:517cf6f
+    container_name: xvai-vieneu
+    command: ["python", "-m", "apps.openai_speech"]
+    environment:
+      HOST: 0.0.0.0
+      PORT: "8000"
+      VIENEU_BACKEND: onnx
+      VIENEU_PRECISION: ${VIENEU_PRECISION:-fp32}
+      VIENEU_QUEUE: "4"
+      VIENEU_WATERMARK: "1"
+      HF_HOME: /home/app/.cache/huggingface
+    # Gắn vào /home/app (có sẵn trong image, thuộc user app) để volume mới tạo cũng thuộc user app;
+    # gắn thẳng vào .cache/huggingface thì volume thuộc root và server không ghi được model.
+    volumes:
+      - vieneu-home:/home/app
+    ports:
+      - "127.0.0.1:${XVAI_VIENEU_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3).status == 200 else 1)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 300s
+      retries: 3
+    restart: unless-stopped
+
+volumes:
+  redis-data:
+  vieneu-home:

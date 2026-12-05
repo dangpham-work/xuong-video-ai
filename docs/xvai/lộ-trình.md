@@ -11,8 +11,8 @@ File này luôn được cập nhật: sửa mỗi khi xong một thẻ hoặc �
 | :--- | :--- |
 | Giai đoạn hiện tại | **Giai đoạn 0: Dọn nền và chuẩn hóa tiếng Việt**: Đăng duyệt kế hoạch ngày 05/12/2026 |
 | Đã xong | Clone repo gốc (v1.3.11, commit `0be6677`); khảo sát luồng xử lý một video; kế hoạch Giai đoạn 0 bản nháp; bộ tài liệu và luật cho AI (05/12/2026) |
-| Thẻ đang làm | T0.2 Walking skeleton (nhánh `feat/t0-2-walking-skeleton`, Antigravity kiểm); T0.3 giao Codex |
-| Việc tiếp theo | T0.5 chuẩn hóa tiếng Việt cho giọng đọc (Claude) |
+| Thẻ đang làm | Code T0.2, T0.5–T0.9 đã xong, chờ Antigravity kiểm và Đăng duyệt merge (PR #2, #4–#8, xếp chồng theo thứ tự); T0.3 và các phần phụ giao Codex; T0.4 Đăng tự làm |
+| Việc tiếp theo | Đăng: nghe video smoke VieNeu, điền bảng ca đọc số, duyệt merge từng PR; Codex: T0.3 và phần phụ; nghiệm thu GĐ0 lần cuối trên `main` sau khi merge |
 | Kế hoạch | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) (đã duyệt) |
 | Cập nhật lần cuối | 05/12/2026 |
 
@@ -41,9 +41,9 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 | T0.4 | Bản đồ mã nguồn (Đăng tự lần luồng) | Mỗi hàm trong luồng có `file:dòng` đối chiếu với log job thật | | ⬜ |
 | T0.5 | Chuẩn hóa tiếng Việt cho giọng đọc | Test xanh; chữ gửi TTS đã chuẩn hóa, phụ đề giữ chữ gốc; Đăng nghe xác nhận | [#4](https://github.com/dangpham-work/xuong-video-ai/pull/4) | 🔄 |
 | T0.6 | Ngắt dòng phụ đề không tách từ ghép | Không tách từ ghép, mỗi dòng ≤ 26 ký tự, chữ dạng NFC | [#5](https://github.com/dangpham-work/xuong-video-ai/pull/5) | 🔄 |
-| T0.7 | Giọng VieNeu-TTS v3 Turbo | Test giả lập xanh; smoke ra video với giọng Bắc và Nam | | ⬜ |
-| T0.8 | Giọng FPT.AI và chuỗi dự phòng | Test giả lập cho ba nhánh dự phòng; gọi thật nếu có key | | ⬜ |
-| T0.9 | Docker Compose, nghiệm thu giai đoạn | `docker compose up -d` rồi smoke đạt mọi điều kiện của Kế hoạch 0, mục 5 | | ⬜ |
+| T0.7 | Giọng VieNeu-TTS v3 Turbo | Test giả lập xanh; smoke ra video với giọng Bắc và Nam | [#6](https://github.com/dangpham-work/xuong-video-ai/pull/6) | 🔄 |
+| T0.8 | Giọng FPT.AI và chuỗi dự phòng | Test giả lập cho ba nhánh dự phòng; gọi thật nếu có key | [#7](https://github.com/dangpham-work/xuong-video-ai/pull/7) | 🔄 |
+| T0.9 | Docker Compose, nghiệm thu giai đoạn | `docker compose up -d` rồi smoke đạt mọi điều kiện của Kế hoạch 0, mục 5 | [#8](https://github.com/dangpham-work/xuong-video-ai/pull/8) | 🔄 |
 
 ## Giai đoạn 1 đến 3 (thẻ ở mức luồng, chi tiết hóa khi mở giai đoạn)
 
@@ -75,6 +75,9 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 ## Việc phát sinh
 
 - Repo gốc có code tích hợp riêng cho nhiều dịch vụ tài trợ (`aigei`, `loomloom`, `ofox`, `useapi`, `infistar`, `jalapeno`…). Giai đoạn 0 chỉ dọn link trong README và giao diện; quyết định giữ, ẩn hay xóa phần code ở Giai đoạn 2.
+- **Edge TTS hỏng với giọng tiếng Việt (05/12/2026, từ khoảng 10 giờ):** câu tiếng Việt ≥ khoảng 30 ký tự trả `NoAudioReceived` (cả HoaiMy và NamMinh, có hay không có dấu câu); câu rất ngắn và câu tiếng Anh vẫn đọc được. Lỗi phía dịch vụ, không do chuẩn hóa. Vì vậy kết luận "Edge từ chối số điện thoại viết thành chữ" ở T0.5 có thể sai nguyên nhân; quy tắc giữ nguyên chữ số điện thoại vẫn an toàn, nhưng nên thử lại khi Edge ổn. Chuỗi dự phòng đỡ được; VieNeu nên là giọng mặc định (chờ Đăng chốt).
+- Chế độ phụ đề từng từ (`word_by_word`) vẫn hiện chữ đọc ("một trăm chín mươi chín nghìn") vì không có ghép theo câu.
+- Tách từ dùng từ điển YAML; muốn dùng `pyvi` (MIT, kéo theo scikit-learn) thì Đăng duyệt cài gói.
 - Cách lấy bản vá từ `upstream` mà ít xung đột: thử lần đầu sau Giai đoạn 0, ghi lại các bước vào [quy-trình.md](quy-trình.md) mục 4.
 
 ## Nhật ký
@@ -87,3 +90,7 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 - **05/12/2026, T0.5 (sau soát):** trợ lý soát độc lập (Opus) tìm 12 lỗi, sửa 11 kèm test tái hiện. Smoke với hotline: Edge từ chối số điện thoại viết thành chữ (3/3 lần) nên giữ nguyên chữ số; thêm dự phòng đọc lại bằng chữ gốc.
 - **05/12/2026, T0.6:** ngắt dòng bằng từ điển từ ghép `config/xvai/tu_ghep.yaml` (thử `pyvi` bị chặn vì phải cài gói, chờ Đăng quyết). Phát hiện font mặc định `STHeitiMedium.ttc` thiếu 33/67 chữ có dấu (ô vuông ở chữ "xả"); giọng tiếng Việt tự đổi sang `BeVietnamPro-Bold.ttf`. Bộ test đầy đủ: 4.016 đạt, 89 bỏ qua, 0 lỗi.
 - **05/12/2026, Edge TTS:** sau vài chục lần gọi thử, Edge từ chối cả câu thường (chỉ đọc câu rất ngắn), có thể bị giới hạn tần suất. Smoke kịch bản khó chờ thử lại.
+- **05/12/2026, T0.6 (sửa):** smoke VieNeu lộ dòng cuối trơ một chữ ("1,5tr", "sp"); hàm chi phí giờ tính mọi dòng nên các dòng dài đều (commit `031144e`).
+- **05/12/2026, T0.7:** `app/xvai/vieneu_tts.py` đọc từng câu qua server VieNeu (pcm 48 kHz, mốc thật từng câu). Server: commit `517cf6f`, 25 giọng. Smoke kịch bản khó ĐẠT với `vieneu:Trúc Ly` (Bắc, job `dba1b52d…`) và `vieneu:Thùy Dung` (Nam, job `ef682b12…`); log xác nhận VieNeu đọc, không chuyển dự phòng.
+- **05/12/2026, T0.8:** `app/xvai/fptai_tts.py` theo tài liệu FPT.AI v5; chuỗi dự phòng `app.xvai_tts_fallback`. Chưa gọi FPT.AI thật (chưa có khóa). Job thật `6731bf03…` với `fptai:banmai` không khóa: log ghi chuyển sang Edge, Edge từ chối, chuyển sang không giọng, video vẫn ĐẠT.
+- **05/12/2026, T0.9:** `compose.yaml` (api, webui, redis, profile `vieneu` build từ GitHub ghim commit). Từ bản clone sạch (không `config.toml`, `storage`, `.venv`): `docker compose --profile vieneu up -d --build` thành công, 4 dịch vụ chạy, VieNeu `healthy`, API tự chép `config.toml`. Smoke qua API trong Docker với `vieneu:Trúc Ly` ĐẠT (job `ad41824c…`, 1080×1920, có âm thanh, 4 mốc phụ đề chữ gốc); job nằm trong Redis (`dbsize` = 1).

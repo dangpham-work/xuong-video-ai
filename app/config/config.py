@@ -706,6 +706,10 @@ app["redis_host"] = os.getenv(
     "MPT_APP_REDIS_HOST",
     os.getenv("REDIS_HOST", app.get("redis_host", "localhost")),
 )
+# Xưởng Video AI: Docker Compose bật Redis bằng biến môi trường, không phải sửa config.toml.
+_xvai_enable_redis = os.getenv("MPT_APP_ENABLE_REDIS", "").strip().lower()
+if _xvai_enable_redis:
+    app["enable_redis"] = _xvai_enable_redis in ("1", "true", "yes", "on")
 
 ffmpeg_path = app.get("ffmpeg_path", "")
 if ffmpeg_path:
