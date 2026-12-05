@@ -49,11 +49,16 @@ def _silence(dst: Path, seconds: float) -> None:
     _ffmpeg(["-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-t", f"{seconds:.3f}", *_AUDIO, str(dst)])
 
 
-def _synthesize(text: str, voice_name: str, rate: float, raw: Path) -> str | None:
-    """Thử giọng đã chọn rồi các giọng dự phòng; trả tên giọng dùng được hoặc None."""
+def _synthesize(text: str, voice_name: str, rate: float, raw: Path, dead: set[str]) -> str | None:
+    """Thử giọng đã chọn rồi các giọng dự phòng; trả tên giọng dùng được hoặc None.
+
+    `dead`: giọng đã lỗi trong job này, không thử lại cho các câu sau (dịch vụ tắt
+    thì mỗi lần thử mất trọn thời gian chờ)."""
     for candidate in [voice_name, *fallback_voices(voice_name)]:
         if str(candidate).strip().lower() == "none":
             return None
+        if candidate in dead:
+            continue
         try:
             made = voice.tts(text=text, voice_name=voice.parse_voice_name(candidate),
                              voice_rate=rate, voice_file=str(raw))
@@ -62,6 +67,7 @@ def _synthesize(text: str, voice_name: str, rate: float, raw: Path) -> str | Non
             made = None
         if made is not None and raw.is_file() and raw.stat().st_size > 0:
             return candidate
+        dead.add(candidate)
     return None
 
 
@@ -103,10 +109,11 @@ def run_tts(ctx: JobContext, params: dict) -> StationResult:
     sentences: list[dict] = []
     notes: list[str] = []
     used_fallback = silent = False
+    dead: set[str] = set()
     for sid, text in _sentences(script):
         tts_text = tts_text_for(text, voice_name)
         raw, wav = work / f"{sid}.raw.mp3", work / f"{sid}.wav"
-        used = _synthesize(tts_text, voice_name, rate, raw)
+        used = _synthesize(tts_text, voice_name, rate, raw, dead)
         if used is None:
             silent = True
             notes.append(f"Không đọc được câu «{sid}» bằng mọi giọng, chèn khoảng lặng")

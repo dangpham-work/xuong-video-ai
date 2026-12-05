@@ -119,3 +119,13 @@ def test_missing_script_rejected(tmp_path, fake_tts):
     c = JobContext.create(tmp_path / "j2", inputs={})
     with pytest.raises(StationError):
         run_tts(c, {})
+
+
+def test_failed_voice_not_retried_for_every_sentence(ctx, fake_tts, monkeypatch):
+    # Lỗi đã gặp: VieNeu tắt, mỗi câu lại thử VieNeu rồi chờ hết timeout (10 câu = 6 phút).
+    calls, fake = fake_tts
+    fake.broken.add("vieneu:Trúc Ly")
+    monkeypatch.setattr(tts_station, "fallback_voices", lambda v: ["vi-VN-HoaiMyNeural-Female", "none"])
+    run_tts(ctx, {"voice": "vieneu:Trúc Ly"})
+    assert sum(c["voice"] == "vieneu:Trúc Ly" for c in calls) == 1
+    assert sum(c["voice"] == "vi-VN-HoaiMyNeural-Female" for c in calls) == 7
