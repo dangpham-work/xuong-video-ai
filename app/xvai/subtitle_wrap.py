@@ -69,7 +69,9 @@ def wrap_line(text: str) -> list[str]:
                 break
             if best[i] is None:
                 continue
-            cost = (MAX_LINE_CHARS - len(line)) ** 2 if j < n else 0
+            # Tính cả dòng cuối: với số dòng cố định, tổng bình phương khoảng trống nhỏ nhất
+            # khi các dòng dài đều nhau, nên không còn dòng cuối trơ một chữ.
+            cost = (MAX_LINE_CHARS - len(line)) ** 2
             if j < n and line[-1] in _TRAILING_PUNCT:
                 cost -= PUNCT_BREAK_BONUS
             candidate = (best[i][0] + 1, best[i][1] + cost, i)

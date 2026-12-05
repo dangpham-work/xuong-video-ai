@@ -81,3 +81,16 @@ def test_wrap_srt_nfd_thanh_nfc(tmp_path):
     )
     wrap_srt_file(str(srt))
     assert "Sản phẩm mới" in srt.read_text(encoding="utf-8")
+
+
+@pytest.mark.parametrize("text", [
+    "giảm thêm 50% cho đơn từ 2 sp",
+    "Bộ sản phẩm chăm sóc da chính hãng hôm nay chỉ 1,5tr",
+    "hotline 0912345678 hỗ trợ 24/7",
+])
+def test_cac_dong_dai_deu_khong_bo_chu_mo_coi(text):
+    """Smoke VieNeu 05/12: dòng cuối từng chỉ còn "1,5tr", "sp", "24/7"."""
+    lines = wrap_line(text)
+    assert all(len(line) <= MAX_LINE_CHARS for line in lines)
+    assert len(lines[-1].split()) > 1, lines
+    assert max(map(len, lines)) - min(map(len, lines)) <= 10, lines
