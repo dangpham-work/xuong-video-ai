@@ -129,6 +129,11 @@ async def create_job(request: Request):
     except ValueError:
         return JSONResponse({"errors": {"inputs": "Dữ liệu nhập phải là JSON dạng đối tượng"}}, status_code=422)
 
+    file_keys = [i.key for i in recipe.inputs if i.type == "files"]
+    smuggled = {k: "Chỉ nhận file tải lên, không nhận đường dẫn" for k in file_keys if k in inputs}
+    if smuggled:
+        return JSONResponse({"errors": smuggled}, status_code=422)
+
     conf = ingest_config()
     job_id = str(uuid.uuid4())
     job_dir = JOBS_ROOT / job_id
@@ -147,7 +152,7 @@ async def create_job(request: Request):
                 uploads.mkdir(parents=True, exist_ok=True)
                 dst = uploads / f"up_{count:02d}{ext if _EXT.match(ext) else ''}"
                 await _save_upload(upload, dst, conf["max_bytes"])
-                paths.append(str(dst))
+                paths.append(dst.relative_to(job_dir).as_posix())
             if paths:
                 inputs[field.key] = paths
         clean = validate_inputs(recipe, inputs)

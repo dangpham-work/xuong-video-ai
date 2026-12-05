@@ -8,6 +8,8 @@ from app.xvai.pipeline.station import StationError
 from app.xvai.stations import ingest
 from app.xvai.stations.ingest import UnsafeLinkError, check_link, run_ingest
 
+from .test_ingest import put
+
 
 @pytest.fixture
 def ctx(tmp_path):
@@ -90,7 +92,7 @@ def test_link_downloaded_and_probed(ctx, fake_ytdlp, public_dns):
 @pytest.mark.ffmpeg
 def test_download_error_keeps_other_media(ctx, fake_ytdlp, public_dns, media):
     img = media.image("a.png")
-    result = run_ingest(ctx, {"files": [str(img)], "links": "https://x.com/hong\nhttps://x.com/tot"})
+    result = run_ingest(ctx, {"files": put(ctx, img), "links": "https://x.com/hong\nhttps://x.com/tot"})
     assert len(ctx.data["ingest"]["media"]) == 2
     assert any("hong" in n for n in result.notes)
 
@@ -98,7 +100,7 @@ def test_download_error_keeps_other_media(ctx, fake_ytdlp, public_dns, media):
 @pytest.mark.ffmpeg
 def test_missing_ytdlp_skips_links_with_note(ctx, monkeypatch, media, public_dns):
     monkeypatch.setitem(sys.modules, "yt_dlp", None)  # import yt_dlp → ImportError
-    result = run_ingest(ctx, {"files": [str(media.image("a.png"))], "links": ["https://x.com/v"]})
+    result = run_ingest(ctx, {"files": put(ctx, media.image("a.png")), "links": ["https://x.com/v"]})
     assert result.fallback == "khong_tai_link"
     assert any("yt-dlp" in n for n in result.notes)
     assert len(ctx.data["ingest"]["media"]) == 1

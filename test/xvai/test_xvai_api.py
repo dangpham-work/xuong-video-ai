@@ -58,7 +58,8 @@ def test_api_create_job_saves_uploads_and_schedules(client, tmp_path):
     assert client.started == [job_dir]
     ctx = JobContext.load(job_dir)
     [path] = ctx.inputs["clips"]
-    assert path.startswith(str(job_dir / "uploads")) and path.endswith(".mp4") and ".." not in path
+    assert path == "uploads/up_01.mp4"  # tương đối với job (mục 3.1)
+    assert ctx.resolve(path).read_bytes() == b"\x00" * 10
 
 
 def test_api_bad_inputs_json(client):
@@ -99,3 +100,12 @@ def test_api_file_download_blocks_traversal(client, tmp_path):
 def test_router_registered_in_app():
     from app.router import root_api_router
     assert any(getattr(r, "path", "").startswith("/api/v1/xvai/") for r in root_api_router.routes)
+
+
+def test_api_rejects_server_paths_in_inputs(client, tmp_path):
+    for with_upload in (False, True):
+        r = _post(client, {"product_name": "Áo", "highlights": "mát", "clips": ["/etc/hostname"]},
+                  files=[("a.mp4", b"\x00")] if with_upload else [])
+        assert r.status_code == 422 and "clips" in r.json()["errors"]
+    assert client.started == []
+    assert not (tmp_path / "jobs").exists() or not any((tmp_path / "jobs").iterdir())

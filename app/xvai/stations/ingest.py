@@ -22,7 +22,7 @@ from urllib.parse import urlparse
 import yaml
 from loguru import logger
 
-from app.xvai.pipeline.context import JobContext
+from app.xvai.pipeline.context import JobContext, UnsafePathError
 from app.xvai.pipeline.station import StationError, StationResult, station
 from app.xvai.render.probe import ProbeError, probe_streams
 
@@ -194,6 +194,18 @@ def _accept_file(
     }
 
 
+def _inside_job(ctx: JobContext, path: str) -> Path | None:
+    """Chỉ nhận file nằm trong thư mục job (API và CLI chép file vào `uploads/` trước).
+    Đường dẫn ra ngoài job (tuyệt đối, `..`, symlink) bị từ chối."""
+    try:
+        raw = Path(path)
+        if raw.is_absolute():
+            return ctx.resolve(ctx.relpath(raw))
+        return ctx.resolve(path)
+    except UnsafePathError:
+        return None
+
+
 def run_ingest(ctx: JobContext, params: dict) -> StationResult:
     conf = load_config()
     files = _as_list(params.get("files"))
@@ -204,7 +216,11 @@ def run_ingest(ctx: JobContext, params: dict) -> StationResult:
     fallback = None
 
     for path in files:
-        item = _accept_file(ctx, Path(path), len(media) + len(rejected), conf, rejected)
+        src = _inside_job(ctx, path)
+        if src is None:
+            rejected.append({"name": Path(path).name, "reason_vi": "Đường dẫn không hợp lệ"})
+            continue
+        item = _accept_file(ctx, src, len(media) + len(rejected), conf, rejected)
         if item:
             media.append(item)
 

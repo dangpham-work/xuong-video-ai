@@ -9,6 +9,8 @@ from __future__ import annotations
 import re
 from collections.abc import Callable
 from datetime import datetime, timezone
+import shutil
+import uuid
 from pathlib import Path
 from typing import Any
 
@@ -116,9 +118,25 @@ def start_job(
     recipes_dir: Path = RECIPES_DIR,
     on_progress: ProgressFn | None = None,
 ) -> JobContext:
+    """Chạy công thức cho người gọi tin cậy (CLI, test): file trên máy được chép vào
+    `uploads/` của job, vì trạm ingest chỉ đọc file nằm trong job."""
     recipe = load_recipe(recipe_id, recipes_dir)
     inputs = validate_inputs(recipe, raw_inputs)
-    ctx = JobContext.create(Path(root), inputs, recipe_id=recipe.id)
+    job_id = str(uuid.uuid4())
+    uploads = Path(root) / job_id / "uploads"
+    count = 0
+    for field in (i for i in recipe.inputs if i.type == "files"):
+        local = []
+        for path in inputs.get(field.key) or []:
+            count += 1
+            src = Path(path)
+            uploads.mkdir(parents=True, exist_ok=True)
+            dst = uploads / f"up_{count:02d}{src.suffix.lower()}"
+            if src.is_file():
+                shutil.copyfile(src, dst)
+            local.append(dst.relative_to(uploads.parent).as_posix())
+        inputs[field.key] = local
+    ctx = JobContext.create(Path(root), inputs, job_id=job_id, recipe_id=recipe.id)
     return run_recipe(recipe, ctx, on_progress)
 
 
