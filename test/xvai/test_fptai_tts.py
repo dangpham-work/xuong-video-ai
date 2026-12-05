@@ -5,6 +5,7 @@ import subprocess
 import pytest
 
 from app.services import voice
+from app.utils import utils
 from app.xvai import fptai_tts
 
 
@@ -22,7 +23,7 @@ class FakeResponse:
 @pytest.fixture
 def mp3_bytes(tmp_path):
     path = tmp_path / "x.mp3"
-    subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=2",
+    subprocess.run([utils.get_ffmpeg_binary(), "-v", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=2",
                     "-c:a", "libmp3lame", str(path)], check=True)
     return path.read_bytes()
 
