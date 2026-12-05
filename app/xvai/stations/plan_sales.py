@@ -63,28 +63,34 @@ class _Planner:
         return self.rooms.get(clip["src"], math.inf) - clip["in"]
 
     def fill(self, clips: list[dict], pool: list[int], total: float) -> list[dict]:
-        pos = sum(c["out"] - c["in"] for c in clips) - self.overlap * (len(clips) - 1)
+        """Thêm cảnh tới đúng `total` giây. Tính trước để phần còn lại luôn đủ một cảnh
+        ≥ MIN_CLIP (không bao giờ phải cắt ngắn cảnh đã đặt)."""
+        ov = self.overlap
+        pos = sum(c["out"] - c["in"] for c in clips) - ov * (len(clips) - 1)
         usable = [i for i in pool if self.shots[i]["out"] - self.shots[i]["in"] >= MIN_CLIP] or pool
+        min_gain = MIN_CLIP - ov  # thời lượng một cảnh tối thiểu đóng góp vào video
         k = 0
-        while pos < total - 1e-6:
+        while total - pos > 1e-6:
+            remaining = total - pos
             shot = self.shots[usable[k % len(usable)]]
             k += 1
             length = min(self.tpl.body.max_shot, shot["out"] - shot["in"])
+            if length - ov >= remaining - 1e-6:
+                length = remaining + ov  # cảnh cuối: vừa khít
+            elif remaining - (length - ov) < min_gain:
+                # Phần còn lại sẽ quá ngắn: chừa đúng một cảnh tối thiểu, hoặc lấy hết.
+                length = remaining - min_gain + ov
+                if length < MIN_CLIP:
+                    length = remaining + ov
+            length = max(length, MIN_CLIP)
+            room = self.rooms.get(shot["src"], math.inf) - shot["in"]
+            if length > room + 1e-6:
+                if k > 4 * len(usable):  # không cảnh nào đủ dài: dùng hết phần còn của nguồn
+                    length = max(room, MIN_CLIP)
+                else:
+                    continue
             clips.append(self.clip(shot, length))
-            pos += length - self.overlap
-        excess = pos - total
-        last = clips[-1]
-        last["out"] = round(last["out"] - excess, 3)
-        if len(clips) > 1 and last["out"] - last["in"] < MIN_CLIP:
-            need = MIN_CLIP - (last["out"] - last["in"])
-            prev = clips[-2]
-            if self.room(prev) >= (prev["out"] - prev["in"]) + (last["out"] - last["in"]) - self.overlap:
-                # Bỏ cảnh cuối quá ngắn, kéo dài cảnh trước.
-                prev["out"] = round(prev["out"] + (last["out"] - last["in"]) - self.overlap, 3)
-                clips.pop()
-            else:
-                last["out"] = round(last["out"] + need, 3)
-                prev["out"] = round(prev["out"] - need, 3)
+            pos += length - ov
         clips[-1]["transition"] = "none"
         return clips
 
