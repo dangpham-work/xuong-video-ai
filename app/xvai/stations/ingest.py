@@ -14,6 +14,7 @@ from __future__ import annotations
 import ipaddress
 import shutil
 import socket
+import time
 import subprocess
 from functools import lru_cache
 from pathlib import Path
@@ -67,6 +68,10 @@ def check_link(url: str) -> str:
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
         raise UnsafeLinkError(f"Link phải bắt đầu bằng http:// hoặc https://: {url!r}")
+    host = parsed.hostname.lower().rstrip(".")
+    allowed = load_config().get("allowed_hosts") or []
+    if not any(host == d or host.endswith("." + d) for d in allowed):
+        raise UnsafeLinkError(f"Link từ {host} chưa hỗ trợ (nhận: {', '.join(allowed)})")
     try:
         addresses = _resolve_host(parsed.hostname)
     except (socket.gaierror, UnicodeError):
@@ -83,7 +88,17 @@ def download_link(url: str, dest_dir: Path, conf: dict) -> Path:
     import yt_dlp
 
     dest_dir.mkdir(parents=True, exist_ok=True)
+    deadline = time.monotonic() + float(conf["download_timeout"])
+
+    def stop_when_late(_status: dict) -> None:
+        # socket_timeout chỉ chặn từng lần đọc; máy chủ nhả dữ liệu nhỏ giọt thì
+        # cần hạn tổng. Ném lỗi trong hook thì yt-dlp dừng tải.
+        if time.monotonic() > deadline:
+            raise RuntimeError(f"Tải link quá {conf['download_timeout']} giây")
+
     opts = {
+        "allowed_extractors": list(conf["allowed_extractors"]),
+        "progress_hooks": [stop_when_late],
         "format": "bv*[height<=1920]+ba/b[height<=1920]/b",
         "merge_output_format": "mp4",
         "outtmpl": str(dest_dir / "link_%(autonumber)02d.%(ext)s"),

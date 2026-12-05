@@ -92,7 +92,7 @@ def test_link_downloaded_and_probed(ctx, fake_ytdlp, public_dns):
 @pytest.mark.ffmpeg
 def test_download_error_keeps_other_media(ctx, fake_ytdlp, public_dns, media):
     img = media.image("a.png")
-    result = run_ingest(ctx, {"files": put(ctx, img), "links": "https://x.com/hong\nhttps://x.com/tot"})
+    result = run_ingest(ctx, {"files": put(ctx, img), "links": "https://www.tiktok.com/@a/video/hong\nhttps://www.tiktok.com/@a/video/tot"})
     assert len(ctx.data["ingest"]["media"]) == 2
     assert any("hong" in n for n in result.notes)
 
@@ -100,7 +100,7 @@ def test_download_error_keeps_other_media(ctx, fake_ytdlp, public_dns, media):
 @pytest.mark.ffmpeg
 def test_missing_ytdlp_skips_links_with_note(ctx, monkeypatch, media, public_dns):
     monkeypatch.setitem(sys.modules, "yt_dlp", None)  # import yt_dlp → ImportError
-    result = run_ingest(ctx, {"files": put(ctx, media.image("a.png")), "links": ["https://x.com/v"]})
+    result = run_ingest(ctx, {"files": put(ctx, media.image("a.png")), "links": ["https://www.tiktok.com/@a/video/1"]})
     assert result.fallback == "khong_tai_link"
     assert any("yt-dlp" in n for n in result.notes)
     assert len(ctx.data["ingest"]["media"]) == 1
@@ -109,4 +109,32 @@ def test_missing_ytdlp_skips_links_with_note(ctx, monkeypatch, media, public_dns
 def test_too_many_links(ctx, monkeypatch, public_dns):
     monkeypatch.setitem(ingest.load_config(), "max_links", 2)
     with pytest.raises(StationError, match="tối đa 2 link"):
-        run_ingest(ctx, {"links": ["https://a.com/1", "https://a.com/2", "https://a.com/3"]})
+        run_ingest(ctx, {"links": ["https://youtu.be/1", "https://youtu.be/2", "https://youtu.be/3"]})
+
+
+@pytest.mark.parametrize("url", ["https://attacker.example/x", "https://tiktok.com.evil.io/v",
+                                 "https://eviltiktok.com/v"])
+def test_rejects_hosts_outside_allowlist(public_dns, url):
+    # Lỗi I5: extractor "generic" của yt-dlp tải URL nhúng trong trang bất kỳ (SSRF).
+    with pytest.raises(UnsafeLinkError, match="chưa hỗ trợ"):
+        check_link(url)
+
+
+@pytest.mark.parametrize("url", ["https://vt.tiktok.com/ZS123/", "https://youtu.be/abc",
+                                 "https://m.facebook.com/watch?v=1", "https://www.instagram.com/reel/x/"])
+def test_accepts_platform_subdomains(public_dns, url):
+    assert check_link(url) == url
+
+
+@pytest.mark.ffmpeg
+def test_ytdlp_limited_to_platform_extractors_and_total_time(ctx, fake_ytdlp, public_dns, monkeypatch):
+    run_ingest(ctx, {"links": "https://www.youtube.com/watch?v=abc"})
+    opts = fake_ytdlp.calls[0][1]
+    conf = ingest.load_config()
+    assert opts["allowed_extractors"] == conf["allowed_extractors"]
+    assert not any("generic" in e for e in opts["allowed_extractors"])
+    [hook] = opts["progress_hooks"]
+    hook({"status": "downloading"})  # còn trong hạn: không sao
+    monkeypatch.setattr(ingest.time, "monotonic", lambda: float("inf"))
+    with pytest.raises(Exception, match="quá"):
+        hook({"status": "downloading"})

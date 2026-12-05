@@ -17,3 +17,9 @@ probe_timeout: 30          # giây
 normalize_timeout: 900     # giây cho mỗi lần chuẩn hóa codec
 download_timeout: 600      # giây cho mỗi link
 target_fps: 30
+# Chống SSRF (review cuối, I5): chỉ nhận link của các nền tảng này (cả tên miền con),
+# và yt-dlp chỉ bật extractor của chúng (tắt "generic", vốn tải URL nhúng trong trang
+# bất kỳ). Mẫu theo cú pháp --use-extractors của yt-dlp (regex trên tên extractor,
+# chữ thường); kiểm lại khi Đăng duyệt cài gói yt-dlp.
+allowed_hosts: [tiktok.com, youtube.com, youtu.be, facebook.com, fb.watch, instagram.com]
+allowed_extractors: ["youtube", "youtube:.*", "tiktok", "tiktok:.*", "vm\\.tiktok", "facebook", "facebook:.*", "instagram", "instagram:.*"]
