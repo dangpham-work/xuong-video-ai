@@ -515,6 +515,10 @@
     "Open Storage Folder Short": "Abrir",
     "Storage Folder Invalid": "Digite o caminho absoluto de uma pasta com permissão de gravação.",
     "Storage Folder Open Failed": "Não foi possível abrir a pasta.",
-    "Storage Folder Restart": "Reinicie o aplicativo para usar a nova pasta. Os arquivos existentes permanecem na pasta original."
+    "Storage Folder Restart": "Reinicie o aplicativo para usar a nova pasta. Os arquivos existentes permanecem na pasta original.",
+    "VieNeu Base URL": "VieNeu Base URL",
+    "VieNeu API Key": "VieNeu API Key (optional)",
+    "VieNeu Voices Unavailable": "Could not load VieNeu voices. The previous selection is retained. Check the connection and try again.",
+    "VieNeu Setup Help": "Self-hosted. Start the VieNeu-TTS server and enter its Base URL; an API key is optional unless your server requires one. The server voice list is loaded automatically."
   }
 }
