@@ -81,7 +81,7 @@ from app.utils import utils
 from app.utils.request_logging import trace_http_call
 
 st.set_page_config(
-    page_title="MoneyPrinterTurbo",
+    page_title="Xưởng Video AI",
     page_icon="🤖",
     layout="wide",
     initial_sidebar_state="auto",
@@ -137,7 +137,6 @@ VOICE_MODE_TTS = "tts"
 VOICE_MODE_UPLOAD = "upload"
 VOICE_MODE_NONE = "none"
 LOOMLOOM_MAX_POLL_FAILURES = 5
-AIGEI_WEBUI_UTM = "utm_source=webui&utm_medium=sponsorship&utm_campaign=moneyprinterturbo"
 # WebUI 按素材能力分组展示视频来源，但底层仍保存原有 video_source 值。
 # AI 视频组与设置页共用同一业务顺序：合作服务商优先，并按秘塔、OFox、胜算云、
 # 火山引擎、无限星河排列；其余服务随后展示。这样两个入口的顺序一致，同时
@@ -164,10 +163,7 @@ VIDEO_SOURCE_GROUPS = {
 UPLOAD_POST_API_KEYS_URL = "https://app.upload-post.com/api-keys"
 UPLOAD_POST_MANAGE_USERS_URL = "https://app.upload-post.com/manage-users"
 # 素材设置与视频来源说明共用推广入口，避免两个位置的链接参数不一致。
-OFOX_REFERRAL_URL = (
-    "https://ofox.ai/?utm_source=github"
-    "&utm_medium=sponsorship&utm_content=moneyprinterturbo"
-)
+OFOX_REFERRAL_URL = "https://ofox.ai/"
 # “默认”是 WebUI 专用哨兵，不会写入 config.toml，也不会传给 FFmpeg。
 # 后端在 video_codec 未配置时继续采用稳定的 libx264；单独保留该哨兵可以区分
 # “跟随项目默认策略”和“用户明确固定 libx264”，便于未来安全调整默认策略。
@@ -3699,10 +3695,10 @@ def _render_material_provider_settings(provider):
     if provider == "aigei":
         label = tr("Aigei API Key")
         api_key_link = tr("Aigei API Key Link").format(
-            url=f"https://www.aigei.com/open/console/apikey?{AIGEI_WEBUI_UTM}&utm_content=api_key",
+            url="https://www.aigei.com/open/console/apikey",
         )
         asset_library_link = tr("Aigei Asset Library Link").format(
-            url=f"https://www.aigei.com/?{AIGEI_WEBUI_UTM}&utm_content=asset_library",
+            url="https://www.aigei.com/",
         )
         with st.container(gap=None):
             st.markdown(f"{label} · {api_key_link} · {asset_library_link}")
