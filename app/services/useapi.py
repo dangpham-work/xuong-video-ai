@@ -40,11 +40,7 @@ from app.utils.request_logging import trace_http_call
 DEFAULT_BASE_URL = "https://api.useapi.net/v1"
 # useapi.net counts integrations by User-Agent; keep it on every API request.
 USER_AGENT = "MoneyPrinterTurbo-useapi/1.0"
-TOKEN_URL = (
-    "https://useapi.net/docs/start-here/setup-useapi"
-    "?utm_source=moneyprinterturbo&utm_medium=referral"
-    "&utm_campaign=mpt-integration"
-)
+TOKEN_URL = "https://useapi.net/docs/start-here/setup-useapi"
 GOOGLE_FLOW = "google-flow"
 DREAMINA = "dreamina"
 KLING = "kling"
