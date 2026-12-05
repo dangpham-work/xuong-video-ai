@@ -104,7 +104,7 @@ def _write_mp3(pcm: bytes, voice_file: str) -> bool:
     fd, tmp = tempfile.mkstemp(suffix=".mp3", dir=os.path.dirname(os.path.abspath(voice_file)))
     os.close(fd)
     command = [
-        "ffmpeg", "-y", "-v", "error", "-f", "s16le", "-ar", str(SAMPLE_RATE), "-ac", "1",
+        utils.get_ffmpeg_binary(), "-y", "-v", "error", "-f", "s16le", "-ar", str(SAMPLE_RATE), "-ac", "1",
         "-i", "pipe:0", "-c:a", "libmp3lame", "-q:a", "2", tmp,
     ]
     try:
