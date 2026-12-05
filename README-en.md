@@ -24,6 +24,10 @@ The API runs at <http://127.0.0.1:8080>; API documentation is available at `/doc
 uv run python scripts/xvai/smoke_api.py
 ```
 
+## VieNeu voice
+
+Start the server with `docker compose --profile vieneu up -d`, or run the VieNeu-TTS repository with its `api-cpu` profile. In Xưởng, select **VieNeu TTS** and choose a voice such as `vieneu:Trúc Ly`. The CPU server reads one request at a time, and generated audio includes a watermark. VieNeu-TTS is licensed under Apache-2.0.
+
 ## Credits
 
 Forked from [MoneyPrinterTurbo](https://github.com/harry0703/MoneyPrinterTurbo). Distributed under the MIT License; the original copyright notice remains in `LICENSE`.
