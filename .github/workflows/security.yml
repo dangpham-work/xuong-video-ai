@@ -16,8 +16,7 @@ on:
       - pyproject.toml
       - uv.lock
       - .github/workflows/security.yml
-  schedule:
-    - cron: "0 5 * * 1"
+  # Xưởng Video AI: bỏ lịch chạy hằng tuần của repo gốc để tiết kiệm phút CI.
   workflow_dispatch:
 
 permissions:

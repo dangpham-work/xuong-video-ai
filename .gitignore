@@ -36,6 +36,8 @@ debug_*.py
 test_*.py
 !test/services/test_*.py
 !test/test_*.py
+# Xưởng Video AI: cho phép test của phần Xưởng lên Git
+!test/xvai/**/test_*.py
 streamlit.log
 .coverage
 coverage.xml

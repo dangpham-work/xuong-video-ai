@@ -1,15 +1,7 @@
 name: Publish Docker image
 
 on:
-  push:
-    branches:
-      - main
-    tags:
-      - "v*"
-    paths-ignore:
-      - "README*.md"
-      - "docs/**"
-      - ".github/workflows/docker-ghcr.yml"
+  # Xưởng Video AI: không tự build và đẩy image lên GHCR mỗi lần push; chạy tay khi cần.
   workflow_dispatch:
 
 permissions:
