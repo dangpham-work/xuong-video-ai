@@ -47,6 +47,7 @@ from app.services import upload_post
 from app.services import state as sm
 from app.utils import file_security, utils
 from app.utils.subtitle_writer import staged_subtitle_file
+from app.xvai import subtitle_wrap as xvai_subtitle_wrap
 from app.xvai import tts_bridge as xvai_tts_bridge
 
 
@@ -862,6 +863,14 @@ def generate_subtitle(task_id, params, video_script, sub_maker, audio_file):
                     xvai_tts_bridge.restore_original_text(
                         subtitle_path, video_script, tts_script
                     )
+
+        # Xưởng Video AI: phụ đề tiếng Việt ngắt dòng không tách từ ghép (≤ 26 ký tự).
+        if (
+            not is_word_level
+            and xvai_tts_bridge.should_normalize(getattr(params, "voice_name", ""))
+            and xvai_tts_bridge.has_cues(subtitle_path)
+        ):
+            xvai_subtitle_wrap.wrap_srt_file(subtitle_path)
 
         subtitle_lines = subtitle.file_to_subtitles(subtitle_path)
         if not subtitle_lines:

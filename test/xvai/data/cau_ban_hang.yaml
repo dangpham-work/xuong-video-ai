@@ -1,0 +1,21 @@
+# Bộ câu bán hàng để kiểm ngắt dòng phụ đề (T0.6).
+# Codex mở rộng: "cau" lên 30 câu bán hàng thường gặp (TikTok Shop, Shopee), "tu_ghep" lên 20 từ ghép
+# hay bị tách. Mỗi từ ghép trong "tu_ghep" phải có trong config/xvai/tu_ghep.yaml.
+cau:
+  - "Hôm nay shop xả kho áo thun cotton giá chỉ 199k một cái"
+  - "Sản phẩm chính hãng được bảo hành mười hai tháng"
+  - "Kem dưỡng da giúp làn da mịn màng tươi trẻ mỗi ngày"
+  - "Đặt hàng ngay hôm nay để nhận quà tặng hấp dẫn"
+  - "Giao hàng toàn quốc, thanh toán khi nhận hàng"
+  - "Mua hai sản phẩm giảm thêm năm mươi phần trăm"
+tu_ghep:
+  - "sản phẩm"
+  - "chính hãng"
+  - "bảo hành"
+  - "giao hàng"
+  - "thanh toán"
+  - "quà tặng"
+  - "hấp dẫn"
+  - "làn da"
+  - "mịn màng"
+  - "tươi trẻ"
