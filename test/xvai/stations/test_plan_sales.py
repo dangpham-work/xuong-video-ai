@@ -142,3 +142,21 @@ def test_missing_inputs_rejected(tmp_path):
     del c.data["tts"]
     with pytest.raises(StationError):
         plan(c, songs)
+
+
+@pytest.mark.parametrize("template", ["hook_can_canh", "flash_sale", "review_chan_that"])
+def test_plan_valid_for_many_job_ids_and_lengths(tmp_path, template):
+    # Lỗi đã gặp: cảnh áp chót bị cắt còn 0,4 s (< chuyển cảnh) với vài job_id.
+    from app.xvai.pipeline.station import StationError
+    for voice in (7.3, 13.9, 20.0, 26.45):
+        c, songs = make_ctx(tmp_path / f"v{voice}", variants=2, voice_seconds=voice)
+        for i in range(50):
+            c.job_id = f"job-{i}"
+            try:
+                run_plan_sales(c, {"template": template, "music_dir": str(songs)})
+            except StationError as err:
+                pytest.fail(f"{template} voice={voice} job={i}: {err}")
+            for p in c.data["plan_sales"]["timelines"]:
+                t = load_timeline(c.resolve(p))
+                assert timeline_duration(t) == pytest.approx(voice + 0.5, abs=0.01)
+                assert all(cl.out - cl.in_ >= 1.0 - 1e-6 for cl in t.clips[1:])
