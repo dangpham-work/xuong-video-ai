@@ -62,13 +62,21 @@ def has_cues(subtitle_file: str) -> bool:
 
 
 def retry_with_original(task_id: str, tts_func, tts_kwargs: dict, video_script: str):
-    """TTS hỏng với chữ đã chuẩn hóa: đọc lại bằng chữ gốc để job vẫn ra video."""
-    logger.warning("xvai: giọng đọc từ chối chữ đã chuẩn hóa, đọc lại bằng chữ gốc")
-    try:
-        os.remove(os.path.join(utils.task_dir(task_id), TTS_TEXT_FILE))
-    except FileNotFoundError:
-        pass
-    return tts_func(**dict(tts_kwargs, text=video_script))
+    """Edge hỏng với chữ đã chuẩn hóa: đọc lại bằng chữ gốc để job vẫn ra video.
+
+    Chỉ dành cho Edge (miễn phí, từng từ chối chữ đã chuẩn hóa). Giọng khác lỗi (thiếu khóa,
+    server tắt) thì không gọi lại, để không tốn thêm một lần gọi dịch vụ trả phí; chuỗi dự phòng
+    lo phần còn lại. Chỉ xóa tts_text.txt khi đọc lại thành công."""
+    if not str(tts_kwargs.get("voice_name", "")).strip().lower().startswith("vi-"):
+        return None
+    logger.warning("xvai: Edge từ chối chữ đã chuẩn hóa, đọc lại bằng chữ gốc")
+    sub_maker = tts_func(**dict(tts_kwargs, text=video_script))
+    if sub_maker is not None:
+        try:
+            os.remove(os.path.join(utils.task_dir(task_id), TTS_TEXT_FILE))
+        except FileNotFoundError:
+            pass
+    return sub_maker
 
 
 def fallback_voices(voice_name: str) -> list[str]:
