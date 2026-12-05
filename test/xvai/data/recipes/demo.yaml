@@ -1,0 +1,12 @@
+id: demo
+title: Công thức thử
+description: Hai trạm giả để test bộ chạy
+inputs:
+  - {key: product_name, label: "Tên sản phẩm", type: text, required: true}
+  - {key: variants, label: "Số phiên bản", type: number, default: 3, min: 1, max: 5}
+  - {key: shout, label: "Viết hoa", type: checkbox, default: true}
+  - {key: style, label: "Phong cách", type: select, options: ["a", "b"], default: "a"}
+  - {key: clips, label: "Clip", type: files, required: false}
+steps:
+  - {use: echo, with: {text: "${inputs.product_name}", n: "${inputs.variants}"}}
+  - {use: upper, when: "${inputs.shout}", with: {text: "${steps.echo.text}"}}
