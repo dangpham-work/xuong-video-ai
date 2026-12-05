@@ -9,11 +9,11 @@ File này luôn được cập nhật: sửa mỗi khi xong một thẻ hoặc �
 
 | | |
 | :--- | :--- |
-| Giai đoạn hiện tại | **Giai đoạn 0: Dọn nền và chuẩn hóa tiếng Việt**: Đăng duyệt kế hoạch ngày 05/12/2026 |
-| Đã xong | Clone repo gốc (v1.3.11, commit `0be6677`); khảo sát luồng xử lý một video; kế hoạch Giai đoạn 0 bản nháp; bộ tài liệu và luật cho AI (05/12/2026) |
-| Thẻ đang làm | Code Giai đoạn 0 đã merge hết vào `main` (8 PR, CI xanh). Còn T0.4 (Đăng tự làm) và các xác nhận của Đăng |
-| Việc tiếp theo | Đăng: nghe video VieNeu xác nhận cách đọc số (tiêu chí 3), điền `bang_ca_doc_so.yaml`, làm T0.4; Codex: mục README Docker; xong thì mở Giai đoạn 1 |
-| Kế hoạch | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) (đã duyệt); [Kế hoạch 1](plans/2026-12-06-kế-hoạch-1-trạm-và-bộ-dựng.md) (bản nháp, chờ Gemini phản biện và Đăng duyệt) |
+| Giai đoạn hiện tại | **Giai đoạn 1: Kiến trúc trạm và bộ dựng FFmpeg**: code xong T1.1–T1.12, 12 PR nháp nối tiếp (#12–#23), chờ Đăng soát và duyệt merge |
+| Đã xong | Giai đoạn 0 (code đã merge); Kế hoạch 1 (#11); T1.1–T1.12 trên nhánh, toàn bộ test 4.436 đạt |
+| Thẻ đang làm | Nghiệm thu Giai đoạn 1: còn bước Docker (12.3), Đăng nghe video và xem 5 mẫu |
+| Việc tiếp theo | Đăng: duyệt #11 rồi merge lần lượt #12 → #23; điền mục 6 Kế hoạch 1 (gói `yt-dlp`, `scenedetect`, `json-repair`; GPU thuê cho `h264_nvenc`; chạy thử LLM trả phí); bật VieNeu rồi chạy bước Docker |
+| Kế hoạch | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) (đã duyệt); [Kế hoạch 1](plans/2026-12-06-kế-hoạch-1-trạm-và-bộ-dựng.md) (bản nháp, code đã làm theo, chờ Đăng duyệt) |
 | Cập nhật lần cuối | 06/12/2026 |
 
 ## Bản đồ giai đoạn
@@ -68,7 +68,7 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 | Luồng | Test | Chạy trên máy | Docker | Nghiệm thu |
 | :--- | :--- | :--- | :--- | :--- |
 | Gọi API → video tiếng Việt đọc đúng số (GĐ0) | ⬜ | ⬜ | ⬜ | ⬜ |
-| Công thức bán hàng từ clip, bộ dựng FFmpeg (GĐ1) | ⬜ | ⬜ | ⬜ | ⬜ |
+| Công thức bán hàng từ clip, bộ dựng FFmpeg (GĐ1) | ✅ | ✅ | ⬜ | ⬜ |
 | Shop đăng ký → nạp VietQR → tạo và tải video (GĐ2) | ⬜ | ⬜ | ⬜ | ⬜ |
 | Đủ 6 công thức trên production (GĐ3) | ⬜ | ⬜ | ⬜ | ⬜ |
 
@@ -81,6 +81,11 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 - Tham số theo dõi còn ngoài phạm vi T0.3: `docs/skill/mpt_agent.py` (useapi, Kimi, VolcEngine), chú thích trong `config.example.toml` (Kimi, Runcrate), `docs/release-notes-v1.3.11.md`.
 - API: request không ghi `voice_name` vẫn dùng mặc định `zh-CN-XiaoxiaoNeural-Female` của repo gốc (hằng số trong `app/models/schema.py`, có test gốc khẳng định). GĐ1 quyết có đổi sang VieNeu không. README phần Docker (việc của Codex) làm sau khi merge xong chuỗi PR, tránh xung đột README.
 - Cách lấy bản vá từ `upstream` mà ít xung đột: thử lần đầu sau Giai đoạn 0, ghi lại các bước vào [quy-trình.md](quy-trình.md) mục 4.
+
+- **GĐ1, `aselect` của FFmpeg 8.0.1** không bỏ khung nào (đã thử `aselect=0`); `silence_cut` cắt tiếng bằng `atrim`. Kiểm lại khi đổi bản FFmpeg trong Docker.
+- **GĐ1, tốc độ đọc:** HoaiMy đọc khoảng 12,5 ký tự/giây, chậm hơn mức 15 ký tự/giây trạm `script` giả định, nên video 30 giây ra 36–37 giây. Cần đo VieNeu rồi chỉnh `CHARS_PER_SECOND` (hoặc đưa vào YAML theo giọng).
+- **GĐ1, mẫu kịch bản:** tên sản phẩm dài bị rút còn 24 ký tự ở ranh giới từ nên hook có thể cụt ("…áo thun cotton nam form"). Nên cho người dùng nhập tên ngắn hoặc chọn hook không chèn tên.
+- **GĐ1, báo cáo:** trạm `export` tự ghi trạng thái của mình là "đang chạy" trong `bao_cao.md`.
 
 ## Nhật ký
 
@@ -102,3 +107,4 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 - **05/12/2026, T0.9:** #8 merge (`74c2dca`), kèm mục README "Chạy bằng Docker" (Codex). CI `main` xanh. Giai đoạn 0 còn: T0.4, Đăng nghe xác nhận cách đọc số (tiêu chí 3), điền `test/xvai/data/bang_ca_doc_so.yaml`.
 - **05/12/2026, T0.5 (Đăng xác nhận):** Đăng nghe 2 video VieNeu (Trúc Ly, Thùy Dung): đọc số, tiền, %, viết tắt đúng (tiêu chí 3 đạt). Đăng chốt cả 15 đề xuất trong `test/xvai/data/bang_ca_doc_so.yaml`; test bảng ca chạy thật: `test/xvai` 206 đạt, 0 bỏ qua. Giai đoạn 0 còn T0.4 (khung ở nhánh `feat/t0-4-ban-do`, Đăng tự lần luồng).
 - **06/12/2026, Kế hoạch 1:** Claude (Opus 5.5) viết bản nháp Kế hoạch Giai đoạn 1: 12 thẻ (T1.1–T1.12), 3 hợp đồng (`job_context`, trạm, Timeline JSON v1), 9 chỗ trống Đăng điền. Chờ Gemini phản biện và Đăng duyệt trước khi code.
+- **06/12/2026, GĐ1 (T1.1–T1.12):** code theo Kế hoạch 1 trên 12 nhánh nối tiếp, PR nháp #12–#23. Bộ dựng FFmpeg dựng theo bước (một lệnh duy nhất ngốn 3,9 GB rồi bị dừng; theo bước 0,94 GB): video 30 s 1080×1920, 10 clip dựng trong 30 s (35,9 s khi giới hạn 4 nhân), dựng lại cùng md5. Chạy thật `run_recipe.py ban_hang_tu_clip` (3 clip + 1 ảnh, 3 phiên bản, giọng Edge HoaiMy vì VieNeu tắt): 3 video 1080×1920 36–37 s, mẫu kịch bản, dựng 31–35 s mỗi bản; dựng lại `timeline_v1.json` hai lần (4 nhân) cùng md5, 45 s. `silence_cut` với video nói 5 phút: rút 15,23%. Bộ test đầy đủ: **4.436 đạt, 88 bỏ qua, 0 lỗi** (10 phút 57 giây); ruff sạch. Chưa làm: Docker (12.3), LLM thật, `h264_nvenc` thật, link TikTok/YouTube thật, Đăng nghe video.
