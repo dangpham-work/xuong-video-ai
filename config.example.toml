@@ -719,6 +719,11 @@ mimo_tts_style_prompt = "请用自然、清晰、适合短视频旁白的语气�
 # Leave empty to skip generation.
 subtitle_provider = "edge"
 
+# Xưởng Video AI: với giọng tiếng Việt (vi-*, vieneu:, fptai:), đổi số và ký hiệu
+# thành chữ trước khi đọc ("199k" đọc là "một trăm chín mươi chín nghìn"); phụ đề vẫn
+# hiện chữ gốc. Cách đọc nằm ở config/xvai/doc_chu.yaml. Đặt false để tắt.
+xvai_normalize_vi_tts = true
+
 # FFmpeg is normally downloaded and detected automatically. If detection fails,
 # download it from https://www.gyan.dev/ffmpeg/builds/ and set the executable.
 # Windows example: ffmpeg_path = "C:\\path\\to\\ffmpeg.exe"
