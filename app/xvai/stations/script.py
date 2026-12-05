@@ -123,6 +123,10 @@ def parse_script(raw: str, variants: int) -> SalesScript:
     data = _loads_lenient(raw)
     if not isinstance(data, dict):
         raise ScriptInvalid("JSON không phải đối tượng")
+    for key in ("hooks", "body", "hashtags"):
+        value = data.get(key)
+        if value is not None and not (isinstance(value, list) and all(isinstance(x, str) for x in value)):
+            raise ScriptInvalid(f"{key} phải là danh sách chuỗi")
     hooks = [h for h in (_clean(x) for x in data.get("hooks") or []) if h]
     short = [h for h in hooks if len(h) <= HOOK_MAX]
     if len(short) >= variants:
@@ -262,7 +266,11 @@ def llm_configured() -> bool:
 def _call_llm(prompt: str) -> str:
     from app.services.llm import _generate_response
 
-    return _generate_response(prompt)
+    reply = _generate_response(prompt)
+    # Repo gốc báo lỗi (khóa sai, mất mạng…) bằng chuỗi "Error: …" thay vì ném lỗi.
+    if isinstance(reply, str) and reply.lstrip().startswith("Error:"):
+        raise RuntimeError(reply.strip()[:300])
+    return reply
 
 
 def _params(params: dict) -> tuple[str, str, list[str], int, float, str | None]:
