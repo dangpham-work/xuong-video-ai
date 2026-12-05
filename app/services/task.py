@@ -738,6 +738,13 @@ def generate_audio(
             sub_maker = xvai_tts_bridge.retry_with_original(
                 task_id, voice.tts, tts_kwargs, video_script
             )
+            if sub_maker is not None:
+                tts_kwargs["text"] = video_script
+        if sub_maker is None:
+            # Xưởng Video AI: chuỗi dự phòng (app.xvai_tts_fallback), ví dụ Edge rồi không giọng.
+            sub_maker = xvai_tts_bridge.synthesize_with_fallback(
+                task_id, voice.tts, tts_kwargs, params.voice_name, voice.parse_voice_name
+            )
         if sub_maker is None:
             _mark_task_failed(
                 task_id,

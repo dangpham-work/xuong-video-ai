@@ -35,6 +35,7 @@ from app.services import bgm
 from app.utils import utils
 from app.utils.subtitle_reader import moviepy_subtitles
 from app.utils.subtitle_writer import staged_subtitle_file
+from app.xvai import fptai_tts as xvai_fptai_tts
 from app.xvai import vieneu_tts as xvai_vieneu_tts
 
 _DEFAULT_EDGE_TTS_TIMEOUT_SECONDS = 30.0
@@ -557,7 +558,7 @@ def is_azure_v1_voice(voice_name: str | None) -> bool:
     if is_voxcpm_voice(name):
         return False
     # Xưởng Video AI: giọng VieNeu, FPT.AI không phải Edge.
-    if xvai_vieneu_tts.is_vieneu_voice(name) or name.lower().startswith("fptai:"):
+    if xvai_vieneu_tts.is_vieneu_voice(name) or xvai_fptai_tts.is_fptai_voice(name):
         return False
     return True
 
@@ -688,6 +689,9 @@ def _single_tts(
     # Xưởng Video AI: giọng VieNeu-TTS (app/xvai/vieneu_tts.py).
     if xvai_vieneu_tts.is_vieneu_voice(voice_name):
         return xvai_vieneu_tts.synthesize(text, voice_name, voice_file)
+    # Xưởng Video AI: giọng FPT.AI (app/xvai/fptai_tts.py).
+    if xvai_fptai_tts.is_fptai_voice(voice_name):
+        return xvai_fptai_tts.synthesize(text, voice_name, voice_rate, voice_file)
 
     if is_azure_v2_voice(voice_name):
         return azure_tts_v2(

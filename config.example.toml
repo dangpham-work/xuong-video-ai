@@ -723,6 +723,9 @@ subtitle_provider = "edge"
 # thành chữ trước khi đọc ("199k" đọc là "một trăm chín mươi chín nghìn"); phụ đề vẫn
 # hiện chữ gốc. Cách đọc nằm ở config/xvai/doc_chu.yaml. Đặt false để tắt.
 xvai_normalize_vi_tts = true
+# Xưởng Video AI: giọng đã chọn không tạo được âm thanh thì thử lần lượt các giọng này.
+# "none" = video không giọng đọc (vẫn có phụ đề). Để [] thì báo lỗi như repo gốc.
+xvai_tts_fallback = ["vi-VN-HoaiMyNeural-Female", "none"]
 
 # FFmpeg is normally downloaded and detected automatically. If detection fails,
 # download it from https://www.gyan.dev/ffmpeg/builds/ and set the executable.
@@ -898,6 +901,11 @@ voices = ["default-Female"]
 [vieneu]
 base_url = "http://127.0.0.1:8000"
 model = "vieneu-v3-turbo"
+api_key = ""
+
+# Xưởng Video AI: FPT.AI TTS v5 (trả phí). Giọng: "fptai:banmai", "fptai:leminh", "fptai:lannhi"...
+# Nên đặt khóa bằng biến môi trường FPTAI_API_KEY trong .env thay vì ghi ở đây.
+[fptai]
 api_key = ""
 
 [kokoro]
