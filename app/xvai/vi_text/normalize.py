@@ -5,7 +5,7 @@ Nguyên tắc:
   không đổi (phụ đề dựa vào điều này để ghép lại chữ gốc).
 - Một cụm số chỉ được đọc khi đọc trọn được; không chắc thì giữ nguyên cho giọng đọc tự đọc
   (ví dụ "2.5x", "1/4", "5.Mua").
-- Không đụng vào thẻ ngắt nghỉ của repo gốc ("[pause: 2]"), URL và email.
+- Không đụng vào thẻ ngắt nghỉ của repo gốc ("[pause: 2]"), URL, email và số điện thoại.
 """
 
 import re
@@ -16,7 +16,7 @@ from pathlib import Path
 import yaml
 
 from app.utils import utils
-from app.xvai.vi_text.numbers import read_decimal, read_digits, read_integer
+from app.xvai.vi_text.numbers import read_decimal, read_integer
 
 LEXICON_FILE = Path(__file__).resolve().parents[3] / "config" / "xvai" / "doc_chu.yaml"
 
@@ -27,11 +27,14 @@ MONTHS = {4: "tư"}
 _BEFORE = r"(?<![\w.,/:])"
 _AFTER = r"(?![\w/]|[.,:]\w)"
 
+# Số điện thoại, hotline: giữ nguyên chữ số. Viết thành chữ từng số làm Edge TTS hỏng
+# 3/3 lần (thử ngày 05/12/2026), còn chữ số gốc thì Edge đọc được.
+_PHONE = rf"{_BEFORE}(?:0\d(?:[ .-]?\d){{8,9}}|1[89]00(?:[ .-]?\d){{4,6}}){_AFTER}"
 _PROTECTED = re.compile(
-    rf"(?:{utils.PAUSE_TAG_PATTERN.pattern})|https?://\S+|www\.\S+|[\w.+-]+@[\w-]+\.[\w.]+",
+    rf"(?:{utils.PAUSE_TAG_PATTERN.pattern})|https?://\S+|www\.\S+|[\w.+-]+@[\w-]+\.[\w.]+"
+    rf"|{_PHONE}",
     re.IGNORECASE,
 )
-_PHONE = re.compile(rf"{_BEFORE}(?:0\d(?:[ .-]?\d){{8,9}}|1[89]00(?:[ .-]?\d){{4,6}}){_AFTER}")
 _DATE = re.compile(rf"{_BEFORE}(\d{{1,2}})/(\d{{1,2}})/(\d{{4}}){_AFTER}")
 _TIME = re.compile(rf"{_BEFORE}([01]?\d|2[0-3]):([0-5]\d){_AFTER}")
 _MILLION = re.compile(rf"{_BEFORE}(\d+)(?:[,.](\d+))?\s?tr(\d{{0,3}}){_AFTER}", re.IGNORECASE)
@@ -121,10 +124,6 @@ def _read_million(match: re.Match) -> str:
     return read_integer(value)
 
 
-def _read_phone(match: re.Match) -> str:
-    return read_digits(re.sub(r"\D", "", match.group(0)))
-
-
 def _read_date(match: re.Match) -> str:
     day, month, year = (int(g) for g in match.groups())
     if not (1 <= day <= 31 and 1 <= month <= 12):
@@ -156,7 +155,6 @@ def _replace_words(text: str, table: dict[str, str], ignore_case: bool) -> str:
 def _normalize_chunk(text: str) -> str:
     lex = _lexicon()
     text = _replace_words(text, lex["cum_co_dinh"], ignore_case=False)
-    text = _PHONE.sub(_read_phone, text)
     text = _DATE.sub(_read_date, text)
     text = _TIME.sub(_read_time, text)
     text = _MILLION.sub(_read_million, text)

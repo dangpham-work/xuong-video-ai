@@ -91,10 +91,11 @@ def test_bang_ca_cua_dang(text, expected):
         # 3. Giờ
         ("lúc 10:30 sáng", "lúc mười giờ ba mươi sáng"),
         ("lúc 8:00", "lúc tám giờ"),
-        # 4. Số điện thoại đọc từng chữ số
-        ("Gọi 0912345678 ngay", "Gọi không chín một hai ba bốn năm sáu bảy tám ngay"),
-        ("Zalo 0987.654.321", "Zalo không chín tám bảy sáu năm bốn ba hai một"),
-        ("Hotline 1900 1234", "Hotline một chín không không một hai ba bốn"),
+        # 4. Số điện thoại giữ nguyên chữ số, không đọc thành số lớn. Viết thành chữ từng số
+        # làm Edge TTS hỏng 3/3 lần (thử ngày 05/12/2026); chữ số gốc thì Edge đọc được.
+        ("Gọi 0912345678 ngay", "Gọi 0912345678 ngay"),
+        ("Zalo 0987.654.321", "Zalo 0987.654.321"),
+        ("Hotline 1900 1234", "Hotline 1900 1234"),
         # 6. Ngày không năm và phân số: giữ nguyên
         ("ngày 1/4", "ngày 1/4"),
         ("Sale 11/11", "Sale 11/11"),

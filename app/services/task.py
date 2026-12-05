@@ -731,6 +731,11 @@ def generate_audio(
             tts_kwargs["voxcpm_prompt_audio"] = voxcpm_prompt_audio
             tts_kwargs["voxcpm_prompt_text"] = voxcpm_prompt_text
         sub_maker = voice.tts(**tts_kwargs)
+        if sub_maker is None and tts_text != video_script:
+            # Xưởng Video AI: dự phòng khi dịch vụ đọc từ chối chữ đã chuẩn hóa.
+            sub_maker = xvai_tts_bridge.retry_with_original(
+                task_id, voice.tts, tts_kwargs, video_script
+            )
         if sub_maker is None:
             _mark_task_failed(
                 task_id,

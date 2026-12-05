@@ -97,3 +97,18 @@ def test_whisper_so_khop_chu_doc_roi_doi_ve_chu_goc(monkeypatch, tmp_path):
     path = tm.generate_subtitle("t1", _params(), SCRIPT, None, str(tmp_path / "a.mp3"))
     assert corrected == [tts]
     assert "Giá chỉ 199k" in open(path, encoding="utf-8").read()
+
+
+def test_tts_hong_voi_chu_chuan_hoa_thi_doc_lai_chu_goc(monkeypatch, tmp_path):
+    _setup(monkeypatch, tmp_path)
+    sent = []
+
+    def flaky_tts(**kwargs):
+        sent.append(kwargs["text"])
+        return None if kwargs["text"] != SCRIPT else object()
+
+    monkeypatch.setattr(tm.voice, "tts", flaky_tts)
+    monkeypatch.setattr(tm.voice, "get_audio_duration", lambda target: 3.0)
+    audio_file, duration, sub_maker = tm.generate_audio("t1", _params(), SCRIPT)
+    assert sent == [normalize_for_tts(SCRIPT), SCRIPT]
+    assert sub_maker is not None and duration == 3

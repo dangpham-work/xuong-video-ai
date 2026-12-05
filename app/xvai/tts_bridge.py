@@ -57,6 +57,16 @@ def has_cues(subtitle_file: str) -> bool:
         return has_subtitle_cue(fh.read())
 
 
+def retry_with_original(task_id: str, tts_func, tts_kwargs: dict, video_script: str):
+    """TTS hỏng với chữ đã chuẩn hóa: đọc lại bằng chữ gốc để job vẫn ra video."""
+    logger.warning("xvai: giọng đọc từ chối chữ đã chuẩn hóa, đọc lại bằng chữ gốc")
+    try:
+        os.remove(os.path.join(utils.task_dir(task_id), TTS_TEXT_FILE))
+    except FileNotFoundError:
+        pass
+    return tts_func(**dict(tts_kwargs, text=video_script))
+
+
 def _script_lines(text: str) -> tuple[str, list[str]]:
     # Cùng cách cắt dòng với voice.create_subtitle để số dòng khớp nhau.
     from app.services import voice
