@@ -1,0 +1,32 @@
+{
+  "version": 1,
+  "canvas": {"width": 1080, "height": 1920, "fps": 30},
+  "clips": [
+    {"src": "clip1.mp4", "in": 2.0, "out": 4.8, "fit": "cover", "crop_x": 0.5, "zoom": 0.04, "transition": "fade"}
+  ],
+  "audio": {
+    "source_volume": 0.12,
+    "voice": "voice_full.wav",
+    "music": "bg_music.mp3",
+    "music_volume": 0.15,
+    "auto_ducking": true
+  },
+  "texts": [
+    {"text": "Đừng mua khi chưa xem hết video này!", "start": 0.0, "end": 2.6, "style": "hook"},
+    {
+      "text": "Đây là dòng sản phẩm bán chạy nhất",
+      "start": 2.6,
+      "end": 5.2,
+      "style": "caption",
+      "words": [
+        {"w": "Đây", "start": 2.6, "end": 2.9},
+        {"w": "là", "start": 2.9, "end": 3.1},
+        {"w": "dòng", "start": 3.1, "end": 3.4}
+      ]
+    },
+    {"text": "199.000đ - Freeship", "start": 9.0, "end": 12.0, "style": "price"},
+    {"text": "Bấm giỏ hàng góc trái ngay!", "start": 12.0, "end": 14.5, "style": "cta"},
+    {"text": "Video có sử dụng AI", "start": 0.0, "end": 14.5, "style": "label"}
+  ],
+  "metadata": {"ai_disclosure": "Generated with Xuong Video AI", "template": "hook_can_canh"}
+}
