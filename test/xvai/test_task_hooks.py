@@ -201,3 +201,32 @@ def test_giong_khong_phai_tieng_viet_thi_khong_du_phong(monkeypatch, tmp_path):
     params = VideoParams(video_subject="x", voice_name="zh-CN-XiaoxiaoNeural-Female")
     assert tm.generate_audio("t1", params, "你好") == (None, None, None)
     assert tried == ["zh-CN-XiaoxiaoNeural"]
+
+
+def test_giong_tra_phi_loi_thi_khong_goi_lai_bang_chu_goc(monkeypatch, tmp_path):
+    """Antigravity tìm ra 05/12: fptai lỗi bị gọi lại thêm 1 lần (tốn tiền) và mất tts_text.txt."""
+    _setup(monkeypatch, tmp_path)
+    monkeypatch.setitem(tm.config.app, "xvai_tts_fallback", ["vi-VN-HoaiMyNeural-Female", "none"])
+    calls = []
+
+    def fake_tts(**kwargs):
+        calls.append((kwargs["voice_name"], kwargs["text"]))
+        return object() if kwargs["voice_name"] == "vi-VN-HoaiMyNeural" else None
+
+    monkeypatch.setattr(tm.voice, "tts", fake_tts)
+    monkeypatch.setattr(tm.voice, "get_audio_duration", lambda target: 3.0)
+    params = VideoParams(video_subject="x", voice_name="fptai:banmai")
+    _, _, sub_maker = tm.generate_audio("t1", params, "Giá chỉ 199k")
+    assert sub_maker is not None
+    assert [v for v, _ in calls] == ["fptai:banmai", "vi-VN-HoaiMyNeural"]
+    assert calls[1][1] == "Giá chỉ một trăm chín mươi chín nghìn"
+    assert (tmp_path / "tts_text.txt").exists()
+
+
+def test_edge_doc_lai_that_bai_thi_giu_tts_text(monkeypatch, tmp_path):
+    _setup(monkeypatch, tmp_path)
+    monkeypatch.setitem(tm.config.app, "xvai_tts_fallback", [])
+    _flaky_voices(monkeypatch, set())
+    params = VideoParams(video_subject="x", voice_name="vi-VN-HoaiMyNeural-Female")
+    assert tm.generate_audio("t1", params, "Giá chỉ 199k") == (None, None, None)
+    assert (tmp_path / "tts_text.txt").exists()
