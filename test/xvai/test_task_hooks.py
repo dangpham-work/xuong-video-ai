@@ -132,3 +132,18 @@ def test_generate_subtitle_giong_khac_khong_ngat(monkeypatch, tmp_path):
     text = "This is a rather long English subtitle line for testing"
     path = tm.generate_subtitle("t1", params, text, "cues-of-tts", str(tmp_path / "a.mp3"))
     assert text in open(path, encoding="utf-8").read()
+
+
+def test_run_pipeline_doi_font_cho_giong_viet(monkeypatch, tmp_path):
+    _setup(monkeypatch, tmp_path)
+    monkeypatch.setitem(tm.config.app, "xvai_vi_font_name", "BeVietnamPro-Bold.ttf")
+    seen = {}
+
+    def stop_here(params):
+        seen["font"] = params.font_name
+        raise ValueError("dừng test ở bước kiểm màu phụ đề")
+
+    monkeypatch.setattr(tm.video, "validate_subtitle_colors", stop_here)
+    params = _params(font_name="STHeitiMedium.ttc", video_script=SCRIPT)
+    tm._run_pipeline("t-font", params, stop_at="video")
+    assert seen["font"] == "BeVietnamPro-Bold.ttf"

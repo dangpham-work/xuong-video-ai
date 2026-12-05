@@ -49,6 +49,7 @@ from app.utils import file_security, utils
 from app.utils.subtitle_writer import staged_subtitle_file
 from app.xvai import subtitle_wrap as xvai_subtitle_wrap
 from app.xvai import tts_bridge as xvai_tts_bridge
+from app.xvai import vi_font as xvai_vi_font
 
 
 # 渲染入口固定走接口；当前只有本地 MoviePy 实现，行为与直接调用一致。
@@ -867,7 +868,7 @@ def generate_subtitle(task_id, params, video_script, sub_maker, audio_file):
         # Xưởng Video AI: phụ đề tiếng Việt ngắt dòng không tách từ ghép (≤ 26 ký tự).
         if (
             not is_word_level
-            and xvai_tts_bridge.should_normalize(getattr(params, "voice_name", ""))
+            and xvai_tts_bridge.is_vietnamese_voice(getattr(params, "voice_name", ""))
             and xvai_tts_bridge.has_cues(subtitle_path)
         ):
             xvai_subtitle_wrap.wrap_srt_file(subtitle_path)
@@ -1745,6 +1746,8 @@ def _run_pipeline(
     generation_progress.stage("preparing")
 
     if stop_at == "video" and params.subtitle_enabled:
+        # Xưởng Video AI: giọng tiếng Việt mà font thiếu dấu thì đổi sang font tiếng Việt.
+        xvai_vi_font.apply(params)
         try:
             video.validate_subtitle_colors(params)
         except ValueError as exc:
