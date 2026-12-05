@@ -253,7 +253,7 @@ def test_general_opens_selected_section_without_activating_a_material_provider(
         ("en", "Get API key", "Browse asset library"),
     ),
 )
-def test_aigei_settings_displays_two_tracked_links_on_the_key_label_line(
+def test_aigei_settings_displays_two_untracked_links_on_the_key_label_line(
     locale, key_label, library_label
 ):
     with settings_app("material", video_source="aigei", locale=locale) as (app, _, _, _):
@@ -267,18 +267,13 @@ def test_aigei_settings_displays_two_tracked_links_on_the_key_label_line(
             label: urlsplit(url)
             for label, url in re.findall(r"\[([^\]]+)\]\(([^)]+)\)", row)
         }
-        for label, path, content in (
-            (key_label, "/open/console/apikey", "api_key"),
-            (library_label, "/", "asset_library"),
+        for label, path in (
+            (key_label, "/open/console/apikey"),
+            (library_label, "/"),
         ):
             url = links[label]
             assert (url.scheme, url.netloc, url.path) == ("https", "www.aigei.com", path)
-            assert parse_qs(url.query) == {
-                "utm_source": ["webui"],
-                "utm_medium": ["sponsorship"],
-                "utm_campaign": ["moneyprinterturbo"],
-                "utm_content": [content],
-            }
+            assert parse_qs(url.query) == {}
 
 
 def test_changing_aigei_key_resets_charge_confirmation():

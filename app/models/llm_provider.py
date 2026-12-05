@@ -203,31 +203,15 @@ LLM_PROVIDER_REGISTRY = (
                 endpoint_id="china",
                 default_label="China",
                 base_url="https://api.moonshot.cn/v1",
-                api_key_url=(
-                    "https://platform.kimi.com?"
-                    "track_id=track-6eec1e56a4494e52adcaebbcbbefce59&"
-                    "aff=moneyprinterturbo"
-                ),
-                model_docs_url=(
-                    "https://platform.kimi.com/docs/models?"
-                    "track_id=track-6eec1e56a4494e52adcaebbcbbefce59&"
-                    "aff=moneyprinterturbo"
-                ),
+                api_key_url="https://platform.kimi.com",
+                model_docs_url="https://platform.kimi.com/docs/models",
             ),
             LLMProviderEndpoint(
                 endpoint_id="global",
                 default_label="Global",
                 base_url="https://api.moonshot.ai/v1",
-                api_key_url=(
-                    "https://platform.kimi.ai?"
-                    "track_id=track-9e3b711aa2594e378f6fe5b8de718a76&"
-                    "aff=moneyprinterturbo"
-                ),
-                model_docs_url=(
-                    "https://platform.kimi.ai/docs/models?"
-                    "track_id=track-9e3b711aa2594e378f6fe5b8de718a76&"
-                    "aff=moneyprinterturbo"
-                ),
+                api_key_url="https://platform.kimi.ai",
+                model_docs_url="https://platform.kimi.ai/docs/models",
             ),
         ),
         default_service_endpoint_id="china",
@@ -255,15 +239,15 @@ LLM_PROVIDER_REGISTRY = (
                 endpoint_id="china",
                 default_label="China",
                 base_url="https://api.kimi.com/coding/v1",
-                api_key_url="https://www.kimi.com/code?aff=moneyprinterturbo",
-                model_docs_url="https://platform.kimi.com/docs/models?aff=moneyprinterturbo",
+                api_key_url="https://www.kimi.com/code",
+                model_docs_url="https://platform.kimi.com/docs/models",
             ),
             LLMProviderEndpoint(
                 endpoint_id="global",
                 default_label="Global",
                 base_url="https://api.kimi.ai/coding/v1",
-                api_key_url="https://www.kimi.ai/code?aff=moneyprinterturbo",
-                model_docs_url="https://platform.kimi.ai/docs/models?aff=moneyprinterturbo",
+                api_key_url="https://www.kimi.ai/code",
+                model_docs_url="https://platform.kimi.ai/docs/models",
             ),
         ),
         default_service_endpoint_id="china",
@@ -355,11 +339,7 @@ LLM_PROVIDER_REGISTRY = (
     LLMProviderSpec(
         "volcengine",
         "ByteDance VolcEngine Ark",
-        api_key_url=(
-            "https://www.volcengine.com/activity/ai618?utm_campaign=hw&"
-            "utm_content=hw&utm_medium=devrel_tool_web&utm_source=OWO&"
-            "utm_term=MoneyPrinterTurbo"
-        ),
+        api_key_url="https://www.volcengine.com/activity/ai618",
         default_model="doubao-seed-2-1-turbo-260628",
         default_base_url="https://ark.cn-beijing.volces.com/api/v3",
     ),
@@ -583,10 +563,10 @@ LLM_PROVIDER_REGISTRY = (
     LLMProviderSpec(
         "runcrate",
         "Runcrate",
-        api_key_url="https://www.runcrate.ai/dashboard/api-keys?utm_source=MoneyPrinterTurbo&utm_medium=directory&utm_campaign=gpu_pricing",
+        api_key_url="https://www.runcrate.ai/dashboard/api-keys",
         default_model="deepseek-ai/DeepSeek-V4.1-Flash",
         default_base_url="https://api.runcrate.ai/v1",
-        model_docs_url="https://www.runcrate.ai/inference/pricing?utm_source=MoneyPrinterTurbo&utm_medium=directory&utm_campaign=gpu_pricing",
+        model_docs_url="https://www.runcrate.ai/inference/pricing",
     ),
     LLMProviderSpec(
         "cloudgpu",

@@ -91,7 +91,8 @@ def test_useapi_settings_show_token_and_model_choice():
         assert not app.exception
         token = app.text_input(key="useapi_api_token_input")
         assert token.value == "review-only-fake-token"
-        assert "utm_source=moneyprinterturbo" in token.label
+        assert "https://useapi.net/docs/start-here/setup-useapi" in token.label
+        assert "utm_" not in token.label
         model = app.selectbox(key="useapi_video_model_select_en")
         assert model.value == "seedance-2.0-fast"
         assert model.options == [
