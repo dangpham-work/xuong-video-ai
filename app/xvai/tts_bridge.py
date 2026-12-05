@@ -72,7 +72,11 @@ def retry_with_original(task_id: str, tts_func, tts_kwargs: dict, video_script: 
 
 
 def fallback_voices(voice_name: str) -> list[str]:
-    """Chuỗi giọng dự phòng (app.xvai_tts_fallback), bỏ giọng đang dùng."""
+    """Chuỗi giọng dự phòng (app.xvai_tts_fallback), bỏ giọng đang dùng.
+
+    Chỉ áp dụng cho giọng tiếng Việt: giọng ngôn ngữ khác lỗi thì báo lỗi như repo gốc."""
+    if not is_vietnamese_voice(voice_name):
+        return []
     chain = config.app.get("xvai_tts_fallback", ["vi-VN-HoaiMyNeural-Female", "none"]) or []
     current = (voice_name or "").strip()
     return [v for v in chain if str(v).strip() and str(v).strip() != current]
