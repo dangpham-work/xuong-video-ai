@@ -112,3 +112,38 @@ def test_tts_hong_voi_chu_chuan_hoa_thi_doc_lai_chu_goc(monkeypatch, tmp_path):
     audio_file, duration, sub_maker = tm.generate_audio("t1", _params(), SCRIPT)
     assert sent == [normalize_for_tts(SCRIPT), SCRIPT]
     assert sub_maker is not None and duration == 3
+LONG = "Hôm nay shop xả kho áo thun cotton, mua hai sản phẩm giảm thêm 50%."
+
+
+def test_generate_subtitle_ngat_dong_tieng_viet(monkeypatch, tmp_path):
+    _setup(monkeypatch, tmp_path)
+    monkeypatch.setattr(tm.voice, "create_subtitle", _fake_create_subtitle([]))
+    path = tm.generate_subtitle("t1", _params(), LONG, "cues-of-tts", str(tmp_path / "a.mp3"))
+    blocks = open(path, encoding="utf-8").read().strip().split("\n\n")
+    text_lines = [line for b in blocks for line in b.splitlines()[2:]]
+    assert all(len(line) <= 26 for line in text_lines), text_lines
+    assert any(b.count("\n") >= 3 for b in blocks)  # có mốc được ngắt thành 2 dòng
+
+
+def test_generate_subtitle_giong_khac_khong_ngat(monkeypatch, tmp_path):
+    _setup(monkeypatch, tmp_path)
+    monkeypatch.setattr(tm.voice, "create_subtitle", _fake_create_subtitle([]))
+    params = VideoParams(video_subject="x", voice_name="en-US-JennyNeural-Female")
+    text = "This is a rather long English subtitle line for testing"
+    path = tm.generate_subtitle("t1", params, text, "cues-of-tts", str(tmp_path / "a.mp3"))
+    assert text in open(path, encoding="utf-8").read()
+
+
+def test_run_pipeline_doi_font_cho_giong_viet(monkeypatch, tmp_path):
+    _setup(monkeypatch, tmp_path)
+    monkeypatch.setitem(tm.config.app, "xvai_vi_font_name", "BeVietnamPro-Bold.ttf")
+    seen = {}
+
+    def stop_here(params):
+        seen["font"] = params.font_name
+        raise ValueError("dừng test ở bước kiểm màu phụ đề")
+
+    monkeypatch.setattr(tm.video, "validate_subtitle_colors", stop_here)
+    params = _params(font_name="STHeitiMedium.ttc", video_script=SCRIPT)
+    tm._run_pipeline("t-font", params, stop_at="video")
+    assert seen["font"] == "BeVietnamPro-Bold.ttf"

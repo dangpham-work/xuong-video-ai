@@ -19,11 +19,15 @@ VI_PROVIDER_PREFIXES = ("vieneu:", "fptai:")
 TTS_TEXT_FILE = "tts_text.txt"
 
 
+def is_vietnamese_voice(voice_name: str) -> bool:
+    name = (voice_name or "").strip().lower()
+    return name.startswith("vi-") or name.startswith(VI_PROVIDER_PREFIXES)
+
+
 def should_normalize(voice_name: str) -> bool:
     if not config.app.get("xvai_normalize_vi_tts", True):
         return False
-    name = (voice_name or "").strip().lower()
-    return name.startswith("vi-") or name.startswith(VI_PROVIDER_PREFIXES)
+    return is_vietnamese_voice(voice_name)
 
 
 def tts_text_for(video_script: str, voice_name: str) -> str:

@@ -68,6 +68,7 @@ Kiểm ngày 05/12/2026 qua Hugging Face API (trọng số) và GitHub API (code
 | PySceneDetect | BSD-3-Clause | Được | |
 | pyvi | MIT | Được | |
 | underthesea | Apache-2.0 | Được | |
+| Be Vietnam Pro (font, có sẵn trong `resource/fonts/` của repo gốc) | SIL OFL 1.1 | Được | Font phụ đề mặc định cho giọng tiếng Việt (T0.6) |
 | Edge TTS | Dùng dịch vụ đọc của trình duyệt Edge, không có hợp đồng | Không dùng cho khách trả tiền | Chỉ làm dự phòng khi thử nghiệm |
 
 ## Giới hạn đã biết
