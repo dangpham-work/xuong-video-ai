@@ -30,6 +30,7 @@ sys.path.insert(0, root_dir)
 
 from app import desktop_storage, paths
 from app.config import config
+from app.xvai import vieneu_tts
 from app.models import const
 from app.models.llm_provider import (
     DEFAULT_LLM_PROVIDER_ID,
@@ -263,6 +264,7 @@ _RUNTIME_CONFIG_SECTIONS = {
     "azure": config.azure,
     "chatterbox": config.chatterbox,
     "kokoro": config.kokoro,
+    "vieneu": config._cfg.setdefault("vieneu", {}),
     "elevenlabs": config.elevenlabs,
     "minimax_tts": config.minimax_tts,
     "siliconflow": config.siliconflow,
@@ -592,6 +594,43 @@ def _get_kokoro_voice_options(saved_voice_name: str) -> list[str]:
         if voice.is_kokoro_voice(saved_voice_name) and saved_voice_name not in options:
             options.insert(0, saved_voice_name)
     return options or [f"kokoro:{voice.KOKORO_DEFAULT_VOICE}"]
+
+
+def _sync_vieneu_config_from_session_state():
+    saved = config._cfg.get("vieneu", {}) or {}
+    _set_runtime_config(
+        "vieneu", "base_url",
+        (st.session_state.get("vieneu_base_url_input", saved.get("base_url", "")) or "").strip(),
+    )
+    _set_runtime_config(
+        "vieneu", "api_key",
+        st.session_state.get("vieneu_api_key_input", saved.get("api_key", "")),
+    )
+
+
+def _get_vieneu_voice_options(saved_voice_name: str) -> list[str]:
+    """Cache voice discovery per endpoint; retain a saved choice while offline."""
+    settings = vieneu_tts._settings()
+    signature = (
+        settings["base_url"], _credential_signature(settings["api_key"]),
+    )
+    catalog = st.session_state.get("vieneu_voice_catalog", {})
+    if catalog.get("signature") != signature:
+        catalog = {"signature": signature, "voices": [], "checked_at": None}
+    now = time.monotonic()
+    if catalog["checked_at"] is None or now - catalog["checked_at"] >= 30:
+        fetched = vieneu_tts.get_voices(fallback=False)
+        catalog.update(checked_at=now, available=bool(fetched))
+        if fetched:
+            catalog["voices"] = fetched
+        st.session_state["vieneu_voice_catalog"] = catalog
+
+    options = list(catalog["voices"])
+    if not catalog["available"]:
+        st.warning(tr("VieNeu Voices Unavailable"))
+        if vieneu_tts.is_vieneu_voice(saved_voice_name) and saved_voice_name not in options:
+            options.insert(0, saved_voice_name)
+    return options or ["vieneu:Trúc Ly"]
 
 
 def _detect_audio_mime(audio_file: str, audio_bytes: bytes) -> str:
@@ -1550,6 +1589,8 @@ def _infer_tts_server_from_voice(voice_name):
         return "chatterbox"
     if voice.is_kokoro_voice(voice_name):
         return "kokoro"
+    if vieneu_tts.is_vieneu_voice(voice_name):
+        return "vieneu"
     if voice.is_fish_audio_voice(voice_name):
         return "fish_audio"
     if voice.is_voxcpm_voice(voice_name):
@@ -7402,6 +7443,12 @@ def _get_voice_preview_provider_signature(tts_server: str) -> dict:
             "model_id": config.kokoro.get("model_id", ""),
             "credential": _credential_signature(config.kokoro.get("api_key", "")),
         }
+    if tts_server == "vieneu":
+        settings = vieneu_tts._settings()
+        return {
+            "base_url": settings["base_url"],
+            "credential": _credential_signature(settings["api_key"]),
+        }
     if tts_server == "voxcpm":
         return {
             "base_url": config.voxcpm.get("base_url", ""),
@@ -7436,6 +7483,8 @@ def _synthesize_voice_preview(
         _sync_chatterbox_config_from_session_state()
     if selected_tts_server == "kokoro":
         _sync_kokoro_config_from_session_state()
+    if selected_tts_server == "vieneu":
+        _sync_vieneu_config_from_session_state()
 
     temp_dir = utils.storage_dir("temp", create=True)
     audio_file = os.path.join(temp_dir, f"tmp-voice-{str(uuid4())}.mp3")
@@ -8323,6 +8372,7 @@ def _render_audio_settings(panel, params):
                 ("elevenlabs", "ElevenLabs TTS"),
                 ("chatterbox", "Chatterbox TTS"),
                 ("kokoro", "Kokoro TTS"),
+                ("vieneu", "VieNeu TTS"),
                 ("fish_audio", "Fish Audio TTS"),
                 ("voxcpm", "VoxCPM TTS"),
             ]
@@ -8351,6 +8401,8 @@ def _render_audio_settings(panel, params):
             # 凭证配置。没有说明的 Provider 不渲染空提示块。
             if tts_mode_enabled:
                 provider_tips = get_tts_provider_tips(selected_tts_server)
+                if selected_tts_server == "vieneu":
+                    provider_tips = tr("VieNeu Setup Help")
                 if provider_tips:
                     st.info(provider_tips)
 
@@ -8398,6 +8450,9 @@ def _render_audio_settings(panel, params):
                 # 自托管 Kokoro 服务的音色：[kokoro] voices 为空时从服务端 /audio/voices 读取
                 _sync_kokoro_config_from_session_state()
                 filtered_voices = _get_kokoro_voice_options(saved_voice_name)
+            elif selected_tts_server == "vieneu":
+                _sync_vieneu_config_from_session_state()
+                filtered_voices = _get_vieneu_voice_options(saved_voice_name)
             elif selected_tts_server == "fish_audio":
                 filtered_voices = voice.get_fish_audio_voices()
             elif selected_tts_server == "voxcpm":
@@ -8423,7 +8478,8 @@ def _render_audio_settings(panel, params):
                 if voice.is_elevenlabs_voice(v):
                     parts = v.split(":", 2)
                     return parts[2] if len(parts) >= 3 else v
-                if voice.is_chatterbox_voice(v) or voice.is_kokoro_voice(v):
+                if (voice.is_chatterbox_voice(v) or voice.is_kokoro_voice(v)
+                        or vieneu_tts.is_vieneu_voice(v)):
                     name = v.split(":", 1)[1] if ":" in v else v
                     return name.replace("-Female", "").replace("-Male", "")
                 if voice.is_minimax_voice(v):
@@ -8887,6 +8943,23 @@ def _render_audio_settings(panel, params):
                     "voices",
                     _parse_chatterbox_voices(kokoro_voices),
                 )
+
+            if tts_mode_enabled and selected_tts_server == "vieneu":
+                vieneu_config = config._cfg.get("vieneu", {}) or {}
+                vieneu_base_url = st.text_input(
+                    tr("VieNeu Base URL"),
+                    value=vieneu_config.get("base_url", "http://127.0.0.1:8000"),
+                    key="vieneu_base_url_input",
+                    placeholder="http://127.0.0.1:8000",
+                )
+                _set_runtime_config("vieneu", "base_url", (vieneu_base_url or "").strip())
+                vieneu_api_key = st.text_input(
+                    tr("VieNeu API Key"),
+                    value=vieneu_config.get("api_key", ""),
+                    type="password",
+                    key="vieneu_api_key_input",
+                )
+                _set_runtime_config("vieneu", "api_key", vieneu_api_key)
 
             # 三种模式只渲染当前任务真正需要的控件。自动配音可调音量和语速；
             # 上传音频只需要文件和音量；无配音不再展示无效设置。

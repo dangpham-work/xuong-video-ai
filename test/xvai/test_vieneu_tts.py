@@ -20,6 +20,49 @@ def _pcm(seconds: float) -> bytes:
     return b"\x00\x00" * int(RATE * seconds)
 
 
+def test_get_voices_returns_nfc_ids_and_bearer(cfg, monkeypatch):
+    seen = {}
+    response = FakeResponse()
+    response.json = lambda: {"voices": [{"id": "Tru\u0301c Ly"}, {"id": "Nam"}]}
+
+    def fake_get(url, headers, timeout):
+        seen.update(url=url, headers=headers, timeout=timeout)
+        return response
+
+    monkeypatch.setitem(vieneu_tts.config._cfg["vieneu"], "api_key", "test-key")
+    monkeypatch.setattr(vieneu_tts.requests, "get", fake_get)
+
+    assert vieneu_tts.get_voices() == ["vieneu:Trúc Ly", "vieneu:Nam"]
+    assert seen == {
+        "url": "http://vieneu.test:8000/v1/voices",
+        "headers": {"Authorization": "Bearer test-key"},
+        "timeout": 5,
+    }
+
+
+def test_get_voices_network_error_falls_back(cfg, monkeypatch):
+    warnings = []
+    monkeypatch.setattr(vieneu_tts.requests, "get", lambda *a, **k: (_ for _ in ()).throw(
+        vieneu_tts.requests.ConnectionError("private URL details")))
+    monkeypatch.setattr(vieneu_tts.logger, "warning", warnings.append)
+
+    assert vieneu_tts.get_voices() == ["vieneu:Trúc Ly"]
+    assert warnings and "ConnectionError" in warnings[0]
+    assert "private URL details" not in warnings[0]
+
+
+def test_get_voices_server_error_falls_back(cfg, monkeypatch):
+    monkeypatch.setattr(vieneu_tts.requests, "get", lambda *a, **k: FakeResponse(500))
+
+    assert vieneu_tts.get_voices() == ["vieneu:Trúc Ly"]
+
+
+def test_get_voices_without_fallback_returns_empty_on_failure(cfg, monkeypatch):
+    monkeypatch.setattr(vieneu_tts.requests, "get", lambda *a, **k: FakeResponse(500))
+
+    assert vieneu_tts.get_voices(fallback=False) == []
+
+
 @pytest.fixture
 def cfg(monkeypatch):
     monkeypatch.setitem(vieneu_tts.config._cfg, "vieneu", {
