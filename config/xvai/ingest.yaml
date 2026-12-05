@@ -12,6 +12,7 @@ allowed:
   webp: webp
 max_bytes: 2147483648      # 2 GB mỗi file; Giai đoạn 2 đặt theo gói
 max_links: 10
+max_files: 30               # số file tối đa mỗi lần tải lên qua API
 probe_timeout: 30          # giây
 normalize_timeout: 900     # giây cho mỗi lần chuẩn hóa codec
 download_timeout: 600      # giây cho mỗi link
