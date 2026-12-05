@@ -38,3 +38,14 @@ def test_compose_co_du_dich_vu():
     # chỉ mở cổng trên máy mình, không ra mạng ngoài
     for name in ("api", "webui"):
         assert all(str(p).startswith("127.0.0.1:") for p in services[name]["ports"])
+
+
+def test_vieneu_la_giong_mac_dinh_cua_xuong():
+    """Đăng chốt 05/12/2026: VieNeu mặc định vì Edge hỏng với giọng tiếng Việt."""
+    import tomllib
+
+    ui = tomllib.loads((ROOT / "config.example.toml").read_text(encoding="utf-8"))["ui"]
+    assert ui["tts_server"] == "vieneu"
+    assert ui["voice_name"] == "vieneu:Trúc Ly"
+    smoke = (ROOT / "scripts" / "xvai" / "smoke_api.py").read_text(encoding="utf-8")
+    assert 'parser.add_argument("--voice", default="vieneu:Trúc Ly")' in smoke

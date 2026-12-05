@@ -79,6 +79,7 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 - Chế độ phụ đề từng từ (`word_by_word`) vẫn hiện chữ đọc ("một trăm chín mươi chín nghìn") vì không có ghép theo câu.
 - Tách từ dùng từ điển YAML; muốn dùng `pyvi` (MIT, kéo theo scikit-learn) thì Đăng duyệt cài gói.
 - Tham số theo dõi còn ngoài phạm vi T0.3: `docs/skill/mpt_agent.py` (useapi, Kimi, VolcEngine), chú thích trong `config.example.toml` (Kimi, Runcrate), `docs/release-notes-v1.3.11.md`.
+- API: request không ghi `voice_name` vẫn dùng mặc định `zh-CN-XiaoxiaoNeural-Female` của repo gốc (hằng số trong `app/models/schema.py`, có test gốc khẳng định). GĐ1 quyết có đổi sang VieNeu không. README phần Docker (việc của Codex) làm sau khi merge xong chuỗi PR, tránh xung đột README.
 - Cách lấy bản vá từ `upstream` mà ít xung đột: thử lần đầu sau Giai đoạn 0, ghi lại các bước vào [quy-trình.md](quy-trình.md) mục 4.
 
 ## Nhật ký
@@ -96,3 +97,4 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 - **05/12/2026, T0.8:** `app/xvai/fptai_tts.py` theo tài liệu FPT.AI v5; chuỗi dự phòng `app.xvai_tts_fallback`. Chưa gọi FPT.AI thật (chưa có khóa). Job thật `6731bf03…` với `fptai:banmai` không khóa: log ghi chuyển sang Edge, Edge từ chối, chuyển sang không giọng, video vẫn ĐẠT.
 - **05/12/2026, T0.9:** `compose.yaml` (api, webui, redis, profile `vieneu` build từ GitHub ghim commit). Từ bản clone sạch (không `config.toml`, `storage`, `.venv`): `docker compose --profile vieneu up -d --build` thành công, 4 dịch vụ chạy, VieNeu `healthy`, API tự chép `config.toml`. Smoke qua API trong Docker với `vieneu:Trúc Ly` ĐẠT (job `ad41824c…`, 1080×1920, có âm thanh, 4 mốc phụ đề chữ gốc); job nằm trong Redis (`dbsize` = 1).
 - **05/12/2026, T0.3:** Codex làm qua `codex exec` (lần 1 dừng đúng luật vì file ngoài phạm vi; lần 2 sửa xong nhưng không chạy được test). Claude soát: siết 2 assert bị lỏng, trả 1 test sửa sai phạm vi về nguyên bản. Bộ test đầy đủ: 3.896 đạt, 88 bỏ qua, 0 lỗi.
+- **05/12/2026, merge:** Đăng duyệt merge #2 (`005f6a1`) và #3 (`cfbeb91`); #4–#8 chờ Antigravity kiểm. Đăng chốt VieNeu làm giọng mặc định: `[ui] tts_server = "vieneu"`, `voice_name = "vieneu:Trúc Ly"` (WebUI, CLI) và mặc định của `smoke_api.py`; chuỗi dự phòng giữ Edge rồi không giọng. Codex làm thêm: 30 câu và 20 từ ghép (T0.6), danh sách giọng VieNeu trong WebUI và README (T0.7).

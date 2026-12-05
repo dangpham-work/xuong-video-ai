@@ -109,7 +109,7 @@ def ffprobe(path: Path) -> dict:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base-url", default="http://127.0.0.1:8080")
-    parser.add_argument("--voice", default="vi-VN-HoaiMyNeural-Female")
+    parser.add_argument("--voice", default="vieneu:Trúc Ly")
     parser.add_argument("--script", default=DEFAULT_SCRIPT)
     parser.add_argument("--timeout", type=int, default=900)
     args = parser.parse_args()
