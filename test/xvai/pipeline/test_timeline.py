@@ -113,3 +113,10 @@ def test_dump_uses_alias_and_roundtrips(tmp_path):
 def test_committed_schema_matches_model():
     committed = json.loads(SCHEMA_PATH.read_text("utf-8"))
     assert committed == Timeline.model_json_schema(by_alias=True)
+
+
+def test_clip_must_outlast_its_transitions():
+    # clip giữa dài 0,5 s nhưng bị chồng 0,3 s ở đầu và 0,3 s ở cuối
+    clips = [clip(transition="fade"), clip(start=0, end=0.5, transition="fade"), clip()]
+    with pytest.raises(TimelineError, match="chuyển cảnh"):
+        load_timeline({"version": 1, "clips": clips})
