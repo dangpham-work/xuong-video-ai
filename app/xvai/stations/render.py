@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from loguru import logger
 
-from app.config import config
 from app.xvai.pipeline.context import JobContext
 from app.xvai.pipeline.station import StationError, StationResult, station
 from app.xvai.pipeline.timeline import TimelineError, load_timeline
@@ -22,7 +21,7 @@ def _timelines(ctx: JobContext) -> list[str]:
 
 
 def run_render(ctx: JobContext, params: dict) -> StationResult:
-    encoder = params.get("encoder") or config.app.get("xvai_encoder") or None
+    encoder = params.get("encoder") or None  # None: pick_encoder đọc cấu hình codec sẵn có
     log = logger.bind(job_id=ctx.job_id, station="render")
     videos, notes = [], []
     for k, rel in enumerate(_timelines(ctx), 1):
