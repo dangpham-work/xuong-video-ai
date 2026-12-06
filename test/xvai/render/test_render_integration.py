@@ -75,8 +75,13 @@ def test_render_full_audio_mix_is_deterministic(media, tmp_path):
     clips[-1]["transition"] = "none"
     t = small(clips, audio={"source_volume": 0.2, "voice": "voice.wav", "music": "music.wav"})
     outs = [render_timeline(t, tmp_path, tmp_path / f"o{k}.mp4", encoder="libx264").video for k in range(3)]
-    md5s = {hashlib.md5(o.read_bytes()).hexdigest() for o in outs}
-    assert len(md5s) == 1, "\n".join([*(_stream_hashes(o) for o in outs), _frame_diff(outs[0], outs[1])])
+    md5s = [hashlib.md5(o.read_bytes()).hexdigest() for o in outs]
+    if len(set(md5s)) > 1:
+        odd = next(o for o, m in zip(outs, md5s) if m != md5s[0])
+        report = [*(_stream_hashes(o) for o in outs), _frame_diff(outs[0], odd),
+                  _packet_diff(outs[0], odd, "0:v", decode=True), _packet_diff(outs[0], odd, "0:v"),
+                  _packet_diff(outs[0], odd, "0:a")]
+        pytest.fail("\n".join(report))
 
 
 def _frames(path) -> list[str]:
@@ -89,6 +94,19 @@ def _frame_diff(a, b) -> str:
     fa, fb = _frames(a), _frames(b)
     diff = [i for i, (x, y) in enumerate(zip(fa, fb)) if x != y]
     return f"khung: {len(fa)} / {len(fb)}, lệch {len(diff)}: {diff[:40]}"
+
+
+def _packet_diff(a, b, stream: str, decode: bool = False) -> str:
+    """Chẩn đoán: các dòng framemd5 (dts, pts, duration, size, hash) khác nhau giữa hai file."""
+    def lines(p):
+        codec = [] if decode else ["-c", "copy"]
+        out = subprocess.run(["ffmpeg", "-v", "error", "-i", str(p), "-map", stream, *codec, "-f", "framemd5", "-"],
+                             capture_output=True, text=True)
+        return [x for x in out.stdout.splitlines() if not x.startswith("#")]
+    la, lb = lines(a), lines(b)
+    diff = [f"{i}: {x} | {y}" for i, (x, y) in enumerate(zip(la, lb)) if x != y]
+    kind = "giải mã" if decode else "gói"
+    return f"{stream} {kind}: {len(la)} / {len(lb)}, lệch {len(diff)}\n  " + "\n  ".join(diff[:12])
 
 
 def _stream_hashes(path) -> str:
