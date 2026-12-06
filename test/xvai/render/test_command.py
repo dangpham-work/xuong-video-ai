@@ -224,6 +224,14 @@ def test_encoder_table_has_pix_fmt():
         assert "yuv420p" in ENCODER_ARGS[enc]
 
 
+def test_final_x264_uses_sliced_threads():
+    # x264 chia luồng theo khung (mặc định) cho ra gói tin khác nhau giữa các lần dựng
+    # cùng đầu vào trên CI; chia theo lát trong một khung thì tất định (mục 8: cùng md5).
+    p = plan_for(tl([clip()]))
+    i = p.final_cmd.index("-x264-params")
+    assert "sliced-threads=1" in p.final_cmd[i + 1].split(":")
+
+
 def test_mix_uses_amerge_pan_not_amix():
     # amix 3 đầu vào cho kết quả phụ thuộc thứ tự dữ liệu tới (dựng hai lần lệch md5).
     t = tl([clip()], audio={"source_volume": 0.2, "voice": "v.wav", "music": "m.mp3"})

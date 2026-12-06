@@ -24,7 +24,10 @@ from app.xvai.pipeline.timeline import MEDIA_IMAGE_EXT, Clip, Timeline, timeline
 FONTS_DIR = Path(__file__).resolve().parents[3] / "resource" / "fonts"
 
 ENCODER_ARGS: dict[str, list[str]] = {
-    "libx264": ["-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p"],
+    # sliced-threads: luồng chia theo lát trong một khung. Chia theo khung (mặc định) cho
+    # gói tin khác nhau giữa các lần dựng cùng đầu vào trên CI; lát chỉ chậm hơn ~8%.
+    "libx264": ["-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
+                "-x264-params", "sliced-threads=1"],
     "h264_nvenc": ["-c:v", "h264_nvenc", "-preset", "p5", "-cq", "21", "-pix_fmt", "yuv420p"],
 }
 # File trung gian: nhanh, gần như không mất chất lượng, cùng thông số để nối được.
