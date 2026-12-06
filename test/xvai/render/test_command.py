@@ -50,14 +50,16 @@ def test_all_commands_are_lists_of_str():
 def test_video_input_uses_trim_window():
     a = plan_for(tl([clip(start=2, end=4.8)])).clip_cmds[0]
     i = a.index("-i")
-    assert a[i - 4:i] == ["-ss", "2.000", "-t", "2.800"]
+    # Mở dư 1 s: mép clip do trim cắt, không phụ thuộc cách FFmpeg kết thúc dòng
+    # (lệch khung cuối giữa các lần dựng trên CI khi -t cắt đúng mép).
+    assert a[i - 4:i] == ["-ss", "2.000", "-t", "3.800"]
     assert a[i + 1] == "/job/a.mp4"
 
 
 def test_image_input_loops():
     a = plan_for(tl([clip("p.png", 0, 3)])).clip_cmds[0]
     i = a.index("-i")
-    assert a[i - 4:i] == ["-loop", "1", "-t", "3.000"]
+    assert a[i - 4:i] == ["-loop", "1", "-t", "4.000"]
 
 
 def test_hostile_filename_is_absolute_path():
