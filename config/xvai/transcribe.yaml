@@ -1,0 +1,12 @@
+# Trạm transcribe: chép lời clip có tiếng nói bằng faster-whisper.
+language: vi
+model_cpu: small
+model_gpu: large-v3
+compute_cpu: int8
+compute_gpu: float16
+# Gợi ý từ vựng bán hàng cho bộ giải mã.
+initial_prompt: "freeship, voucher, combo, sale, livestream, chốt đơn, giỏ hàng, size, ship COD"
+vad_filter: true
+beam_size: 5
+# false: chỉ dùng model đã đặt sẵn ở models/whisper-<tên>/ (không tự tải khi chạy job).
+allow_download: false
