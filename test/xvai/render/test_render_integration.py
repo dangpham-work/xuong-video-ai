@@ -1,6 +1,7 @@
 import hashlib
 import json
 import subprocess
+from pathlib import Path
 
 import pytest
 
@@ -65,7 +66,7 @@ def test_render_is_deterministic(media, tmp_path):
     assert hashlib.md5(one.read_bytes()).hexdigest() == hashlib.md5(two.read_bytes()).hexdigest()
 
 
-def test_render_full_audio_mix_is_deterministic(media, tmp_path):
+def test_render_full_audio_mix_is_deterministic(media, tmp_path, monkeypatch):
     for k, source in enumerate(["testsrc2", "smptehdbars", "mandelbrot"]):
         media.video(f"s{k}.mp4", 640, 360, 6.0, source=source)
     media.tone("voice.wav", 6.0)
@@ -74,9 +75,61 @@ def test_render_full_audio_mix_is_deterministic(media, tmp_path):
               "transition": "fade" if i % 2 == 0 else "none"} for i in range(5)]
     clips[-1]["transition"] = "none"
     t = small(clips, audio={"source_volume": 0.2, "voice": "voice.wav", "music": "music.wav"})
-    md5s = {hashlib.md5(render_timeline(t, tmp_path, tmp_path / f"o{k}.mp4", encoder="libx264").video.read_bytes())
-            .hexdigest() for k in range(3)}
-    assert len(md5s) == 1
+    steps: list[dict[str, str]] = []  # chẩn đoán: md5 mọi file trung gian, theo thứ tự tạo
+    real_run = runner._run
+
+    def logged_run(args, deadline, timeout):
+        real_run(args, deadline, timeout)
+        for d in {Path(a).parent for a in args if ".render_" in a}:
+            for f in sorted(d.glob("*")):
+                steps[-1].setdefault(f.name, hashlib.md5(f.read_bytes()).hexdigest()[:8])
+
+    monkeypatch.setattr(runner, "_run", logged_run)
+    outs = []
+    for k in range(3):
+        steps.append({})
+        outs.append(render_timeline(t, tmp_path, tmp_path / f"o{k}.mp4", encoder="libx264").video)
+    md5s = [hashlib.md5(o.read_bytes()).hexdigest() for o in outs]
+    if len(set(md5s)) > 1:
+        i = next(k for k, m in enumerate(md5s) if m != md5s[0])
+        odd = outs[i]
+        first = [f"{n}={h}|{steps[i].get(n)}" for n, h in steps[0].items() if steps[i].get(n) != h]
+        report = [f"file trung gian lệch ({len(first)}/{len(steps[0])}): " + "; ".join(first[:12]), *(_stream_hashes(o) for o in outs), _frame_diff(outs[0], odd),
+                  _packet_diff(outs[0], odd, "0:v", decode=True), _packet_diff(outs[0], odd, "0:v"),
+                  _packet_diff(outs[0], odd, "0:a")]
+        pytest.fail("\n".join(report))
+
+
+def _frames(path) -> list[str]:
+    out = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-map", "0:v", "-f", "framemd5", "-"],
+                         capture_output=True, text=True)
+    return [line.split(",")[-1].strip() for line in out.stdout.splitlines() if not line.startswith("#")]
+
+
+def _frame_diff(a, b) -> str:
+    fa, fb = _frames(a), _frames(b)
+    diff = [i for i, (x, y) in enumerate(zip(fa, fb)) if x != y]
+    return f"khung: {len(fa)} / {len(fb)}, lệch {len(diff)}: {diff[:40]}"
+
+
+def _packet_diff(a, b, stream: str, decode: bool = False) -> str:
+    """Chẩn đoán: các dòng framemd5 (dts, pts, duration, size, hash) khác nhau giữa hai file."""
+    def lines(p):
+        codec = [] if decode else ["-c", "copy"]
+        out = subprocess.run(["ffmpeg", "-v", "error", "-i", str(p), "-map", stream, *codec, "-f", "framemd5", "-"],
+                             capture_output=True, text=True)
+        return [x for x in out.stdout.splitlines() if not x.startswith("#")]
+    la, lb = lines(a), lines(b)
+    diff = [f"{i}: {x} | {y}" for i, (x, y) in enumerate(zip(la, lb)) if x != y]
+    kind = "giải mã" if decode else "gói"
+    return f"{stream} {kind}: {len(la)} / {len(lb)}, lệch {len(diff)}\n  " + "\n  ".join(diff[:12])
+
+
+def _stream_hashes(path) -> str:
+    """Chẩn đoán khi md5 lệch (chỉ thấy trên CI): luồng nào khác nhau."""
+    out = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-map", "0", "-c", "copy",
+                          "-f", "streamhash", "-hash", "md5", "-"], capture_output=True, text=True)
+    return f"{path.name}: {out.stdout.strip()}"
 
 
 def test_render_handles_hostile_filenames(media, tmp_path):
