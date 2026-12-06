@@ -1,0 +1,18 @@
+# Trạm ingest (T1.5): nhận file tải lên và link video.
+# Đuôi file cho phép và "chữ ký" (magic bytes) mà nội dung file phải khớp.
+allowed:
+  mp4: ftyp
+  mov: ftyp
+  webm: ebml
+  mkv: ebml
+  avi: avi
+  jpg: jpeg
+  jpeg: jpeg
+  png: png
+  webp: webp
+max_bytes: 2147483648      # 2 GB mỗi file; Giai đoạn 2 đặt theo gói
+max_links: 10
+probe_timeout: 30          # giây
+normalize_timeout: 900     # giây cho mỗi lần chuẩn hóa codec
+download_timeout: 600      # giây cho mỗi link
+target_fps: 30
