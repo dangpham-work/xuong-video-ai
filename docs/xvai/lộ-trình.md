@@ -13,15 +13,15 @@ File này luôn được cập nhật: sửa mỗi khi xong một thẻ hoặc �
 | Đã xong | Clone repo gốc (v1.3.11, commit `0be6677`); khảo sát luồng xử lý một video; kế hoạch Giai đoạn 0 bản nháp; bộ tài liệu và luật cho AI (05/12/2026) |
 | Thẻ đang làm | Code Giai đoạn 0 đã merge hết vào `main` (8 PR, CI xanh). Còn T0.4 (Đăng tự làm) và các xác nhận của Đăng |
 | Việc tiếp theo | Đăng: nghe video VieNeu xác nhận cách đọc số (tiêu chí 3), điền `bang_ca_doc_so.yaml`, làm T0.4; Codex: mục README Docker; xong thì mở Giai đoạn 1 |
-| Kế hoạch | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) (đã duyệt) |
-| Cập nhật lần cuối | 05/12/2026 |
+| Kế hoạch | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) (đã duyệt); [Kế hoạch 1](plans/2026-12-06-kế-hoạch-1-trạm-và-bộ-dựng.md) (bản nháp, chờ Gemini phản biện và Đăng duyệt) |
+| Cập nhật lần cuối | 06/12/2026 |
 
 ## Bản đồ giai đoạn
 
 | Giai đoạn | Tên | Khi xong, người dùng làm được gì | Kế hoạch | Cần xong trước | Trạng thái |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 0 | Dọn nền và chuẩn hóa tiếng Việt (tuần 1–2) | Gọi API là ra video tiếng Việt đọc đúng số và ký hiệu, phụ đề không tách từ ghép, chạy bằng Docker | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) | — | 🔄 |
-| 1 | Kiến trúc trạm và bộ dựng FFmpeg (tuần 3–6) | Công thức "Video bán hàng từ clip thật" (M1–M6) chạy từ đầu đến cuối bằng bộ dựng FFmpeg, ra 3–5 phiên bản hook | Kế hoạch 1 (chưa viết) | 0 | ⬜ |
+| 1 | Kiến trúc trạm và bộ dựng FFmpeg (tuần 3–6) | Công thức "Video bán hàng từ clip thật" (M1–M6) chạy từ đầu đến cuối bằng bộ dựng FFmpeg, ra 3–5 phiên bản hook | [Kế hoạch 1](plans/2026-12-06-kế-hoạch-1-trạm-và-bộ-dựng.md) (bản nháp) | 0 | ⬜ |
 | 2 | Web app và MVP thương mại (tuần 7–10) | Shop tự đăng ký, nạp tiền VietQR, tạo và tải video; credit tính đúng; dữ liệu các shop cô lập | Kế hoạch 2 (chưa viết) | 1 | ⬜ |
 | 3 | Mở rộng công năng AI (tháng 4–6) | Đủ 6 công thức chạy ổn trên production, GPU tự bật tắt, trang quản trị có chi phí theo job | Kế hoạch 3 (chưa viết) | 2 | ⬜ |
 
@@ -101,3 +101,4 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 - **05/12/2026, kiểm thử:** Antigravity (chạy bằng `agy -p`, quyền lệnh cấp hẹp trong phiên) kiểm PR #4–#8 trên nhánh đỉnh: đạt mọi dòng tự kiểm được; tìm ra lỗi giọng trả phí bị gọi lại và mất `tts_text.txt` (đã sửa ở T0.8 kèm test). Đăng duyệt merge lần lượt: #4 `f4fbe69`, #5 `7442372`, #6 `6c8bcb8`, #7 `fc8a683`.
 - **05/12/2026, T0.9:** #8 merge (`74c2dca`), kèm mục README "Chạy bằng Docker" (Codex). CI `main` xanh. Giai đoạn 0 còn: T0.4, Đăng nghe xác nhận cách đọc số (tiêu chí 3), điền `test/xvai/data/bang_ca_doc_so.yaml`.
 - **05/12/2026, T0.5 (Đăng xác nhận):** Đăng nghe 2 video VieNeu (Trúc Ly, Thùy Dung): đọc số, tiền, %, viết tắt đúng (tiêu chí 3 đạt). Đăng chốt cả 15 đề xuất trong `test/xvai/data/bang_ca_doc_so.yaml`; test bảng ca chạy thật: `test/xvai` 206 đạt, 0 bỏ qua. Giai đoạn 0 còn T0.4 (khung ở nhánh `feat/t0-4-ban-do`, Đăng tự lần luồng).
+- **06/12/2026, Kế hoạch 1:** Claude (Opus 5.5) viết bản nháp Kế hoạch Giai đoạn 1: 12 thẻ (T1.1–T1.12), 3 hợp đồng (`job_context`, trạm, Timeline JSON v1), 9 chỗ trống Đăng điền. Chờ Gemini phản biện và Đăng duyệt trước khi code.
