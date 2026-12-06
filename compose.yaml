@@ -35,6 +35,10 @@ services:
     <<: *xvai-app
     container_name: xvai-api
     command: ["python3", "main.py"]
+    # Job công thức (GĐ1) nằm ở storage/xvai_jobs trong thư mục repo đã gắn ở trên, nên còn sau khi
+    # tắt container. Giới hạn 4 nhân để số đo dựng khớp tiêu chí "30 s dưới 2 phút trên CPU 4 nhân";
+    # đổi bằng XVAI_API_CPUS.
+    cpus: ${XVAI_API_CPUS:-4}
     ports:
       - "127.0.0.1:${XVAI_API_PORT:-8080}:8080"
 

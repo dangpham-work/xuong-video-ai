@@ -3,6 +3,7 @@
 Chạy (API phải đang chạy, ví dụ `uv run python main.py`):
     uv run python scripts/xvai/smoke_api.py
     uv run python scripts/xvai/smoke_api.py --voice vi-VN-NamMinhNeural-Male
+    uv run python scripts/xvai/smoke_api.py --recipe ban_hang_tu_clip --variants 3   # T1.12
 
 Nếu config.toml có app.api_key thì đặt biến môi trường XVAI_API_KEY (không ghi khóa vào lệnh).
 In "ĐẠT" khi video 1080×1920, có âm thanh, có phụ đề, thời lượng khớp giọng ±0,5 giây.
@@ -22,7 +23,7 @@ import requests
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
-from app.xvai.smoke_checks import check_output  # noqa: E402
+from app.xvai.smoke_checks import check_output, check_recipe_job  # noqa: E402
 
 SAMPLES_DIR = ROOT / "test" / "resources" / "xvai"
 OUT_DIR = ROOT / "storage" / "xvai-smoke"
@@ -106,14 +107,84 @@ def ffprobe(path: Path) -> dict:
     return json.loads(out.stdout)
 
 
+RECIPE_INPUTS = {
+    "product_name": "Áo thun cotton",
+    "price": "199k, mua 2 giảm 50%",
+    "highlights": "Vải cotton mát, thấm hút mồ hôi\nForm rộng, mặc đi làm đi chơi đều đẹp\nGiặt máy không nhão",
+    "duration": 30,
+}
+
+
+def run_recipe(base_url: str, recipe: str, variants: int, voice: str, timeout_s: int) -> int:
+    """Chế độ T1.12: tạo job công thức, chờ xong, tải và kiểm từng video."""
+    print(f"1. Tạo job công thức {recipe} ({variants} phiên bản)")
+    inputs = dict(RECIPE_INPUTS, variants=variants, voice=voice)
+    names = ("clip-1.mp4", "clip-2.mp4", "clip-3.mp4", "anh-1.png")
+    handles = [open(SAMPLES_DIR / n, "rb") for n in names]
+    try:
+        resp = requests.post(f"{base_url}/api/v1/xvai/jobs", headers=_headers(), timeout=120,
+                             data={"recipe_id": recipe, "inputs": json.dumps(inputs, ensure_ascii=False)},
+                             files=[("clips", (n, fh)) for n, fh in zip(names, handles)])
+    finally:
+        for fh in handles:
+            fh.close()
+    if resp.status_code != 200:
+        print(f"KHÔNG ĐẠT: API trả {resp.status_code}: {resp.text[:300]}")
+        return 1
+    job_id = resp.json()["job_id"]
+    print(f"   job_id = {job_id}")
+
+    deadline = time.time() + timeout_s
+    while True:
+        job = requests.get(f"{base_url}/api/v1/xvai/jobs/{job_id}", headers=_headers(), timeout=30).json()
+        stations = job.get("stations", {})
+        states = " ".join(f"{k}={v['status']}" for k, v in stations.items())
+        print(f"  {states}", flush=True)
+        if any(v["status"] == "failed" for v in stations.values()):
+            break
+        if stations.get("export", {}).get("status") == "done":
+            break
+        if time.time() > deadline:
+            print(f"KHÔNG ĐẠT: job chưa xong sau {timeout_s} giây")
+            return 1
+        time.sleep(5)
+
+    print("2. Tải video và kiểm")
+    out_dir = OUT_DIR / job_id
+    out_dir.mkdir(parents=True, exist_ok=True)
+    probes = {}
+    for v in (job.get("data", {}).get("render") or {}).get("videos", []):
+        name = v["path"].rsplit("/", 1)[-1]
+        try:
+            path = download(base_url, f"/api/v1/xvai/jobs/{job_id}/files/{name}", out_dir / name)
+        except requests.RequestException:
+            continue
+        probes[name] = ffprobe(path)
+        print(f"   {name}: dựng {v['seconds']} giây bằng {v['encoder']}, lưu ở {path}")
+    for name, st in stations.items():
+        if st.get("fallback") or st.get("notes"):
+            print(f"   trạm {name}: dự phòng={st.get('fallback')} ghi chú={st.get('notes')}")
+    result = check_recipe_job(job, probes)
+    failed = False
+    for name, errs in result.items():
+        print(f"   {name}: {'ĐẠT' if not errs else 'KHÔNG ĐẠT: ' + '; '.join(errs)}")
+        failed |= bool(errs)
+    print("KHÔNG ĐẠT" if failed else "ĐẠT")
+    return 1 if failed else 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--base-url", default="http://127.0.0.1:8080")
     parser.add_argument("--voice", default="vieneu:Trúc Ly")
     parser.add_argument("--script", default=DEFAULT_SCRIPT)
     parser.add_argument("--timeout", type=int, default=900)
+    parser.add_argument("--recipe", help="chạy công thức qua /api/v1/xvai (T1.12) thay luồng cũ")
+    parser.add_argument("--variants", type=int, default=3)
     args = parser.parse_args()
     base_url = args.base_url.rstrip("/")
+    if args.recipe:
+        return run_recipe(base_url, args.recipe, args.variants, args.voice, args.timeout)
 
     print("1. Tải bộ mẫu lên API")
     materials = upload_samples(base_url)

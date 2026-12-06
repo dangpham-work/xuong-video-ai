@@ -11,8 +11,8 @@ File này luôn được cập nhật: sửa mỗi khi xong một thẻ hoặc �
 | :--- | :--- |
 | Giai đoạn hiện tại | **Giai đoạn 1: Kiến trúc trạm và bộ dựng FFmpeg**: code xong T1.1–T1.12, 12 PR nháp nối tiếp (#12–#23), chờ Đăng soát và duyệt merge |
 | Đã xong | Giai đoạn 0 (code đã merge); Kế hoạch 1 (#11); T1.1–T1.12 trên nhánh, toàn bộ test 4.459 đạt (sau soát cuối) |
-| Thẻ đang làm | Nghiệm thu Giai đoạn 1: còn bước Docker (12.3), Đăng nghe video và xem 5 mẫu |
-| Việc tiếp theo | Đăng: duyệt #11 rồi merge lần lượt #12 → #23; điền mục 6 Kế hoạch 1 (gói `yt-dlp`, `scenedetect`, `json-repair`; GPU thuê cho `h264_nvenc`; chạy thử LLM trả phí); bật VieNeu rồi chạy bước Docker |
+| Thẻ đang làm | Nghiệm thu Giai đoạn 1: Docker (12.3) đã đạt; còn Đăng nghe video, xem 5 mẫu và merge chuỗi PR |
+| Việc tiếp theo | Đăng: duyệt #11 rồi merge lần lượt #12 → #23; điền mục 6 Kế hoạch 1 (gói `yt-dlp`, `scenedetect`, `json-repair`; GPU thuê cho `h264_nvenc`; chạy thử LLM trả phí); nghe video ở `storage/xvai-smoke/` |
 | Kế hoạch | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) (đã duyệt); [Kế hoạch 1](plans/2026-12-06-kế-hoạch-1-trạm-và-bộ-dựng.md) (bản nháp, code đã làm theo, chờ Đăng duyệt) |
 | Cập nhật lần cuối | 06/12/2026 |
 
@@ -68,7 +68,7 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 | Luồng | Test | Chạy trên máy | Docker | Nghiệm thu |
 | :--- | :--- | :--- | :--- | :--- |
 | Gọi API → video tiếng Việt đọc đúng số (GĐ0) | ⬜ | ⬜ | ⬜ | ⬜ |
-| Công thức bán hàng từ clip, bộ dựng FFmpeg (GĐ1) | ✅ | ✅ | ⬜ | ⬜ |
+| Công thức bán hàng từ clip, bộ dựng FFmpeg (GĐ1) | ✅ | ✅ | ✅ | ⬜ |
 | Shop đăng ký → nạp VietQR → tạo và tải video (GĐ2) | ⬜ | ⬜ | ⬜ | ⬜ |
 | Đủ 6 công thức trên production (GĐ3) | ⬜ | ⬜ | ⬜ | ⬜ |
 
@@ -113,3 +113,4 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 - **06/12/2026, GĐ1 (T1.1–T1.12):** code theo Kế hoạch 1 trên 12 nhánh nối tiếp, PR nháp #12–#23. Bộ dựng FFmpeg dựng theo bước (một lệnh duy nhất ngốn 3,9 GB rồi bị dừng; theo bước 0,94 GB): video 30 s 1080×1920, 10 clip dựng trong 30 s (35,9 s khi giới hạn 4 nhân), dựng lại cùng md5. Chạy thật `run_recipe.py ban_hang_tu_clip` (3 clip + 1 ảnh, 3 phiên bản, giọng Edge HoaiMy vì VieNeu tắt): 3 video 1080×1920 36–37 s, mẫu kịch bản, dựng 31–35 s mỗi bản; dựng lại `timeline_v1.json` hai lần (4 nhân) cùng md5, 45 s. `silence_cut` với video nói 5 phút: rút 15,23%. Bộ test đầy đủ: **4.436 đạt, 88 bỏ qua, 0 lỗi** (10 phút 57 giây); ruff sạch. Chưa làm: Docker (12.3), LLM thật, `h264_nvenc` thật, link TikTok/YouTube thật, Đăng nghe video.
 - **06/12/2026, GĐ1 soát cuối:** reviewer Opus soát cả nhánh, tìm 1 Critical, 6 Important, 5 Minor. Đã sửa đủ 7 lỗi nặng, mỗi lỗi có test thấy đỏ trước: API đọc được file bất kỳ trên máy chủ qua `inputs.clips`; clip dài hơn nguồn làm bộ dựng chết; LLM lỗi mạng bị gọi lại lần hai; kịch bản dạng chuỗi bị tách ký tự; hai bộ chạy cùng một job; SSRF qua extractor `generic` của yt-dlp; luồng cũ chết với đoạn nguồn ngắn. Sau khi sửa, bộ test đầy đủ: **4.459 đạt, 88 bỏ qua, 0 lỗi** (11 phút); chạy lại `run_recipe.py` (mẫu `flash_sale`, 2 phiên bản) ra 2 video trong 149 giây (trước 466 giây, nhờ bỏ thử lại giọng đã lỗi).
 - **06/12/2026, GĐ1 dựng tất định trên CI:** test dựng 3 lần cùng md5 đỏ ngẫu nhiên chỉ trên CI (#14, #16, #19, #21). Chẩn đoán bằng md5 từng file trung gian: (1) khung cuối mỗi clip lệch khi nguồn mở vừa khít → mở nguồn dư 1 s (`INPUT_SLACK`); (2) mọi file trung gian giống hệt, chỉ lệnh mã hóa cuối lệch → x264 chia luồng theo lát (`sliced-threads=1`, chậm hơn ~8%). Sau sửa: CI 6/6 lần xanh; dựng `timeline_v1.json` 3 lần trên 4 nhân cùng md5, 47,5 s (trước 44,9 s). Bản sửa đã đưa xuống nhánh T1.3 và merge lên chuỗi T1.4 → T1.12.
+- **06/12/2026, GĐ1 bước 12.3 (Docker):** `docker compose --profile vieneu up -d` (dùng lại image và model sẵn có), `api` giới hạn `cpus: 4`. `smoke_api.py --recipe ban_hang_tu_clip --variants 3` ĐẠT cả 3 bản (job `896a54de…`, giọng `vieneu:Trúc Ly` thật, 3 hook khác nhau, video 24,8–27,0 s, 1080×1920, có tiếng và phụ đề); cả job 3 phút 45 giây, dựng 52–57 s mỗi bản trên 4 nhân (mục tiêu < 120 s). Dựng lại `timeline_v1.json` hai lần bằng CLI trong container: cùng md5 và trùng `v1.mp4` của job (`c2e839d5…`, FFmpeg 7.1.5). Tiêu chí 10: dựng 5 mẫu qua API, xem 16 khung (3 mốc mỗi mẫu và cảnh chia đôi trước/sau): đủ dấu, không ô vuông, không tràn lề. Sửa thêm: `job.json` tạo bằng `mkstemp` có quyền 0600, nay theo umask.

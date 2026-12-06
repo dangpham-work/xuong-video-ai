@@ -62,6 +62,16 @@ def job_busy(job_dir: Path) -> bool:
         return True
 
 
+def _read_umask() -> int:
+    mask = os.umask(0)
+    os.umask(mask)
+    return mask
+
+
+# Đọc một lần lúc import: os.umask đổi cả tiến trình, gọi lúc có nhiều luồng là không an toàn.
+_UMASK = _read_umask()
+
+
 class UnsafePathError(ValueError):
     """Đường dẫn trỏ ra ngoài thư mục job."""
 
@@ -130,6 +140,7 @@ class JobContext:
         target = self.job_dir / JOB_FILE
         fd, tmp = tempfile.mkstemp(prefix=f".{JOB_FILE}.", suffix=".tmp", dir=self.job_dir)
         try:
+            os.fchmod(fd, 0o666 & ~_UMASK)  # mkstemp tạo 0600; job.json theo umask như file thường
             with os.fdopen(fd, "w", encoding="utf-8") as fh:
                 fh.write(json.dumps(self.to_dict(), ensure_ascii=False, indent=2))
             os.replace(tmp, target)
