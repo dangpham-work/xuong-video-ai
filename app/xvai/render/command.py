@@ -24,7 +24,10 @@ from app.xvai.pipeline.timeline import MEDIA_IMAGE_EXT, Clip, Timeline, timeline
 FONTS_DIR = Path(__file__).resolve().parents[3] / "resource" / "fonts"
 
 ENCODER_ARGS: dict[str, list[str]] = {
-    "libx264": ["-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p"],
+    # sliced-threads: luồng chia theo lát trong một khung. Chia theo khung (mặc định) cho
+    # gói tin khác nhau giữa các lần dựng cùng đầu vào trên CI; lát chỉ chậm hơn ~8%.
+    "libx264": ["-c:v", "libx264", "-preset", "medium", "-crf", "20", "-pix_fmt", "yuv420p",
+                "-x264-params", "sliced-threads=1"],
     "h264_nvenc": ["-c:v", "h264_nvenc", "-preset", "p5", "-cq", "21", "-pix_fmt", "yuv420p"],
 }
 # File trung gian: nhanh, gần như không mất chất lượng, cùng thông số để nối được.
@@ -75,10 +78,17 @@ def _is_image(src: str) -> bool:
     return Path(src).suffix.lower() in MEDIA_IMAGE_EXT
 
 
+# Mở nguồn dư ra INPUT_SLACK giây; trim trong chuỗi lọc cắt đúng độ dài clip. Nếu -t
+# cắt đúng mép, vài khung cuối phụ thuộc cách FFmpeg 8 (CLI đa luồng) chốt mốc kết
+# thúc dòng cho bộ lọc fps, nên lệch giữa các lần dựng (thấy trên CI: 8 khung cuối).
+INPUT_SLACK = 1.0
+
+
 def _media_input(path: Path, start: float, duration: float, fps: int) -> list[str]:
+    window = _f(duration + INPUT_SLACK)
     if _is_image(path.name):
-        return ["-framerate", str(fps), "-loop", "1", "-t", _f(duration), "-i", str(path)]
-    return [*DECODE_THREADS, "-ss", _f(start), "-t", _f(duration), "-i", str(path)]
+        return ["-framerate", str(fps), "-loop", "1", "-t", window, "-i", str(path)]
+    return [*DECODE_THREADS, "-ss", _f(start), "-t", window, "-i", str(path)]
 
 
 def _fit_chain(src_label: str, out_label: str, clip: Clip, w: int, h: int, fps: int, tag: str) -> str:
