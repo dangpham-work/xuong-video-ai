@@ -104,3 +104,30 @@ def test_llm_configured_reads_config(monkeypatch):
     assert script.llm_configured() is False
     monkeypatch.setitem(config.app, "llm_provider", "")
     assert script.llm_configured() is False
+
+
+def test_llm_error_string_is_a_failure_not_bad_json(ctx, monkeypatch):
+    # Lỗi I2: _generate_response của repo gốc trả "Error: …" thay vì ném lỗi, nên
+    # trạm gọi LLM trả phí lần hai và ghi nhầm "sai cấu trúc".
+    from app.services import llm as base_llm
+    calls = []
+
+    def fake(prompt):
+        calls.append(prompt)
+        return "Error: 401 Incorrect API key"
+
+    monkeypatch.setattr(script, "llm_configured", lambda: True)
+    monkeypatch.setattr(base_llm, "_generate_response", fake)
+    result = run_script(ctx, PARAMS)
+    assert len(calls) == 1
+    assert result.fallback == "mau_sau_loi_llm"
+    assert any(n.startswith("Gọi LLM lỗi") and "401" in n for n in result.notes)
+
+
+@pytest.mark.parametrize("key, value", [("hooks", "Mua ngay đi"), ("body", "Câu một. Câu hai. Câu ba."),
+                                        ("hashtags", "#a #b #c")])
+def test_parse_rejects_string_where_list_expected(key, value):
+    # Lỗi I3: chuỗi bị tách thành từng ký tự rồi vẫn qua kiểm tra.
+    data = GOOD | {key: value}
+    with pytest.raises(script.ScriptInvalid):
+        script.parse_script(json.dumps(data, ensure_ascii=False), 1)

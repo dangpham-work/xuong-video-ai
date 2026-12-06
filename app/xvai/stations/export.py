@@ -1,0 +1,99 @@
+"""Trạm `export`: ảnh bìa, caption.txt, metadata.json, báo cáo tiếng Việt."""
+
+from __future__ import annotations
+
+import json
+import subprocess
+from datetime import datetime
+from functools import lru_cache
+from pathlib import Path
+
+import yaml
+from loguru import logger
+
+from app.xvai.pipeline.context import JobContext
+from app.xvai.pipeline.station import StationResult, station
+from app.xvai.pipeline.timeline import load_timeline, timeline_duration
+
+LABELS_PATH = Path(__file__).resolve().parents[3] / "config" / "xvai" / "bao_cao.yaml"
+AI_DISCLOSURE = "Generated with Xuong Video AI"
+
+
+@lru_cache(maxsize=1)
+def load_labels() -> dict:
+    return yaml.safe_load(LABELS_PATH.read_text("utf-8"))
+
+
+def _cover(video: Path, dst: Path) -> bool:
+    proc = subprocess.run(["ffmpeg", "-hide_banner", "-nostdin", "-loglevel", "error", "-y", "-ss", "0.5",
+                           "-i", str(video), "-frames:v", "1", "-q:v", "3", str(dst)],
+                          capture_output=True, text=True, timeout=120, check=False)
+    return proc.returncode == 0 and dst.is_file()
+
+
+def _seconds(a: str | None, b: str | None) -> float | None:
+    if not a or not b:
+        return None
+    return (datetime.fromisoformat(b) - datetime.fromisoformat(a)).total_seconds()
+
+
+def _fmt(x: float) -> str:
+    return f"{x:.1f}".replace(".", ",")
+
+
+def _report(ctx: JobContext, meta: dict) -> str:
+    labels = load_labels()
+    lines = [f"# Báo cáo job {ctx.job_id}", "", f"- Công thức: {meta['recipe'] or '(không rõ)'}",
+             f"- Mẫu dựng: {meta['template'] or '(không rõ)'}", f"- Số video: {len(meta['variants'])}", "",
+             "## Các trạm", "", "| Trạm | Trạng thái | Thời gian | Dự phòng |", "| :--- | :--- | :--- | :--- |"]
+    notes = []
+    for name, st in ctx.stations.items():
+        sec = _seconds(st.started_at, st.ended_at)
+        fb = labels["fallbacks"].get(st.fallback, st.fallback) if st.fallback else ""
+        lines.append(f"| {name} | {labels['status'].get(st.status, st.status)} | "
+                     f"{_fmt(sec) + ' giây' if sec is not None else ''} | {fb} |")
+        notes += [f"- {name}: {n}" for n in st.notes]
+        if st.error:
+            notes.append(f"- {name}: lỗi: {st.error}")
+    lines += ["", "## Ghi chú", "", *(notes or ["- Không có"]), "", "## Video", ""]
+    for v in meta["variants"]:
+        lines.append(f"- {v['video']}: {_fmt(v['duration'])} giây, hook «{v['hook']}», nhạc {v['music'] or 'không'}, "
+                     f"dựng {_fmt(v['render_seconds'])} giây bằng {v['encoder']}")
+    return "\n".join(lines) + "\n"
+
+
+def run_export(ctx: JobContext, params: dict) -> StationResult:
+    out = ctx.job_dir / "output"
+    out.mkdir(parents=True, exist_ok=True)
+    notes: list[str] = []
+    script = ctx.data.get("script") or {}
+    plan = ctx.data.get("plan_sales") or {}
+    ai_label = bool(params.get("ai_label", False))
+
+    caption = script.get("caption", "").strip()
+    tags = " ".join(script.get("hashtags") or [])
+    (out / "caption.txt").write_text(f"{caption}\n\n{tags}\n", encoding="utf-8")
+
+    variants = []
+    for v in (ctx.data.get("render") or {}).get("videos", []):
+        k = v["variant"]
+        video = ctx.resolve(v["path"])
+        if not _cover(video, out / f"v{k}.jpg"):
+            notes.append(f"Không tạo được ảnh bìa cho v{k}")
+        t = load_timeline(out / f"timeline_v{k}.json")
+        variants.append({"variant": k, "video": video.name, "cover": f"v{k}.jpg",
+                         "hook": t.metadata.get("hook"), "music": t.metadata.get("music"),
+                         "duration": round(timeline_duration(t), 3), "encoder": v["encoder"],
+                         "render_seconds": v["seconds"]})
+    meta = {"job_id": ctx.job_id, "recipe": ctx.recipe_id, "template": plan.get("template"),
+            "ai_label": ai_label, "script_source": script.get("source"), "variants": variants}
+    if ai_label:
+        meta["ai_disclosure"] = AI_DISCLOSURE
+    (out / "metadata.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+    (out / "bao_cao.md").write_text(_report(ctx, meta), encoding="utf-8")
+    ctx.data["export"] = {"files": sorted(p.name for p in out.iterdir() if p.is_file())}
+    logger.bind(job_id=ctx.job_id, station="export").info("xuất {} video", len(variants))
+    return StationResult(notes=notes)
+
+
+station("export")(run_export)

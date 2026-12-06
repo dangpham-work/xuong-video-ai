@@ -109,3 +109,28 @@ def test_generate_video_without_bgm_or_subtitles(media, tmp_path):
     params = VideoParams(video_subject="x", bgm_type="", subtitle_enabled=False)
     ok = FfmpegTimelineBackend().generate_video(str(combined), str(voice), "", str(out), params)
     assert ok is False and out.is_file() and has_audio(out)
+
+
+@pytest.mark.ffmpeg
+def test_combine_merges_tiny_tail_segment(media, tmp_path):
+    # Lỗi I6: nguồn 2,03 s với max_clip_duration=2 cho đoạn 0,03 s → TimelineError.
+    a = media.video("a.mp4", 640, 360, 2.03)
+    voice = media.tone("voice.wav", 2.0)
+    out = FfmpegTimelineBackend().combine_videos(
+        str(tmp_path / "c.mp4"), [str(a)], str(voice),
+        video_concat_mode=VideoConcatMode.sequential, max_clip_duration=2)
+    assert duration(out) >= 2.0
+
+
+@pytest.mark.ffmpeg
+def test_combine_last_clip_keeps_room_for_transition(media, tmp_path):
+    # Lỗi I6: clip cuối bị cắt còn 0,35 s, không đủ cho chuyển cảnh 0,3 s + 0,05 s.
+    from app.models.schema import VideoTransitionMode
+    a = media.video("a.mp4", 640, 360, 2.0)
+    b = media.video("b.mp4", 640, 360, 2.0, source="smptehdbars")
+    voice = media.tone("voice.wav", 1.93)  # cần 2,03 s → clip cuối còn 0,33 s
+    out = FfmpegTimelineBackend().combine_videos(
+        str(tmp_path / "c.mp4"), [str(a), str(b)], str(voice),
+        video_concat_mode=VideoConcatMode.sequential, video_transition_mode=VideoTransitionMode.fade_in,
+        max_clip_duration=2)
+    assert duration(out) >= 1.93

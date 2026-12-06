@@ -71,3 +71,27 @@ def test_save_is_atomic_json(tmp_path):
     assert "Giá 199k" in raw  # ensure_ascii=False
     assert json.loads(raw)["inputs"]["t"] == "Giá 199k"
     assert not list(ctx.job_dir.glob("*.tmp"))
+
+
+def test_save_from_many_threads_does_not_collide(tmp_path):
+    # Lỗi I4: file tạm .job.json.<pid>.tmp trùng tên giữa các luồng cùng tiến trình.
+    from concurrent.futures import ThreadPoolExecutor
+    ctx = JobContext.create(tmp_path, {})
+
+    def work(n):
+        for _ in range(40):
+            ctx.save()
+
+    with ThreadPoolExecutor(8) as pool:
+        list(pool.map(work, range(8)))
+    assert JobContext.load(ctx.job_dir).job_id == ctx.job_id
+    assert not list(ctx.job_dir.glob(".job.json*"))
+
+
+def test_saved_job_file_has_normal_permissions(tmp_path, monkeypatch):
+    # mkstemp tạo file 0600; job.json phải theo umask như file thường (0644 với umask 022).
+    from app.xvai.pipeline import context
+    monkeypatch.setattr(context, "_UMASK", 0o022)
+    ctx = JobContext.create(tmp_path, {})
+    ctx.save()
+    assert (ctx.job_dir / "job.json").stat().st_mode & 0o777 == 0o644

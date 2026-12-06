@@ -95,6 +95,13 @@ class FfmpegTimelineBackend:
         audio_duration = probe(Path(audio_file), require_video=False).duration
         required = legacy_video._get_required_video_duration(audio_duration)
 
+        transition = "none" if getattr(video_transition_mode, "value", video_transition_mode) in (None, "") else "fade"
+        fit = "blur" if VideoFitMode(video_fit_mode) == VideoFitMode.contain else "cover"
+        overlap = 0.3 if transition != "none" else 0.0
+        # Timeline đòi mỗi clip dài hơn chuyển cảnh hai đầu + 0,05 s: đoạn ngắn hơn
+        # min_seg được gộp vào đoạn trước (nguồn ngắn hơn min_seg thì bỏ).
+        min_seg = 2 * overlap + 0.1
+
         items = []
         for path in video_paths:
             try:
@@ -102,11 +109,13 @@ class FfmpegTimelineBackend:
             except ProbeError as err:
                 logger.warning("bỏ nguồn không đọc được: {} ({})", path, err)
                 continue
-            if info.duration <= 0:
+            if info.duration < min_seg:
                 continue
             start = 0.0
             while start < info.duration:
                 end = min(start + max_clip_duration, info.duration)
+                if info.duration - end < min_seg:
+                    end = info.duration
                 items.append(
                     legacy_video.SubClippedVideoClip(
                         file_path=path, start_time=start, end_time=end,
@@ -119,9 +128,6 @@ class FfmpegTimelineBackend:
         kwargs = {"source_usage": source_usage, "source_groups": source_groups} if source_usage is not None else {}
         ordered = legacy_video._prioritize_unique_source_clips(items, concat_mode, **kwargs)
 
-        transition = "none" if getattr(video_transition_mode, "value", video_transition_mode) in (None, "") else "fade"
-        fit = "blur" if VideoFitMode(video_fit_mode) == VideoFitMode.contain else "cover"
-        overlap = 0.3 if transition != "none" else 0.0
         clips: list[dict] = []
         total, i = 0.0, 0
         while total < required:
@@ -136,7 +142,8 @@ class FfmpegTimelineBackend:
         last = clips[-1]
         last["transition"] = "none"
         excess = total - required
-        last["out"] = max(last["in"] + 0.2, last["out"] - excess)
+        head = overlap if len(clips) > 1 else 0.0
+        last["out"] = max(last["in"] + max(0.2, head + 0.06), last["out"] - excess)
 
         width, height = VideoAspect(video_aspect).to_resolution()
         timeline = load_timeline({"version": 1, "canvas": {"width": width, "height": height, "fps": 30},

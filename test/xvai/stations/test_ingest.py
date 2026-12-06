@@ -13,6 +13,19 @@ def ctx(tmp_path):
     return JobContext.create(tmp_path / "jobs", {})
 
 
+def put(ctx, *paths):
+    """Chép file vào uploads/ của job như API và CLI làm; trả đường dẫn tương đối."""
+    import shutil
+    out = []
+    for p in paths:
+        dst = ctx.job_dir / "uploads" / p.name
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if p.is_file():
+            shutil.copyfile(p, dst)
+        out.append(f"uploads/{p.name}")
+    return out
+
+
 def write(path, data: bytes):
     path.write_bytes(data)
     return path
@@ -38,7 +51,7 @@ def test_safe_name():
 def test_rejects_fake_extension(ctx, tmp_path):
     fake = write(tmp_path / "video.mp4", b"<html>not a video</html>" * 10)
     with pytest.raises(StationError, match="Không có clip hay ảnh nào dùng được"):
-        run_ingest(ctx, {"files": [str(fake)]})
+        run_ingest(ctx, {"files": put(ctx, fake)})
     assert ctx.data["ingest"]["rejected"][0]["name"] == "video.mp4"
 
 
@@ -47,7 +60,7 @@ def test_rejects_unknown_extension(ctx, tmp_path, media):
     png = media.image("a.png")
     exe = write(tmp_path / "x.exe", png.read_bytes())
     with pytest.raises(StationError):
-        run_ingest(ctx, {"files": [str(exe)]})
+        run_ingest(ctx, {"files": put(ctx, exe)})
     assert "đuôi" in ctx.data["ingest"]["rejected"][0]["reason_vi"]
 
 
@@ -55,14 +68,14 @@ def test_rejects_unknown_extension(ctx, tmp_path, media):
 def test_oversize_rejected(ctx, media, monkeypatch):
     monkeypatch.setitem(ingest.load_config(), "max_bytes", 10)
     with pytest.raises(StationError):
-        run_ingest(ctx, {"files": [str(media.image("a.png"))]})
+        run_ingest(ctx, {"files": put(ctx, media.image("a.png"))})
     assert "dung lượng" in ctx.data["ingest"]["rejected"][0]["reason_vi"]
 
 
 @pytest.mark.ffmpeg
 def test_missing_file_rejected_not_crash(ctx, tmp_path, media):
     ok = media.image("a.png")
-    run_ingest(ctx, {"files": [str(tmp_path / "khong_co.mp4"), str(ok)]})
+    run_ingest(ctx, {"files": put(ctx, tmp_path / "khong_co.mp4", ok)})
     assert len(ctx.data["ingest"]["media"]) == 1
     assert ctx.data["ingest"]["rejected"][0]["name"] == "khong_co.mp4"
 
@@ -77,7 +90,7 @@ def test_accepts_all_allowed_types(ctx, media):
             subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i",
                             "testsrc2=size=320x240:rate=25", "-t", "1", "-c:v", "libvpx-vp9", str(src)], check=True)
         files.append(src)
-    result = run_ingest(ctx, {"files": [str(f) for f in files]})
+    result = run_ingest(ctx, {"files": put(ctx, *files)})
     items = ctx.data["ingest"]["media"]
     assert len(items) == 8 and not ctx.data["ingest"]["rejected"]
     assert [m["kind"] for m in items].count("image") == 3
@@ -92,7 +105,7 @@ def test_accepts_all_allowed_types(ctx, media):
 @pytest.mark.ffmpeg
 def test_ingest_renames_to_safe_names(ctx, media):
     src = media.video("-a 'b' sản phẩm.mp4", seconds=1.0)
-    run_ingest(ctx, {"files": [str(src)]})
+    run_ingest(ctx, {"files": put(ctx, src)})
     item = ctx.data["ingest"]["media"][0]
     assert item["original_name"] == "-a 'b' sản phẩm.mp4"
     assert item["path"].startswith("workspace_temp/ingest/") and "'" not in item["path"]
@@ -101,7 +114,7 @@ def test_ingest_renames_to_safe_names(ctx, media):
 @pytest.mark.ffmpeg
 def test_ingest_applies_rotation(ctx, media):
     src = media.video("xoay.mp4", 640, 360, 1.0, rotate=90)
-    run_ingest(ctx, {"files": [str(src)]})
+    run_ingest(ctx, {"files": put(ctx, src)})
     item = ctx.data["ingest"]["media"][0]
     assert (item["width"], item["height"]) == (360, 640)
 
@@ -111,23 +124,35 @@ def test_skips_normalize_when_already_ok(ctx, media, monkeypatch):
     src = media.video("ok.mp4", 640, 360, 1.0, rate=30)
     called = []
     monkeypatch.setattr(ingest, "normalize_video", lambda *a, **k: called.append(a))
-    run_ingest(ctx, {"files": [str(src)]})
+    run_ingest(ctx, {"files": put(ctx, src)})
     assert called == []
 
 
 @pytest.mark.ffmpeg
 def test_normalize_when_fps_differs(ctx, media):
     src = media.video("p25.mp4", 640, 360, 1.0, rate=25)
-    run_ingest(ctx, {"files": [str(src)]})
+    run_ingest(ctx, {"files": put(ctx, src)})
     assert ctx.data["ingest"]["media"][0]["fps"] == pytest.approx(30, abs=0.01)
 
 
 @pytest.mark.ffmpeg
 def test_files_param_accepts_single_string(ctx, media):
-    run_ingest(ctx, {"files": str(media.image("a.png"))})
+    run_ingest(ctx, {"files": put(ctx, media.image("a.png"))[0]})
     assert len(ctx.data["ingest"]["media"]) == 1
 
 
 def test_no_inputs_at_all(ctx):
     with pytest.raises(StationError):
         run_ingest(ctx, {"files": [], "links": ""})
+
+
+@pytest.mark.ffmpeg
+@pytest.mark.parametrize("how", ["absolute", "dotdot"])
+def test_paths_outside_job_rejected(ctx, media, how):
+    # Lỗi C1: đường dẫn tuyệt đối ngoài job từng được chép vào job (đọc file tùy ý qua API).
+    src = media.image("bi_mat.png")
+    path = str(src) if how == "absolute" else "../../bi_mat.png"
+    with pytest.raises(StationError):
+        run_ingest(ctx, {"files": [path]})
+    assert ctx.data["ingest"]["rejected"][0]["reason_vi"] == "Đường dẫn không hợp lệ"
+    assert not list((ctx.job_dir / "workspace_temp").rglob("src_*"))

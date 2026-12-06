@@ -14,6 +14,7 @@ from __future__ import annotations
 import ipaddress
 import shutil
 import socket
+import time
 import subprocess
 from functools import lru_cache
 from pathlib import Path
@@ -22,7 +23,7 @@ from urllib.parse import urlparse
 import yaml
 from loguru import logger
 
-from app.xvai.pipeline.context import JobContext
+from app.xvai.pipeline.context import JobContext, UnsafePathError
 from app.xvai.pipeline.station import StationError, StationResult, station
 from app.xvai.render.probe import ProbeError, probe_streams
 
@@ -67,6 +68,10 @@ def check_link(url: str) -> str:
     parsed = urlparse(url)
     if parsed.scheme not in ("http", "https") or not parsed.hostname:
         raise UnsafeLinkError(f"Link phải bắt đầu bằng http:// hoặc https://: {url!r}")
+    host = parsed.hostname.lower().rstrip(".")
+    allowed = load_config().get("allowed_hosts") or []
+    if not any(host == d or host.endswith("." + d) for d in allowed):
+        raise UnsafeLinkError(f"Link từ {host} chưa hỗ trợ (nhận: {', '.join(allowed)})")
     try:
         addresses = _resolve_host(parsed.hostname)
     except (socket.gaierror, UnicodeError):
@@ -83,7 +88,17 @@ def download_link(url: str, dest_dir: Path, conf: dict) -> Path:
     import yt_dlp
 
     dest_dir.mkdir(parents=True, exist_ok=True)
+    deadline = time.monotonic() + float(conf["download_timeout"])
+
+    def stop_when_late(_status: dict) -> None:
+        # socket_timeout chỉ chặn từng lần đọc; máy chủ nhả dữ liệu nhỏ giọt thì
+        # cần hạn tổng. Ném lỗi trong hook thì yt-dlp dừng tải.
+        if time.monotonic() > deadline:
+            raise RuntimeError(f"Tải link quá {conf['download_timeout']} giây")
+
     opts = {
+        "allowed_extractors": list(conf["allowed_extractors"]),
+        "progress_hooks": [stop_when_late],
         "format": "bv*[height<=1920]+ba/b[height<=1920]/b",
         "merge_output_format": "mp4",
         "outtmpl": str(dest_dir / "link_%(autonumber)02d.%(ext)s"),
@@ -194,6 +209,18 @@ def _accept_file(
     }
 
 
+def _inside_job(ctx: JobContext, path: str) -> Path | None:
+    """Chỉ nhận file nằm trong thư mục job (API và CLI chép file vào `uploads/` trước).
+    Đường dẫn ra ngoài job (tuyệt đối, `..`, symlink) bị từ chối."""
+    try:
+        raw = Path(path)
+        if raw.is_absolute():
+            return ctx.resolve(ctx.relpath(raw))
+        return ctx.resolve(path)
+    except UnsafePathError:
+        return None
+
+
 def run_ingest(ctx: JobContext, params: dict) -> StationResult:
     conf = load_config()
     files = _as_list(params.get("files"))
@@ -204,7 +231,11 @@ def run_ingest(ctx: JobContext, params: dict) -> StationResult:
     fallback = None
 
     for path in files:
-        item = _accept_file(ctx, Path(path), len(media) + len(rejected), conf, rejected)
+        src = _inside_job(ctx, path)
+        if src is None:
+            rejected.append({"name": Path(path).name, "reason_vi": "Đường dẫn không hợp lệ"})
+            continue
+        item = _accept_file(ctx, src, len(media) + len(rejected), conf, rejected)
         if item:
             media.append(item)
 

@@ -130,3 +130,17 @@ def test_progress_callback_called_for_each_state(tmp_path, fake_stations):
     r = recipe([{"use": "echo", "with": {"text": "x"}}, {"use": "upper", "when": "false", "with": {"text": "x"}}])
     run_recipe(r, JobContext.create(tmp_path, {}), on_progress=lambda sid, st: seen.append((sid, st.status)))
     assert seen == [("echo", "running"), ("echo", "done"), ("upper", "skipped")]
+
+
+def test_second_runner_on_same_job_is_refused(tmp_path, fake_stations):
+    # Lỗi I4: bấm "Chạy tiếp" hai lần → hai luồng chạy cùng trạm trên một thư mục.
+    from app.xvai.pipeline.context import JobBusyError, job_lock
+    from app.xvai.pipeline.recipe import load_recipe, validate_inputs
+    inputs = validate_inputs(load_recipe("demo", RECIPES), {"product_name": "Áo"})
+    ctx = JobContext.create(tmp_path, inputs, recipe_id="demo")
+    before = (ctx.job_dir / "job.json").read_text("utf-8")
+    with job_lock(ctx.job_dir):
+        with pytest.raises(JobBusyError):
+            resume_job(ctx.job_dir, RECIPES)
+    assert (ctx.job_dir / "job.json").read_text("utf-8") == before
+    resume_job(ctx.job_dir, RECIPES)  # khóa đã nhả: chạy được

@@ -94,7 +94,9 @@ def _media_input(path: Path, start: float, duration: float, fps: int) -> list[st
 def _fit_chain(src_label: str, out_label: str, clip: Clip, w: int, h: int, fps: int, tag: str) -> str:
     """Chuỗi lọc đưa một nguồn về khung w×h, đúng độ dài clip."""
     tail = (
-        f"setsar=1,format=yuv420p,trim=duration={_f(clip.duration)},"
+        # tpad: nguồn ngắn hơn clip thì giữ khung cuối, đoạn luôn đủ độ dài.
+        f"setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration={_f(clip.duration)},"
+        f"trim=duration={_f(clip.duration)},"
         f"setpts=PTS-STARTPTS,settb=AVTB"
     )
     zoom = ""
