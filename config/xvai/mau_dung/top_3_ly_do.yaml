@@ -1,0 +1,8 @@
+# Top 3 lý do nên mua: đánh số 1, 2, 3 theo ba câu thân bài đầu.
+id: top_3_ly_do
+title_vi: "Top 3 lý do"
+hook: {max_seconds: 2.5}
+body: {fit: cover, zoom: 0.04, transition: slideleft, max_shot: 3.0, order: shuffle}
+price: {show: true, at: before_cta, seconds: 2.5}
+extras: {numbered: true}
+audio: {source_volume: 0.0, music_volume: 0.15}

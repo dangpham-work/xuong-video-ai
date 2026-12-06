@@ -1,0 +1,8 @@
+# Review chân thật: giữ thứ tự clip gốc, cảnh dài hơn, giữ chút tiếng gốc.
+id: review_chan_that
+title_vi: "Review chân thật"
+hook: {max_seconds: 3.0}
+body: {fit: blur, zoom: 0.0, transition: none, max_shot: 3.5, order: as_is}
+price: {show: true, at: before_cta, seconds: 2.5}
+cta: {min_seconds: 1.5}
+audio: {source_volume: 0.12, music_volume: 0.08}

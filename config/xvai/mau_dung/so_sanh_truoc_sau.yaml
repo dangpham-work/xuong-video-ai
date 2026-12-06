@@ -1,0 +1,8 @@
+# So sánh trước/sau: cảnh đầu thân bài chia đôi màn hình (cần ≥ 2 clip hoặc ảnh).
+id: so_sanh_truoc_sau
+title_vi: "So sánh trước – sau"
+hook: {max_seconds: 2.5}
+body: {fit: cover, zoom: 0.03, transition: fade, max_shot: 3.0, order: as_is}
+price: {show: true, at: before_cta, seconds: 2.5}
+extras: {split_compare: true}
+audio: {source_volume: 0.0, music_volume: 0.15}

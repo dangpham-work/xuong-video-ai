@@ -1,0 +1,9 @@
+# Flash sale: giá hiện suốt sau hook, đếm ngược 3–2–1 trước CTA.
+id: flash_sale
+title_vi: "Flash sale"
+hook: {max_seconds: 2.0}
+body: {fit: cover, zoom: 0.06, transition: wipeleft, max_shot: 2.0, order: shuffle}
+price: {show: true, at: after_hook, seconds: 2.5}
+cta: {min_seconds: 2.0}
+extras: {countdown: true}
+audio: {source_volume: 0.0, music_volume: 0.2}
