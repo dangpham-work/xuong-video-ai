@@ -50,14 +50,16 @@ def test_all_commands_are_lists_of_str():
 def test_video_input_uses_trim_window():
     a = plan_for(tl([clip(start=2, end=4.8)])).clip_cmds[0]
     i = a.index("-i")
-    assert a[i - 4:i] == ["-ss", "2.000", "-t", "2.800"]
+    # Mở dư 1 s: mép clip do trim cắt, không phụ thuộc cách FFmpeg kết thúc dòng
+    # (lệch khung cuối giữa các lần dựng trên CI khi -t cắt đúng mép).
+    assert a[i - 4:i] == ["-ss", "2.000", "-t", "3.800"]
     assert a[i + 1] == "/job/a.mp4"
 
 
 def test_image_input_loops():
     a = plan_for(tl([clip("p.png", 0, 3)])).clip_cmds[0]
     i = a.index("-i")
-    assert a[i - 4:i] == ["-loop", "1", "-t", "3.000"]
+    assert a[i - 4:i] == ["-loop", "1", "-t", "4.000"]
 
 
 def test_hostile_filename_is_absolute_path():
@@ -220,6 +222,14 @@ def test_missing_media_info_rejected():
 def test_encoder_table_has_pix_fmt():
     for enc in ("libx264", "h264_nvenc"):
         assert "yuv420p" in ENCODER_ARGS[enc]
+
+
+def test_final_x264_uses_sliced_threads():
+    # x264 chia luồng theo khung (mặc định) cho ra gói tin khác nhau giữa các lần dựng
+    # cùng đầu vào trên CI; chia theo lát trong một khung thì tất định (mục 8: cùng md5).
+    p = plan_for(tl([clip()]))
+    i = p.final_cmd.index("-x264-params")
+    assert "sliced-threads=1" in p.final_cmd[i + 1].split(":")
 
 
 def test_mix_uses_amerge_pan_not_amix():
