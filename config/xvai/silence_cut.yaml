@@ -1,0 +1,6 @@
+# Trạm silence_cut: cắt khoảng lặng trong clip có tiếng.
+threshold_db: -35     # dưới mức này coi là im lặng
+min_silence: 0.4      # giây; im lặng ngắn hơn thì giữ
+margin: 0.15          # giây chừa lại mỗi bên để không cắt vào giữa từ
+min_saved: 0.2        # cắt được ít hơn thì giữ file gốc, khỏi mã hóa lại
+timeout: 600          # giây cho mỗi lệnh ffmpeg / auto-editor

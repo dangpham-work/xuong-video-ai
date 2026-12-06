@@ -59,6 +59,19 @@ class MediaFactory:
         _run(["-f", "lavfi", "-i", f"gradients=size={w}x{h}:seed=3", "-frames:v", "1", str(out)])
         return out
 
+    def speech_with_gaps(self, name="noi.mp4", total=60.0, silence_ratio=0.2, cycle=6.0) -> Path:
+        """Video có "tiếng nói" (sine 300 Hz) xen im lặng: mỗi chu kỳ `cycle` giây,
+        phần cuối chu kỳ (silence_ratio) im lặng tuyệt đối."""
+        out = self.root / name
+        on = cycle * (1 - silence_ratio)
+        _run([
+            "-f", "lavfi", "-i", "testsrc2=size=320x240:rate=30",
+            "-f", "lavfi", "-i", f"aevalsrc=0.5*sin(2*PI*300*t)*lt(mod(t\\,{cycle:g})\\,{on:g}):s=48000",
+            "-t", f"{total}", "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-shortest", str(out),
+        ])
+        return out
+
     def tone(self, name="voice.wav", seconds=5.0, freq=220) -> Path:
         out = self.root / name
         _run(["-f", "lavfi", "-i", f"sine=frequency={freq}:sample_rate=48000", "-t", f"{seconds}", str(out)])
