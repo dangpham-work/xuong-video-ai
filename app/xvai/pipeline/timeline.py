@@ -143,6 +143,20 @@ class Timeline(_Model):
     texts: list[TextItem] = Field(default_factory=list)
     metadata: dict = Field(default_factory=dict)
 
+    @model_validator(mode="after")
+    def _clips_outlast_transitions(self) -> Timeline:
+        last = len(self.clips) - 1
+        for i, c in enumerate(self.clips):
+            prev = self.clips[i - 1] if i > 0 else None
+            head = prev.transition_duration if prev and prev.transition != "none" else 0.0
+            tail = c.transition_duration if i < last and c.transition != "none" else 0.0
+            if c.duration <= head + tail + 0.05:
+                raise ValueError(
+                    f"clips.{i}: clip dài {c.duration:.2f} s, không đủ cho chuyển cảnh "
+                    f"({head + tail:.2f} s) cộng ít nhất 0,05 s hình riêng"
+                )
+        return self
+
 
 def _format_error(err: ValidationError) -> str:
     lines = []

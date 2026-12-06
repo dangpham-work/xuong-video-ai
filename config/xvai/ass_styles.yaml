@@ -1,0 +1,22 @@
+# Kiểu chữ phụ đề ASS cho bộ dựng FFmpeg (T1.3). Chỉnh ở đây, không sửa code.
+# Màu ASS viết &HAABBGGRR (AA: 00 là đục, FF là trong suốt).
+# align theo bàn phím số: 8 trên giữa, 2 dưới giữa, 5 giữa khung, 7 trên trái.
+font: "Be Vietnam Pro"
+# Vùng an toàn, tính theo tỉ lệ khung. Đáy chừa cụm nút và mô tả của TikTok/Reels/Shopee,
+# đỉnh chừa thanh "Đang theo dõi | Dành cho bạn". Lề dọc của chữ không bao giờ nhỏ hơn vùng này.
+safe_zone: {top: 0.10, bottom: 0.22, left: 0.06, right: 0.06}
+# Ước lượng bề rộng một ký tự bằng size × hệ số này, để tự thu nhỏ chữ khi dòng quá dài.
+char_width_ratio: 0.55
+styles:
+  hook:    {size: 88, bold: true, color: "&H00FFFFFF", outline_color: "&H00000000", outline: 6, shadow: 2, align: 8, margin_v_ratio: 0.14}
+  title:   {size: 64, bold: true, color: "&H00FFFFFF", outline_color: "&H00000000", outline: 4, shadow: 1, align: 8, margin_v_ratio: 0.22}
+  # caption: chữ chưa đọc màu trắng (base), từ đã/đang đọc đổi sang highlight (karaoke \kf).
+  caption: {size: 72, bold: true, color: "&H0000F0FF", base_color: "&H00FFFFFF", outline_color: "&H00000000", outline: 5, shadow: 2, align: 2, margin_v_ratio: 0.26}
+  # price, cta: chữ trên nền hộp (BorderStyle 3, màu hộp là outline_color).
+  price:   {size: 96, bold: true, color: "&H0000F0FF", outline_color: "&H600000C8", outline: 14, shadow: 0, align: 5, margin_v_ratio: 0.0, box: true}
+  cta:     {size: 70, bold: true, color: "&H00FFFFFF", outline_color: "&H4000A5FF", outline: 12, shadow: 0, align: 2, margin_v_ratio: 0.32, box: true}
+  label:   {size: 34, bold: false, color: "&H40FFFFFF", outline_color: "&H80000000", outline: 1, shadow: 0, align: 7, margin_v_ratio: 0.04}
+# Từ khóa chốt đơn được phóng to trong phụ đề caption. Từ khóa một ký tự (đ, k, %)
+# chỉ khớp khi đứng sau con số, ví dụ "199k", "199.000đ", "50%".
+highlight_keywords: ["freeship", "giảm", "sale", "miễn phí", "tặng", "voucher", "combo", "đ", "k", "%"]
+highlight_tag: "{\\fscx115\\fscy115\\c&H0000F0FF&}"
