@@ -9,10 +9,10 @@ File này luôn được cập nhật: sửa mỗi khi xong một thẻ hoặc �
 
 | | |
 | :--- | :--- |
-| Giai đoạn hiện tại | **Giai đoạn 1: Kiến trúc trạm và bộ dựng FFmpeg**: code xong T1.1–T1.12 (PR gộp #24) và gói cho trạm (#25, base là nhánh gộp); 11/13 tiêu chí mục 8 Kế hoạch 1 đạt |
+| Giai đoạn hiện tại | **Giai đoạn 1: Kiến trúc trạm và bộ dựng FFmpeg**: code xong T1.1–T1.12 (PR gộp #24) và gói cho trạm (#25, base là nhánh gộp); 12/13 tiêu chí mục 8 Kế hoạch 1 đạt |
 | Đã xong | Giai đoạn 0 (code đã merge); Kế hoạch 1 (#11); T1.1–T1.12 và gói trạm trên nhánh, toàn bộ test 4.467 đạt; Đăng nghe video (tiêu chí 9) |
-| Thẻ đang làm | Nghiệm thu Giai đoạn 1: còn tiêu chí 4 (`h264_nvenc` trên GPU thuê, Đăng tự chạy theo [hướng dẫn](hướng-dẫn-thử-nvenc-gpu-thuê.md)) và tiêu chí 7 (tải 1 link TikTok/YouTube của Đăng) |
-| Việc tiếp theo | Đăng: cho Gemini soát #24 và #25, rồi merge #25 vào nhánh gộp trước, #24 vào `main` sau; thuê GPU thử nvenc; đưa 1 link để thử trạm `ingest` |
+| Thẻ đang làm | Nghiệm thu Giai đoạn 1: còn tiêu chí 4 (`h264_nvenc` trên GPU thuê, Đăng tự chạy theo [hướng dẫn](hướng-dẫn-thử-nvenc-gpu-thuê.md)) |
+| Việc tiếp theo | Đăng: cho Gemini soát #24 và #25, rồi merge #25 vào nhánh gộp trước, #24 vào `main` sau; thuê GPU thử nvenc |
 | Kế hoạch | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) (đã duyệt); [Kế hoạch 1](plans/2026-12-06-kế-hoạch-1-trạm-và-bộ-dựng.md) (bản nháp, code đã làm theo, chờ Đăng duyệt) |
 | Cập nhật lần cuối | 07/12/2026 |
 
@@ -117,3 +117,4 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 - **06/12/2026, sửa chuỗi PR:** #13–#23 đã squash-merge vào nhánh cha theo thứ tự từ dưới lên, nên code không về được `main` (#12 vẫn mở, base `docs/ke-hoach-1` đã merge). Gộp: nhánh `feat/t1-gop-giai-doan-1` = `feat/t1-12-cong-thuc-nghiem-thu` + merge `main` (xung đột duy nhất ở file này), mở một PR vào `main`, đóng #12. Bài học: PR nối tiếp phải merge từ trên xuống (#12 vào `main` trước), hoặc gộp một PR.
 - **07/12/2026, kiểm lại tiêu chí 3 trên nhánh gộp:** API chạy trên máy, giọng Edge `vi-VN-HoaiMyNeural-Female`, `smoke_api.py` luồng cũ ĐẠT với cả hai bộ dựng: `moviepy` (job `f55207ee…`, 14,17 s) và `ffmpeg` (job `a06a5343…`, 14,23 s); cả hai 1080×1920, H.264 + AAC; log ghi đúng `render backend: …`. CI của PR #24 xanh, merge được. Tiêu chí còn mở chỉ chờ Đăng: merge #24, mục 6 Kế hoạch 1 (gói, GPU thuê, LLM trả phí), nghe video (tiêu chí 9), thử link thật (tiêu chí 7, cần `yt-dlp`).
 - **07/12/2026, Đăng chốt mục 6 Kế hoạch 1:** merge #24 sau khi Gemini soát; thêm `yt-dlp`, `scenedetect`, `opencv-python-headless`, `json-repair` (bỏ `opencv-python` bản đầy đủ bằng override, vì bản này cần `libGL` và đè lên `cv2` của bản headless); Đăng tự thuê GPU thử `h264_nvenc` theo [hướng dẫn](hướng-dẫn-thử-nvenc-gpu-thuê.md); Đăng đã nghe video job `896a54de…`, giọng khớp phụ đề (tiêu chí 9 đạt). Nhánh `feat/t1-13-goi-phu-thuoc`: test gói thấy đỏ 4/4 rồi xanh; bộ test đầy đủ **4.467 đạt, 88 bỏ qua, 0 lỗi** (12 phút 39 giây); ruff sạch; `uv pip compile` theo cách Docker cài không kéo `opencv-python`. Lệnh dựng trong hướng dẫn chạy thử trên máy không GPU: lùi về `libx264` đúng như mô tả, 37,7 s, RAM tối đa 0,85 GB. Còn mở: tiêu chí 4 (chạy nvenc thật), tiêu chí 7 (thử 1 link TikTok/YouTube của Đăng), Gemini soát và merge #24.
+- **07/12/2026, tiêu chí 7 (M1, link thật):** trạm `ingest` với link YouTube của Đăng (`Jac87-DFZ4Q`), `yt-dlp==2026.12.6`: tải và chuẩn hóa thành `norm_00.mp4` H.264 + AAC, 1920×1080, 30 fps, 559 s, không dùng dự phòng, cả trạm 163 giây. Gemini đã soát #24, #25; Đăng cho merge.
