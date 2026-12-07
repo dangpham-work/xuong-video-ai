@@ -726,9 +726,9 @@ xvai_normalize_vi_tts = true
 # Xưởng Video AI: giọng đã chọn không tạo được âm thanh thì thử lần lượt các giọng này.
 # "none" = video không giọng đọc (vẫn có phụ đề). Để [] thì báo lỗi như repo gốc.
 xvai_tts_fallback = ["vi-VN-HoaiMyNeural-Female", "none"]
-# Xưởng Video AI: bộ dựng video của luồng cũ. "moviepy" (mặc định, như repo gốc) hoặc
-# "ffmpeg" (bộ dựng mới đọc Timeline JSON, nhanh hơn, hỗ trợ h264_nvenc).
-xvai_render_backend = "moviepy"
+# Xưởng Video AI: bộ dựng video của luồng cũ. "ffmpeg" (mặc định từ GĐ2: bộ dựng mới đọc
+# Timeline JSON, nhanh hơn, hỗ trợ h264_nvenc) hoặc "moviepy" (bộ dựng của repo gốc).
+xvai_render_backend = "ffmpeg"
 
 # FFmpeg is normally downloaded and detected automatically. If detection fails,
 # download it from https://www.gyan.dev/ffmpeg/builds/ and set the executable.

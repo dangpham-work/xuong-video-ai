@@ -1,3 +1,4 @@
+from pathlib import Path
 import json
 import subprocess
 
@@ -29,9 +30,23 @@ def app_config(monkeypatch):
     return conf
 
 
-def test_select_default_is_moviepy(app_config):
+def test_default_render_backend_is_ffmpeg(app_config):
+    """T2.12 (Kế hoạch 2, mục 6 dòng 8): không ghi khóa cấu hình thì dùng bộ dựng FFmpeg."""
     app_config.pop("xvai_render_backend", None)
+    assert isinstance(select_render_backend(), FfmpegTimelineBackend)
+
+
+def test_select_moviepy_still_available(app_config):
+    app_config["xvai_render_backend"] = "moviepy"
     assert isinstance(select_render_backend(), LocalMoviePyBackend)
+
+
+def test_example_config_defaults_to_ffmpeg():
+    import tomllib
+
+    root = Path(__file__).resolve().parents[2]
+    app = tomllib.loads((root / "config.example.toml").read_text(encoding="utf-8"))["app"]
+    assert app["xvai_render_backend"] == "ffmpeg"
 
 
 def test_select_ffmpeg(app_config):
@@ -41,7 +56,7 @@ def test_select_ffmpeg(app_config):
 
 def test_select_unknown_falls_back(app_config):
     app_config["xvai_render_backend"] = "opengl"
-    assert isinstance(select_render_backend(), LocalMoviePyBackend)
+    assert isinstance(select_render_backend(), FfmpegTimelineBackend)
 
 
 def test_task_uses_selector():
