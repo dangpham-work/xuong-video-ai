@@ -1,7 +1,7 @@
 """Cho luồng cũ của repo gốc (`task.py`) dùng bộ dựng FFmpeg qua `RenderBackend`.
 
-Chọn bằng `xvai_render_backend` trong `config.toml`: "moviepy" (mặc định, giữ
-nguyên hành vi cũ) hoặc "ffmpeg". Bản FFmpeg dựng một Timeline từ tham số của
+Chọn bằng `xvai_render_backend` trong `config.toml`: "ffmpeg" (mặc định từ GĐ2,
+T2.12) hoặc "moviepy" (bộ dựng của repo gốc, giữ tới khi Đăng quyết xóa). Bản FFmpeg dựng một Timeline từ tham số của
 luồng cũ rồi gọi bộ dựng; phụ đề lấy chữ từ SRT, kiểu chữ theo
 `config/xvai/ass_styles.yaml` (vị trí, màu, font của luồng cũ chưa được dùng).
 """
@@ -33,14 +33,14 @@ _SRT_TIME = re.compile(r"(\d+):(\d+):(\d+)[,.](\d+)\s*-->\s*(\d+):(\d+):(\d+)[,.
 
 
 def select_render_backend() -> RenderBackend:
-    name = str(config.app.get("xvai_render_backend", "moviepy") or "moviepy").strip().lower()
-    if name == "ffmpeg":
-        logger.info("render backend: ffmpeg")
-        return FfmpegTimelineBackend()
-    if name != "moviepy":
-        logger.warning("xvai_render_backend={!r} không hợp lệ, dùng moviepy", name)
-    logger.info("render backend: moviepy")
-    return LocalMoviePyBackend()
+    name = str(config.app.get("xvai_render_backend", "ffmpeg") or "ffmpeg").strip().lower()
+    if name == "moviepy":
+        logger.info("render backend: moviepy")
+        return LocalMoviePyBackend()
+    if name != "ffmpeg":
+        logger.warning("xvai_render_backend={!r} không hợp lệ, dùng ffmpeg", name)
+    logger.info("render backend: ffmpeg")
+    return FfmpegTimelineBackend()
 
 
 def _rel(path: str | Path) -> str:
