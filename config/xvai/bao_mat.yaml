@@ -1,0 +1,9 @@
+# Thông số bảo mật của phần SaaS (Kế hoạch 2, T2.2). Không chứa khóa hay mật khẩu.
+cookie_name: xv_session
+session_days: 30
+password_min_length: 10
+password_max_length: 200
+# Đăng nhập sai quá số lần này trong khoảng thời gian dưới đây thì tạm khóa (theo email và IP).
+login_max_failures: 5
+login_window_minutes: 15
+default_workspace_name: "Shop của tôi"
