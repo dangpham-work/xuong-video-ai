@@ -17,3 +17,6 @@ status:
   skipped: "bỏ qua"
   running: "đang chạy"
   pending: "chưa chạy"
+# Nhãn AI (M8). ai_label_text: chữ vẽ trên video; ai_metadata: ghi vào thẻ comment của file MP4.
+ai_label_text: "Video có sử dụng AI"
+ai_metadata: "Video có sử dụng AI (tạo bằng Xưởng Video AI)"

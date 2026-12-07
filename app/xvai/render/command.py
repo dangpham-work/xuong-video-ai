@@ -333,6 +333,8 @@ def build_render_plan(
         "-c:a", "aac", "-b:a", "192k", "-ar", "48000",
         "-r", str(t.canvas.fps), "-t", _f(total),
         "-movflags", "+faststart", *BITEXACT,
+        # M8: nhãn AI do trạm lập kế hoạch ghi trong Timeline; bộ dựng chỉ chép sang file.
+        *(["-metadata", f"comment={t.metadata['ai_disclosure']}"] if t.metadata.get("ai_disclosure") else []),
         str(out_path),
     ]
     return plan
