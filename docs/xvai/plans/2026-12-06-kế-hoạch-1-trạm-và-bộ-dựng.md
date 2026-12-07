@@ -110,10 +110,10 @@ Năm lỗi dễ gặp nhất mà test của từng task chưa tự bắt, kèm t
 | # | Câu hỏi | Đề xuất | Đăng chốt |
 | :--- | :--- | :--- | :--- |
 | 1 | Duyệt kế hoạch này? | Duyệt sau khi Gemini phản biện | |
-| 2 | Thêm gói Python: `yt-dlp` (Unlicense), `scenedetect` (BSD-3), `opencv-python-headless` (Apache-2.0/MIT, gói phụ của scenedetect), `json-repair` (MIT) | Có. Ghi vào bảng giấy phép ở `bối-cảnh.md` | |
+| 2 | Thêm gói Python: `yt-dlp` (Unlicense), `scenedetect` (BSD-3), `opencv-python-headless` (Apache-2.0/MIT, gói phụ của scenedetect), `json-repair` (MIT) | Có. Ghi vào bảng giấy phép ở `bối-cảnh.md` | Đồng ý cả bốn (07/12/2026). Bỏ `opencv-python` bản đầy đủ mà `scenedetect` kéo theo, chỉ giữ bản headless |
 | 3 | Gói tùy chọn `mediapipe` (Apache-2.0, khoảng 100 MB) để tìm mặt cho `crop_x`; không cài thì lấy tâm khung | Chưa cài ở Giai đoạn 1; trạm `scenes` có chỗ nối sẵn, cài khi làm `reframe` | |
 | 4 | `auto-editor` (Unlicense) cho `silence_cut` | Không thêm vào `pyproject` (bản mới là chương trình riêng); trạm dùng nếu máy có sẵn lệnh `auto-editor`, không có thì dùng `silencedetect` | |
-| 5 | Thử `h264_nvenc` thật trên GPU thuê (RunPod hoặc Vast.ai, khoảng 0,3–0,5 USD/giờ, cần 1 giờ) | Để cuối giai đoạn, Đăng quyết lúc đó. Trên máy chỉ kiểm lệnh và đường lùi về `libx264` | |
+| 5 | Thử `h264_nvenc` thật trên GPU thuê (RunPod hoặc Vast.ai, khoảng 0,3–0,5 USD/giờ, cần 1 giờ) | Để cuối giai đoạn, Đăng quyết lúc đó. Trên máy chỉ kiểm lệnh và đường lùi về `libx264` | Đăng tự thuê và chạy theo [hướng dẫn](../hướng-dẫn-thử-nvenc-gpu-thuê.md) (07/12/2026) |
 | 6 | Giọng mặc định khi request API không ghi `voice_name` (hiện là giọng tiếng Trung của repo gốc) | Công thức mới mặc định `vieneu:Trúc Ly`; API cũ giữ nguyên để không phải sửa test gốc | |
 | 7 | LLM mặc định cho trạm `script` (dòng 10 của `bối-cảnh.md`) | Dùng `llm_provider` đang đặt trong `config.toml`; không đặt thì dùng mẫu kịch bản. Chọn LLM thương mại ở Giai đoạn 2 khi có số liệu chi phí | |
 | 8 | Nhạc nền cho các phiên bản hook | Dùng nhạc có sẵn trong `resource/songs/` của repo gốc (cần kiểm giấy phép từng bài trước khi bán); Giai đoạn 2 cho shop tải nhạc của mình | |

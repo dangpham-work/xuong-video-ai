@@ -44,6 +44,10 @@ dependencies = [
     "filelock>=4.2.1,<5",
     # 阿拉伯字母字幕的整形与绘制（HarfBuzz + FreeType，wheel 自带，无需系统库）。
     "khatt[video]==0.4.0",
+    "yt-dlp==2026.12.6",
+    "scenedetect==0.7.4",
+    "opencv-python-headless==5.1.0.95",
+    "json-repair==0.64.10",
 ]
 
 [project.scripts]
@@ -128,4 +132,9 @@ include = [
 package = true
 # MoviePy 2.2.1 caps Pillow below 12; patched Pillow is required for image decoding.
 # Keep this in sync with requirements-security.txt for container/legacy installs.
-override-dependencies = ["pillow>=13.0.0,<14"]
+# scenedetect requires the GUI build of OpenCV (needs libGL in Docker); drop it
+# and keep opencv-python-headless, which provides the same cv2 module.
+override-dependencies = [
+    "pillow>=13.0.0,<14",
+    "opencv-python; sys_platform == 'never'",
+]

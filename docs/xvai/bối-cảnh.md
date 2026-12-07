@@ -66,6 +66,8 @@ Kiểm ngày 05/12/2026 qua Hugging Face API (trọng số) và GitHub API (code
 | pyVideoTrans | GPL-3.0 | Được nếu chỉ chạy trên máy chủ, không phát hành phần mềm | |
 | auto-editor; yt-dlp | Unlicense | Được | |
 | PySceneDetect | BSD-3-Clause | Được | |
+| opencv-python-headless (gói phụ của PySceneDetect) | Apache-2.0; wheel đóng kèm thư viện bên thứ ba, có FFmpeg (LGPL), liệt kê ở `LICENSE-3RD-PARTY.txt` | Được | Kiểm 07/12/2026. Không dùng bản `opencv-python` đầy đủ (bỏ bằng override trong `pyproject.toml` và `requirements-security.txt`) |
+| json-repair | MIT | Được | Sửa JSON hỏng từ LLM ở trạm `script`. Kiểm 07/12/2026 |
 | pyvi | MIT | Được | |
 | underthesea | Apache-2.0 | Được | |
 | Be Vietnam Pro (font, có sẵn trong `resource/fonts/` của repo gốc) | SIL OFL 1.1 | Được | Font phụ đề mặc định cho giọng tiếng Việt (T0.6) |
