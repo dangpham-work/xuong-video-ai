@@ -57,7 +57,7 @@ ffmpeg -hide_banner -f lavfi -i color=black:s=256x256:d=0.1 -frames:v 1 -c:v h26
 
 - Dòng đầu phải có `h264_nvenc`.
 - Lệnh hai phải kết thúc không lỗi. Đây đúng là phép thử bộ dựng tự chạy trong `pick_encoder` (`app/xvai/render/runner.py`).
-- Báo `Cannot load libnvidia-encode.so.1` hoặc `No NVENC capable devices found`: container chưa được cấp quyền dùng phần mã hóa video của driver (biến `NVIDIA_DRIVER_CAPABILITIES` thiếu `video`). Chọn template hoặc máy khác, hay đặt biến môi trường `NVIDIA_DRIVER_CAPABILITIES=all` khi tạo pod. *(Mình chưa kiểm điều này trên máy thật; ghi lại kết quả cho lần sau.)*
+- Báo `Cannot load libnvidia-encode.so.1` hoặc `No NVENC capable devices found`: container chưa được cấp quyền dùng phần mã hóa video của driver (biến `NVIDIA_DRIVER_CAPABILITIES` thiếu `video`). Chọn template hoặc máy khác, hay đặt biến môi trường `NVIDIA_DRIVER_CAPABILITIES=all` khi tạo pod. *(Đã thử 08/12/2026: pod RunPod RTX 2000 Ada, Ubuntu 24.04, `apt install ffmpeg` chạy nvenc được ngay, không phải đặt biến này.)*
 
 ## 4. Dựng và đo
 
@@ -81,6 +81,9 @@ for f in /root/cpu.mp4 /root/gpu.mp4; do ffprobe -v error -show_entries stream=c
 Cả hai phải là `h264` 1080×1920 kèm `aac`, thời lượng gần bằng nhau. Muốn xem bằng mắt thì chép về: `scp -P <PORT> root@<IP>:/root/gpu.mp4 ~/Videos/`.
 
 ## 5. Tắt máy
+
+Dừng ngay từ trong pod (không cần mở trang web): `set -a; . <(tr "\0" "\n" < /proc/1/environ | grep ^RUNPOD_); set +a; runpodctl stop pod "$RUNPOD_POD_ID"`. Biến `RUNPOD_*` chỉ có ở tiến trình 1, phiên SSH không có, nên phải đọc từ `/proc/1/environ`.
+
 
 Trên trang RunPod/Vast.ai bấm **Terminate** (không chỉ Stop: Stop vẫn tính tiền ổ đĩa). Kiểm số dư không còn bị trừ.
 
