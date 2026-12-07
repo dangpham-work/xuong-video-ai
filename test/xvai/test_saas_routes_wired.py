@@ -22,3 +22,8 @@ def test_saas_route_returns_503_without_database(monkeypatch):
     r = TestClient(app).post("/api/app/auth/login", json={"email": "a@b.vn", "password": "x"})
     assert r.status_code == 503
     assert r.json()["detail"] == "Máy chủ chưa cấu hình cơ sở dữ liệu"
+
+
+def test_job_routes_registered():
+    paths = {r.path for r in root_api_router.routes}
+    assert {"/api/app/workspaces", "/api/app/w/{wid}/jobs", "/api/app/w/{wid}/jobs/{job_id}/files/{name}"} <= paths

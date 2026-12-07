@@ -120,25 +120,35 @@ async def _save_upload(upload, dst: Path, limit: int) -> None:
             fh.write(chunk)
 
 
-@router.post("/jobs", summary="Tạo job từ công thức")
-async def create_job(request: Request):
-    form = await request.form()
-    recipe = _recipe_or_404(str(form.get("recipe_id") or ""))
+class JobFormError(Exception):
+    """Dữ liệu nhập của form tạo job sai; `errors` trả về cho người dùng (422)."""
+
+    def __init__(self, errors: dict):
+        super().__init__("dữ liệu nhập sai")
+        self.errors = errors
+
+
+async def create_job_from_form(form, recipe, jobs_root: Path, job_id: str | None = None) -> JobContext:
+    """Lưu file tải lên, kiểm dữ liệu nhập, tạo thư mục job dưới `jobs_root`.
+
+    Dùng chung cho `/api/v1/xvai` (một thư mục chung) và `/api/app` (mỗi workspace một
+    thư mục). Lỗi thì xóa thư mục job đã tạo dở và ném `JobFormError` hoặc `HTTPException`.
+    """
     try:
         inputs = json.loads(str(form.get("inputs") or "{}"))
         if not isinstance(inputs, dict):
             raise ValueError
     except ValueError:
-        return JSONResponse({"errors": {"inputs": "Dữ liệu nhập phải là JSON dạng đối tượng"}}, status_code=422)
+        raise JobFormError({"inputs": "Dữ liệu nhập phải là JSON dạng đối tượng"}) from None
 
     file_keys = [i.key for i in recipe.inputs if i.type == "files"]
     smuggled = {k: "Chỉ nhận file tải lên, không nhận đường dẫn" for k in file_keys if k in inputs}
     if smuggled:
-        return JSONResponse({"errors": smuggled}, status_code=422)
+        raise JobFormError(smuggled)
 
     conf = ingest_config()
-    job_id = str(uuid.uuid4())
-    job_dir = JOBS_ROOT / job_id
+    job_id = job_id or str(uuid.uuid4())
+    job_dir = jobs_root / job_id
     uploads = job_dir / "uploads"
     count = 0
     try:
@@ -160,13 +170,23 @@ async def create_job(request: Request):
         clean = validate_inputs(recipe, inputs)
     except RecipeInputError as err:
         _cleanup(job_dir)
-        return JSONResponse({"errors": err.errors}, status_code=422)
+        raise JobFormError(err.errors) from None
     except HTTPException:
         _cleanup(job_dir)
         raise
-    ctx = JobContext.create(JOBS_ROOT, clean, job_id=job_id, recipe_id=recipe.id)
+    return JobContext.create(jobs_root, clean, job_id=job_id, recipe_id=recipe.id)
+
+
+@router.post("/jobs", summary="Tạo job từ công thức")
+async def create_job(request: Request):
+    form = await request.form()
+    recipe = _recipe_or_404(str(form.get("recipe_id") or ""))
+    try:
+        ctx = await create_job_from_form(form, recipe, JOBS_ROOT)
+    except JobFormError as err:
+        return JSONResponse({"errors": err.errors}, status_code=422)
     _schedule(ctx.job_dir)
-    return {"job_id": job_id}
+    return {"job_id": ctx.job_id}
 
 
 def _cleanup(job_dir: Path) -> None:
