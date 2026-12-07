@@ -1,0 +1,4 @@
+# Lưu trữ và dọn dẹp (Kế hoạch 2, mục 6 dòng 6; đề bài dòng 395).
+temp_days: 7                 # file trung gian (workspace_temp/) xóa sau số ngày này
+output_days: {le: 7, thang: 30}   # video thành phẩm theo gói của workspace
+failed_refund_hours: 24      # job lỗi để quá số giờ này không chạy tiếp thì tự hủy và hoàn credit

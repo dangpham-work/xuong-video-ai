@@ -32,3 +32,7 @@ def test_job_routes_registered():
 def test_payment_routes_registered():
     paths = {r.path for r in root_api_router.routes}
     assert {"/api/app/webhooks/sepay", "/api/app/w/{wid}/topups", "/api/app/topup-packages"} <= paths
+
+
+def test_event_routes_registered():
+    assert "/api/app/w/{wid}/jobs/{job_id}/events" in {r.path for r in root_api_router.routes}

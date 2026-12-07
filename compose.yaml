@@ -28,6 +28,8 @@ x-xvai-app: &xvai-app
     # GĐ2 (T2.1): Postgres cho tài khoản, workspace, credit. Chạy migration:
     #   docker compose exec api python -m app.xvai.saas.db upgrade
     XVAI_DATABASE_URL: postgresql+psycopg://xvai:${XVAI_PG_PASSWORD:-xvai-local}@postgres:5432/xvai
+    # GĐ2 (T2.8): job công thức chạy ở dịch vụ worker-cpu, API chỉ đẩy vào hàng đợi Redis.
+    XVAI_WORKER: external
   depends_on:
     redis:
       condition: service_healthy
@@ -46,6 +48,12 @@ services:
     cpus: ${XVAI_API_CPUS:-4}
     ports:
       - "127.0.0.1:${XVAI_API_PORT:-8080}:8080"
+
+  # Worker chạy job công thức (GĐ2, T2.8). Thêm bản sao: docker compose up -d --scale worker-cpu=2
+  worker-cpu:
+    <<: *xvai-app
+    command: ["python3", "-m", "app.xvai.worker"]
+    cpus: ${XVAI_WORKER_CPUS:-4}
 
   webui:
     <<: *xvai-app

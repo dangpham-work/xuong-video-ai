@@ -97,7 +97,11 @@ def test_cannot_cancel_finished_job(shops, db):
 
 
 def _finish(job_dir, status):
+    from app.xvai.saas.jobs_sync import expected_steps
+
     ctx = JobContext.load(job_dir)
+    for name in expected_steps(ctx):
+        ctx.stations[name] = StationState(status="done")
     ctx.stations["render"] = StationState(status=status, error="hỏng" if status == "failed" else None)
     ctx.save()
     return ctx
