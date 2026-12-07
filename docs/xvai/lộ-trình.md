@@ -9,10 +9,10 @@ File này luôn được cập nhật: sửa mỗi khi xong một thẻ hoặc �
 
 | | |
 | :--- | :--- |
-| Giai đoạn hiện tại | **Giai đoạn 1: Kiến trúc trạm và bộ dựng FFmpeg**: code xong T1.1–T1.12; chuỗi #12–#23 đã gộp thành một PR từ nhánh `feat/t1-gop-giai-doan-1` vào `main`, chờ Đăng duyệt merge |
-| Đã xong | Giai đoạn 0 (code đã merge); Kế hoạch 1 (#11); T1.1–T1.12 trên nhánh, toàn bộ test 4.459 đạt (sau soát cuối) |
-| Thẻ đang làm | Nghiệm thu Giai đoạn 1: Docker (12.3) đã đạt; còn Đăng nghe video, xem 5 mẫu và merge chuỗi PR |
-| Việc tiếp theo | Đăng: duyệt và merge PR gộp Giai đoạn 1 vào `main`; điền mục 6 Kế hoạch 1 (gói `yt-dlp`, `scenedetect`, `json-repair`; GPU thuê cho `h264_nvenc`; chạy thử LLM trả phí); nghe video ở `storage/xvai-smoke/` |
+| Giai đoạn hiện tại | **Giai đoạn 1: Kiến trúc trạm và bộ dựng FFmpeg**: code xong T1.1–T1.12 (PR gộp #24) và gói cho trạm (#25, base là nhánh gộp); 11/13 tiêu chí mục 8 Kế hoạch 1 đạt |
+| Đã xong | Giai đoạn 0 (code đã merge); Kế hoạch 1 (#11); T1.1–T1.12 và gói trạm trên nhánh, toàn bộ test 4.467 đạt; Đăng nghe video (tiêu chí 9) |
+| Thẻ đang làm | Nghiệm thu Giai đoạn 1: còn tiêu chí 4 (`h264_nvenc` trên GPU thuê, Đăng tự chạy theo [hướng dẫn](hướng-dẫn-thử-nvenc-gpu-thuê.md)) và tiêu chí 7 (tải 1 link TikTok/YouTube của Đăng) |
+| Việc tiếp theo | Đăng: cho Gemini soát #24 và #25, rồi merge #25 vào nhánh gộp trước, #24 vào `main` sau; thuê GPU thử nvenc; đưa 1 link để thử trạm `ingest` |
 | Kế hoạch | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) (đã duyệt); [Kế hoạch 1](plans/2026-12-06-kế-hoạch-1-trạm-và-bộ-dựng.md) (bản nháp, code đã làm theo, chờ Đăng duyệt) |
 | Cập nhật lần cuối | 07/12/2026 |
 
