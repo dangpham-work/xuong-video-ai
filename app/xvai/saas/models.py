@@ -116,7 +116,7 @@ class Payment(Base):
     __tablename__ = "payments"
     __table_args__ = (
         CheckConstraint(_in("status", ("pending", "paid", "expired", "review")), name="ck_payments_status"),
-        CheckConstraint("amount_vnd > 0 AND credits > 0", name="ck_payments_positive"),
+        CheckConstraint("amount_vnd > 0 AND credits >= 0", name="ck_payments_positive"),
     )
 
     id: Mapped[uuid.UUID] = _uuid_pk()

@@ -17,30 +17,32 @@ def create_job(client, inputs=INPUTS, extra=None):
                        files=[("clips", ("clip.mp4", b"\x00" * 10, "video/mp4"))])
 
 
-def _fill(path: str, wid: str, job_id: str) -> str:
-    return re.sub(r"\{(\w+)\}", lambda m: {"wid": wid, "job_id": job_id, "name": "v1.mp4",
-                                          "recipe_id": "ban_hang_tu_clip"}[m.group(1)], path)
+def _fill(path: str, wid: str, ids: dict) -> str:
+    return re.sub(r"\{(\w+)\}", lambda m: {"wid": wid, "name": "v1.mp4", "recipe_id": "ban_hang_tu_clip",
+                                          **ids}[m.group(1)], path)
 
 
-def _workspace_routes(router):
-    for route in router.routes:
+def _workspace_routes(app):
+    for route in app.routes:
         if "{wid}" in route.path:
             for method in route.methods - {"HEAD"}:
                 yield method, route.path
 
 
 def test_isolation_matrix(shops):
-    """B gọi mọi route có {wid}: dùng wid của A, hoặc wid của B với job của A -> luôn 404."""
+    """B gọi mọi route có {wid} của app: dùng wid của A, hoặc wid của B với id (job, lệnh nạp) của A -> 404."""
     job_a = create_job(shops.a).json()["job_id"]
+    topup_a = shops.a.post(f"/api/app/w/{shops.a.wid}/topups", json={"package_id": "goi_50k"}).json()["id"]
+    ids = {"job_id": job_a, "topup_id": topup_a}
     (shops.jobs_root / shops.a.wid / job_a / "output").mkdir(parents=True, exist_ok=True)
     (shops.jobs_root / shops.a.wid / job_a / "output" / "v1.mp4").write_bytes(b"video-cua-a")
-    routes = list(_workspace_routes(shops.router))
-    assert len(routes) >= 7
+    routes = list(_workspace_routes(shops.app))
+    assert len(routes) >= 12
     for method, path in routes:
         for wid in (shops.a.wid, shops.b.wid):
-            if wid == shops.b.wid and "{job_id}" not in path:
-                continue  # route của chính B không có job: không phải truy cập chéo
-            r = shops.b.request(method, _fill(path, wid, job_a))
+            if wid == shops.b.wid and not any(f"{{{k}}}" in path for k in ids):
+                continue  # route của chính B không chứa id của A: không phải truy cập chéo
+            r = shops.b.request(method, _fill(path, wid, ids))
             assert r.status_code == 404, (method, path, wid == shops.a.wid, r.status_code)
             assert b"video-cua-a" not in r.content
 

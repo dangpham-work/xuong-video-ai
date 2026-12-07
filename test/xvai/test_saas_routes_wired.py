@@ -27,3 +27,8 @@ def test_saas_route_returns_503_without_database(monkeypatch):
 def test_job_routes_registered():
     paths = {r.path for r in root_api_router.routes}
     assert {"/api/app/workspaces", "/api/app/w/{wid}/jobs", "/api/app/w/{wid}/jobs/{job_id}/files/{name}"} <= paths
+
+
+def test_payment_routes_registered():
+    paths = {r.path for r in root_api_router.routes}
+    assert {"/api/app/webhooks/sepay", "/api/app/w/{wid}/topups", "/api/app/topup-packages"} <= paths

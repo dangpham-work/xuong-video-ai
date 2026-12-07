@@ -1,0 +1,10 @@
+# Nạp credit qua chuyển khoản VietQR, xác nhận bằng webhook Sepay (Kế hoạch 2, mục 6 dòng 3 và 5).
+# Số tài khoản, mã ngân hàng (BIN), tên chủ tài khoản và khóa webhook đặt bằng biến môi trường:
+#   XVAI_BANK_BIN, XVAI_BANK_ACCOUNT, XVAI_BANK_ACCOUNT_NAME, XVAI_SEPAY_API_KEY
+code_prefix: XV
+code_length: 6          # số ký tự sau tiền tố, chữ in hoa và số
+expires_hours: 24
+packages:
+  - {id: goi_50k, amount_vnd: 50000, credits: 50}
+  - {id: goi_200k, amount_vnd: 200000, credits: 220}
+  - {id: goi_500k, amount_vnd: 500000, credits: 600}
