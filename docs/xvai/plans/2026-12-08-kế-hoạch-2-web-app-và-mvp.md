@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-Ngày viết: 08/12/2026. Trạng thái: **bản nháp, chờ Gemini phản biện và Đăng duyệt**. Chưa được sửa code theo kế hoạch này trước khi Đăng duyệt và điền mục 6.
+Ngày viết: 08/12/2026. Trạng thái: **Đăng duyệt 08/12/2026**, đồng ý cả 10 đề xuất ở mục 6, bỏ qua bước Gemini phản biện. Phạm vi phiên đầu: T2.1–T2.12, mỗi thẻ một PR; dừng trước chuyển khoản thật, deploy, mở thử.
 Người viết: Claude Opus 5.5. [phân-công.md](../phân-công.md) mục 9 ghi phần M12 (thanh toán, cô lập dữ liệu) nên viết bằng Fable 5.2; Đăng muốn soát thêm thì mở phiên Fable, đọc mục 3, 5 và các thẻ T2.2–T2.5.
 
 **Goal:** Shop tự đăng ký, nạp tiền bằng VietQR, chọn công thức, tạo và tải video bán hàng trên web app; credit tính đúng (trừ khi job xong, hoàn 100% khi lỗi hệ thống, không trừ hai lần khi chạy tiếp) và dữ liệu giữa các shop cô lập tuyệt đối.
@@ -104,7 +104,7 @@ Mọi đường dẫn có `{wid}` đi qua dependency `require_member(wid)`: ngư
 
 ## 6. Chỗ trống Đăng điền
 
-Mỗi dòng có đề xuất; để trống cột "Đăng chốt" nghĩa là đồng ý.
+Mỗi dòng có đề xuất; để trống cột "Đăng chốt" nghĩa là đồng ý. **Ngày 08/12/2026 Đăng đồng ý cả 10 đề xuất.**
 
 | # | Câu hỏi | Đề xuất | Đăng chốt |
 | :--- | :--- | :--- | :--- |
