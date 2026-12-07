@@ -9,11 +9,11 @@ File này luôn được cập nhật: sửa mỗi khi xong một thẻ hoặc �
 
 | | |
 | :--- | :--- |
-| Giai đoạn hiện tại | **Giai đoạn 1: Kiến trúc trạm và bộ dựng FFmpeg**: toàn bộ code đã ở `main` (#24, #26); **13/13 tiêu chí** mục 8 Kế hoạch 1 đạt (tiêu chí 4 đạt 08/12/2026 trên GPU thuê) |
-| Đã xong | Giai đoạn 0 (code đã merge); Kế hoạch 1 (#11); T1.1–T1.12 (#24); gói trạm, hướng dẫn nvenc, timeout CI 45 phút (#26); toàn bộ test 4.467 đạt; tiêu chí 7 (link YouTube thật) và 9 (Đăng nghe) đạt |
-| Thẻ đang làm | Nghiệm thu Giai đoạn 1: đủ 13/13 tiêu chí, chờ Đăng duyệt Kế hoạch 1 và đánh dấu ✅ |
-| Việc tiếp theo | Đăng duyệt Kế hoạch 1, đánh dấu Giai đoạn 1 ✅; Terminate pod RunPod `drhxn9iv90610v` (đã Stop, còn tính tiền ổ đĩa); mở Kế hoạch 2 |
-| Kế hoạch | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) (đã duyệt); [Kế hoạch 1](plans/2026-12-06-kế-hoạch-1-trạm-và-bộ-dựng.md) (bản nháp, code đã làm theo, chờ Đăng duyệt) |
+| Giai đoạn hiện tại | **Giai đoạn 2: Web app và MVP thương mại** ([Kế hoạch 2](plans/2026-12-08-kế-hoạch-2-web-app-và-mvp.md), Đăng duyệt 08/12/2026) |
+| Đã xong | Giai đoạn 1 ✅ (13/13 tiêu chí, #27); Giai đoạn 0 (code đã merge, còn T0.4); Kế hoạch 1 (#11); T1.1–T1.12 (#24); gói trạm, hướng dẫn nvenc, timeout CI 45 phút (#26); toàn bộ test 4.467 đạt; tiêu chí 7 (link YouTube thật) và 9 (Đăng nghe) đạt |
+| Thẻ đang làm | T2.1 Postgres (#29); T2.2 đăng nhập |
+| Việc tiếp theo | T2.3–T2.12 theo Kế hoạch 2; Đăng: Terminate pod RunPod `drhxn9iv90610v` (đã Stop, còn tính tiền ổ đĩa), T0.4 |
+| Kế hoạch | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) (đã duyệt); [Kế hoạch 1](plans/2026-12-06-kế-hoạch-1-trạm-và-bộ-dựng.md) (xong); [Kế hoạch 2](plans/2026-12-08-kế-hoạch-2-web-app-và-mvp.md) (đã duyệt) |
 | Cập nhật lần cuối | 08/12/2026 |
 
 ## Bản đồ giai đoạn
@@ -21,8 +21,8 @@ File này luôn được cập nhật: sửa mỗi khi xong một thẻ hoặc �
 | Giai đoạn | Tên | Khi xong, người dùng làm được gì | Kế hoạch | Cần xong trước | Trạng thái |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 0 | Dọn nền và chuẩn hóa tiếng Việt (tuần 1–2) | Gọi API là ra video tiếng Việt đọc đúng số và ký hiệu, phụ đề không tách từ ghép, chạy bằng Docker | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) | — | 🔄 |
-| 1 | Kiến trúc trạm và bộ dựng FFmpeg (tuần 3–6) | Công thức "Video bán hàng từ clip thật" (M1–M6) chạy từ đầu đến cuối bằng bộ dựng FFmpeg, ra 3–5 phiên bản hook | [Kế hoạch 1](plans/2026-12-06-kế-hoạch-1-trạm-và-bộ-dựng.md) (bản nháp) | 0 | 🔄 |
-| 2 | Web app và MVP thương mại (tuần 7–10) | Shop tự đăng ký, nạp tiền VietQR, tạo và tải video; credit tính đúng; dữ liệu các shop cô lập | Kế hoạch 2 (chưa viết) | 1 | ⬜ |
+| 1 | Kiến trúc trạm và bộ dựng FFmpeg (tuần 3–6) | Công thức "Video bán hàng từ clip thật" (M1–M6) chạy từ đầu đến cuối bằng bộ dựng FFmpeg, ra 3–5 phiên bản hook | [Kế hoạch 1](plans/2026-12-06-kế-hoạch-1-trạm-và-bộ-dựng.md) | 0 | ✅ |
+| 2 | Web app và MVP thương mại (tuần 7–10) | Shop tự đăng ký, nạp tiền VietQR, tạo và tải video; credit tính đúng; dữ liệu các shop cô lập | [Kế hoạch 2](plans/2026-12-08-kế-hoạch-2-web-app-và-mvp.md) | 1 | 🔄 |
 | 3 | Mở rộng công năng AI (tháng 4–6) | Đủ 6 công thức chạy ổn trên production, GPU tự bật tắt, trang quản trị có chi phí theo job | Kế hoạch 3 (chưa viết) | 2 | ⬜ |
 
 Ký hiệu: ⬜ chưa làm, 🔄 đang làm, ✅ xong (có bằng chứng).
@@ -68,7 +68,7 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 | Luồng | Test | Chạy trên máy | Docker | Nghiệm thu |
 | :--- | :--- | :--- | :--- | :--- |
 | Gọi API → video tiếng Việt đọc đúng số (GĐ0) | ⬜ | ⬜ | ⬜ | ⬜ |
-| Công thức bán hàng từ clip, bộ dựng FFmpeg (GĐ1) | ✅ | ✅ | ✅ | 🔄 (13/13, chờ Đăng duyệt) |
+| Công thức bán hàng từ clip, bộ dựng FFmpeg (GĐ1) | ✅ | ✅ | ✅ | ✅ (13/13) |
 | Shop đăng ký → nạp VietQR → tạo và tải video (GĐ2) | ⬜ | ⬜ | ⬜ | ⬜ |
 | Đủ 6 công thức trên production (GĐ3) | ⬜ | ⬜ | ⬜ | ⬜ |
 
@@ -136,3 +136,4 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
   Video đã chép về `~/Videos/xvai-nvenc/`. **Tiêu chí 4 đạt; Giai đoạn 1 đủ 13/13.**
 - **08/12/2026, trạm `transcribe` trên CUDA (cùng pod):** `choose_model` chọn `large-v3`/`cuda`/`float16` như YAML; cần thêm `nvidia-cublas-cu12` (xem Việc phát sinh). Chép `output/v1.mp4` (29,4 s giọng HoaiMy): `large-v3` GPU nạp 2,8 s, chép 4,2 s (RTF 0,14), đúng hơn rõ (“cotton mát”, “mồ hôi”, “quần jean” thành “quần dân”); `small` CPU int8 chép 6,1 s (RTF 0,21 trên CPU 128 nhân, máy thường sẽ chậm hơn), sai nhiều hơn (“có tuần mát”, “màu hồi”, “công bị nhanh”).
 - **08/12/2026, VieNeu trên GPU (commit `517cf6f`, backend `pytorch`, cùng pod):** dùng 1,5 GB VRAM, sẵn sàng sau 25 s. Tốc độ đọc: Trúc Ly 20,7 ký tự/giây, Thùy Dung 21,0 ký tự/giây. Một luồng RTF 0,40; song song 4/8/16 luồng tạo được 8,8/15,0/26,4 giây âm thanh mỗi giây. Số liệu cho worker GPU ở GĐ3. Đo xong thì Stop pod bằng `runpodctl` (pod cũng có script tự Stop sau 20 phút GPU rảnh).
+- **08/12/2026, Kế hoạch 2:** Đăng duyệt cả 10 đề xuất ở mục 6 (bỏ qua Gemini phản biện), cho merge #27 (GĐ1 ✅) và #28; phạm vi phiên: T2.1–T2.12, dừng trước chuyển khoản thật, deploy, mở thử.
