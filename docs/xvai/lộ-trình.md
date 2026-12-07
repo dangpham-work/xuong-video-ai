@@ -9,19 +9,19 @@ File này luôn được cập nhật: sửa mỗi khi xong một thẻ hoặc �
 
 | | |
 | :--- | :--- |
-| Giai đoạn hiện tại | **Giai đoạn 1: Kiến trúc trạm và bộ dựng FFmpeg**: code xong T1.1–T1.12 (PR gộp #24) và gói cho trạm (#25, base là nhánh gộp); 12/13 tiêu chí mục 8 Kế hoạch 1 đạt |
-| Đã xong | Giai đoạn 0 (code đã merge); Kế hoạch 1 (#11); T1.1–T1.12 và gói trạm trên nhánh, toàn bộ test 4.467 đạt; Đăng nghe video (tiêu chí 9) |
+| Giai đoạn hiện tại | **Giai đoạn 1: Kiến trúc trạm và bộ dựng FFmpeg**: toàn bộ code đã ở `main` (#24, #26); 12/13 tiêu chí mục 8 Kế hoạch 1 đạt |
+| Đã xong | Giai đoạn 0 (code đã merge); Kế hoạch 1 (#11); T1.1–T1.12 (#24); gói trạm, hướng dẫn nvenc, timeout CI 45 phút (#26); toàn bộ test 4.467 đạt; tiêu chí 7 (link YouTube thật) và 9 (Đăng nghe) đạt |
 | Thẻ đang làm | Nghiệm thu Giai đoạn 1: còn tiêu chí 4 (`h264_nvenc` trên GPU thuê, Đăng tự chạy theo [hướng dẫn](hướng-dẫn-thử-nvenc-gpu-thuê.md)) |
-| Việc tiếp theo | Đăng: cho Gemini soát #24 và #25, rồi merge #25 vào nhánh gộp trước, #24 vào `main` sau; thuê GPU thử nvenc |
+| Việc tiếp theo | Đăng: thuê GPU thử nvenc, dán bảng kết quả vào Nhật ký; sau đó đánh dấu Giai đoạn 1 ✅ và mở Kế hoạch 2 |
 | Kế hoạch | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) (đã duyệt); [Kế hoạch 1](plans/2026-12-06-kế-hoạch-1-trạm-và-bộ-dựng.md) (bản nháp, code đã làm theo, chờ Đăng duyệt) |
-| Cập nhật lần cuối | 07/12/2026 |
+| Cập nhật lần cuối | 08/12/2026 |
 
 ## Bản đồ giai đoạn
 
 | Giai đoạn | Tên | Khi xong, người dùng làm được gì | Kế hoạch | Cần xong trước | Trạng thái |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 | 0 | Dọn nền và chuẩn hóa tiếng Việt (tuần 1–2) | Gọi API là ra video tiếng Việt đọc đúng số và ký hiệu, phụ đề không tách từ ghép, chạy bằng Docker | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) | — | 🔄 |
-| 1 | Kiến trúc trạm và bộ dựng FFmpeg (tuần 3–6) | Công thức "Video bán hàng từ clip thật" (M1–M6) chạy từ đầu đến cuối bằng bộ dựng FFmpeg, ra 3–5 phiên bản hook | [Kế hoạch 1](plans/2026-12-06-kế-hoạch-1-trạm-và-bộ-dựng.md) (bản nháp) | 0 | ⬜ |
+| 1 | Kiến trúc trạm và bộ dựng FFmpeg (tuần 3–6) | Công thức "Video bán hàng từ clip thật" (M1–M6) chạy từ đầu đến cuối bằng bộ dựng FFmpeg, ra 3–5 phiên bản hook | [Kế hoạch 1](plans/2026-12-06-kế-hoạch-1-trạm-và-bộ-dựng.md) (bản nháp) | 0 | 🔄 |
 | 2 | Web app và MVP thương mại (tuần 7–10) | Shop tự đăng ký, nạp tiền VietQR, tạo và tải video; credit tính đúng; dữ liệu các shop cô lập | Kế hoạch 2 (chưa viết) | 1 | ⬜ |
 | 3 | Mở rộng công năng AI (tháng 4–6) | Đủ 6 công thức chạy ổn trên production, GPU tự bật tắt, trang quản trị có chi phí theo job | Kế hoạch 3 (chưa viết) | 2 | ⬜ |
 
@@ -68,7 +68,7 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 | Luồng | Test | Chạy trên máy | Docker | Nghiệm thu |
 | :--- | :--- | :--- | :--- | :--- |
 | Gọi API → video tiếng Việt đọc đúng số (GĐ0) | ⬜ | ⬜ | ⬜ | ⬜ |
-| Công thức bán hàng từ clip, bộ dựng FFmpeg (GĐ1) | ✅ | ✅ | ✅ | ⬜ |
+| Công thức bán hàng từ clip, bộ dựng FFmpeg (GĐ1) | ✅ | ✅ | ✅ | 🔄 (12/13) |
 | Shop đăng ký → nạp VietQR → tạo và tải video (GĐ2) | ⬜ | ⬜ | ⬜ | ⬜ |
 | Đủ 6 công thức trên production (GĐ3) | ⬜ | ⬜ | ⬜ | ⬜ |
 
@@ -120,3 +120,4 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 - **07/12/2026, kiểm lại tiêu chí 3 trên nhánh gộp:** API chạy trên máy, giọng Edge `vi-VN-HoaiMyNeural-Female`, `smoke_api.py` luồng cũ ĐẠT với cả hai bộ dựng: `moviepy` (job `f55207ee…`, 14,17 s) và `ffmpeg` (job `a06a5343…`, 14,23 s); cả hai 1080×1920, H.264 + AAC; log ghi đúng `render backend: …`. CI của PR #24 xanh, merge được. Tiêu chí còn mở chỉ chờ Đăng: merge #24, mục 6 Kế hoạch 1 (gói, GPU thuê, LLM trả phí), nghe video (tiêu chí 9), thử link thật (tiêu chí 7, cần `yt-dlp`).
 - **07/12/2026, Đăng chốt mục 6 Kế hoạch 1:** merge #24 sau khi Gemini soát; thêm `yt-dlp`, `scenedetect`, `opencv-python-headless`, `json-repair` (bỏ `opencv-python` bản đầy đủ bằng override, vì bản này cần `libGL` và đè lên `cv2` của bản headless); Đăng tự thuê GPU thử `h264_nvenc` theo [hướng dẫn](hướng-dẫn-thử-nvenc-gpu-thuê.md); Đăng đã nghe video job `896a54de…`, giọng khớp phụ đề (tiêu chí 9 đạt). Nhánh `feat/t1-13-goi-phu-thuoc`: test gói thấy đỏ 4/4 rồi xanh; bộ test đầy đủ **4.467 đạt, 88 bỏ qua, 0 lỗi** (12 phút 39 giây); ruff sạch; `uv pip compile` theo cách Docker cài không kéo `opencv-python`. Lệnh dựng trong hướng dẫn chạy thử trên máy không GPU: lùi về `libx264` đúng như mô tả, 37,7 s, RAM tối đa 0,85 GB. Còn mở: tiêu chí 4 (chạy nvenc thật), tiêu chí 7 (thử 1 link TikTok/YouTube của Đăng), Gemini soát và merge #24.
 - **07/12/2026, tiêu chí 7 (M1, link thật):** trạm `ingest` với link YouTube của Đăng (`Jac87-DFZ4Q`), `yt-dlp==2026.12.6`: tải và chuẩn hóa thành `norm_00.mp4` H.264 + AAC, 1920×1080, 30 fps, 559 s, không dùng dự phòng, cả trạm 163 giây. Gemini đã soát #24, #25; Đăng cho merge.
+- **08/12/2026, merge:** Đăng merge #24 (`0a6e581`); #25 vào nhánh gộp sau #24 nên không về `main`, đưa lên bằng #26 (`50adc4b`, cherry-pick, Đăng duyệt). CI #26 xanh sau khi nâng timeout (job chạy 30 phút 9 giây). Bài học thêm: trước khi merge vào nhánh cha, kiểm PR của nhánh cha còn mở.
