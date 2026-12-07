@@ -1,4 +1,5 @@
 import path from "node:path";
+import { execFileSync } from "node:child_process";
 
 import { expect, type Page } from "@playwright/test";
 
@@ -50,4 +51,16 @@ export async function fillSalesForm(page: Page) {
   await page.getByLabel("Điểm nổi bật của sản phẩm (mỗi dòng một ý)").fill("Vải mát\nForm rộng");
   await page.getByLabel("Số phiên bản hook muốn tạo").fill("1");
   await page.getByLabel("Độ dài video mong muốn (giây)").fill("15");
+}
+
+/** Cấp quyền quản trị bằng lệnh máy chủ (như ngoài đời: không có API tự nâng quyền). */
+export function promoteAdmin(email: string) {
+  const base = process.env.XVAI_TEST_DATABASE_URL;
+  if (!base) throw new Error("thiếu XVAI_TEST_DATABASE_URL");
+  const url = new URL(base.replace("postgresql+psycopg://", "postgresql://"));
+  url.pathname = `${url.pathname}_e2e`;
+  execFileSync("uv", ["run", "--no-sync", "python", "-m", "app.xvai.saas.admin", "promote", email], {
+    cwd: path.join(__dirname, "../.."),
+    env: { ...process.env, XVAI_DATABASE_URL: url.toString().replace("postgresql://", "postgresql+psycopg://") },
+  });
 }

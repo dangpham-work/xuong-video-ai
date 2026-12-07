@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 
@@ -46,6 +47,7 @@ export function Shell({ children }: { children: ReactNode }) {
             {me.workspaces.map((ws) => <option key={ws.id} value={ws.id} className="text-ink">{ws.name}</option>)}
             <option value={ADD} className="text-ink">+ Thêm shop</option>
           </select>
+          {me.role === "admin" && <Link href="/quan-tri" className="text-sm font-medium underline-offset-4 hover:underline">Quản trị</Link>}
           <QuietButton onClick={logout}>Đăng xuất</QuietButton>
         </div>
       </header>

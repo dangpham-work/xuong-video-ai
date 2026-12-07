@@ -12,6 +12,7 @@ from fastapi import APIRouter
 from app.controllers import ping
 from app.controllers.v1 import llm, video
 from app.xvai import api as xvai_api
+from app.xvai.saas import routes_admin as xvai_admin
 from app.xvai.saas import routes_auth as xvai_auth
 from app.xvai.saas import routes_events as xvai_events
 from app.xvai.saas import routes_jobs as xvai_jobs
@@ -27,4 +28,5 @@ root_api_router.include_router(xvai_api.router)  # Xưởng Video AI
 root_api_router.include_router(xvai_auth.router)  # Xưởng GĐ2: tài khoản
 root_api_router.include_router(xvai_jobs.router)  # Xưởng GĐ2: workspace và job
 root_api_router.include_router(xvai_events.router)  # Xưởng GĐ2: tiến độ SSE
+root_api_router.include_router(xvai_admin.router)  # Xưởng GĐ2: quản trị
 root_api_router.include_router(xvai_payments.router)  # Xưởng GĐ2: nạp credit VietQR
