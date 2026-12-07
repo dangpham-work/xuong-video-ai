@@ -41,6 +41,24 @@ def _fmt(x: float) -> str:
     return f"{x:.1f}".replace(".", ",")
 
 
+def _compliance_lines(ctx: JobContext) -> list[str]:
+    result = ctx.data.get("compliance")
+    if not result:
+        return ["- Không chạy kiểm từ khóa"]
+    from app.xvai.stations.compliance import load_rules
+
+    groups, _ = load_rules()
+    mode = "tự động thay thế" if result.get("mode") == "thay_the" else "chỉ cảnh báo"
+    lines = [f"- Điểm an toàn: {result.get('score', 100)}/100 ({mode})"]
+    for h in result.get("hits", []):
+        label = groups.get(h["group"], {}).get("label", h["group"])
+        new = f" → «{h['replacement']}»" if result.get("mode") == "thay_the" else ""
+        lines.append(f"- {h.get('field', '')}: «{h['text']}»{new} ({label})")
+    if len(lines) == 1:
+        lines.append("- Không thấy từ khóa nhạy cảm")
+    return lines
+
+
 def _report(ctx: JobContext, meta: dict) -> str:
     labels = load_labels()
     lines = [f"# Báo cáo job {ctx.job_id}", "", f"- Công thức: {meta['recipe'] or '(không rõ)'}",
@@ -55,7 +73,8 @@ def _report(ctx: JobContext, meta: dict) -> str:
         notes += [f"- {name}: {n}" for n in st.notes]
         if st.error:
             notes.append(f"- {name}: lỗi: {st.error}")
-    lines += ["", "## Ghi chú", "", *(notes or ["- Không có"]), "", "## Video", ""]
+    lines += ["", "## Ghi chú", "", *(notes or ["- Không có"]), "", "## Kiểm từ khóa sàn", "", *_compliance_lines(ctx),
+              "", "## Video", ""]
     for v in meta["variants"]:
         lines.append(f"- {v['video']}: {_fmt(v['duration'])} giây, hook «{v['hook']}», nhạc {v['music'] or 'không'}, "
                      f"dựng {_fmt(v['render_seconds'])} giây bằng {v['encoder']}")
@@ -86,7 +105,8 @@ def run_export(ctx: JobContext, params: dict) -> StationResult:
                          "duration": round(timeline_duration(t), 3), "encoder": v["encoder"],
                          "render_seconds": v["seconds"]})
     meta = {"job_id": ctx.job_id, "recipe": ctx.recipe_id, "template": plan.get("template"),
-            "ai_label": ai_label, "script_source": script.get("source"), "variants": variants}
+            "ai_label": ai_label, "script_source": script.get("source"), "variants": variants,
+            "compliance": ctx.data.get("compliance")}
     if ai_label:
         meta["ai_disclosure"] = AI_DISCLOSURE
     (out / "metadata.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")

@@ -173,3 +173,14 @@ def test_hook_never_longer_than_its_source(tmp_path):
         t = load_timeline(c.resolve(p))
         for cl in t.clips:
             assert cl.out <= rooms[cl.src] + 1e-6, (cl.src, cl.out)
+
+
+def test_ai_label_sets_timeline_disclosure(tmp_path):
+    """T2.7: bật nhãn AI thì Timeline mang chữ cho metadata MP4; tắt thì không."""
+    from app.xvai.stations.export import load_labels
+
+    c, songs = make_ctx(tmp_path, variants=1)
+    _, [t] = plan(c, songs, ai_label=True)
+    assert t.metadata["ai_disclosure"] == load_labels()["ai_metadata"]
+    _, [t2] = plan(c, songs, ai_label=False)
+    assert "ai_disclosure" not in t2.metadata

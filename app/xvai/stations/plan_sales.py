@@ -31,7 +31,6 @@ TAIL = 0.5
 TD = 0.3  # transition_duration mặc định của Timeline
 MIN_CLIP = 1.0
 IMAGE_SHOT = 3.0
-AI_LABEL = "Video có sử dụng AI"
 
 
 def _shots(ctx: JobContext, media: list[dict]) -> list[dict]:
@@ -132,8 +131,22 @@ def _texts(tpl: SalesTemplate, script: dict, k: int, timeline: list[dict], lines
         texts.append({"text": "TRƯỚC / SAU", "start": split_at[0], "end": split_at[1], "style": "title"})
     texts.append({"text": script["cta"], "start": cta_start, "end": total, "style": "cta"})
     if ai_label:
-        texts.append({"text": AI_LABEL, "start": 0.0, "end": total, "style": "label"})
+        texts.append({"text": ai_label_text(), "start": 0.0, "end": total, "style": "label"})
     return [t | {"start": round(t["start"], 3), "end": round(t["end"], 3)} for t in texts]
+
+
+def ai_label_text() -> str:
+    """Chữ nhãn AI vẽ trên video (config/xvai/bao_cao.yaml)."""
+    from app.xvai.stations.export import load_labels
+
+    return load_labels()["ai_label_text"]
+
+
+def ai_metadata() -> str:
+    """Chữ nhãn AI ghi vào metadata MP4; bộ dựng chỉ chép từ Timeline."""
+    from app.xvai.stations.export import load_labels
+
+    return load_labels()["ai_metadata"]
 
 
 def run_plan_sales(ctx: JobContext, params: dict) -> StationResult:
@@ -219,7 +232,7 @@ def run_plan_sales(ctx: JobContext, params: dict) -> StationResult:
                       "music_volume": tpl.audio.music_volume, "auto_ducking": True},
             "texts": _texts(tpl, script, k, timeline, cap_by_variant.get(k, []), total, price, ai_label, split_at),
             "metadata": {"template": tpl.id, "variant": k, "hook": script["hooks"][k - 1], "music": song_name,
-                         "source": "plan_sales"},
+                         "source": "plan_sales", **({"ai_disclosure": ai_metadata()} if ai_label else {})},
         }
         try:
             t = load_timeline(data)
