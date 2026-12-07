@@ -1,0 +1,10 @@
+# Bảng giá credit (Kế hoạch 2, mục 6 dòng 4; Đăng duyệt 08/12/2026). 1 credit = 1.000 đ.
+# Tính cho mỗi phiên bản video: base cho 30 giây đầu, mỗi 30 giây (hoặc phần lẻ) thêm per_extra_30s.
+vnd_per_credit: 1000
+recipes:
+  ban_hang_tu_clip:
+    base: 5
+    per_extra_30s: 3
+    # Trạm tùy chọn bật thì cộng thêm (một lần cho cả job).
+    options:
+      transcribe: 2

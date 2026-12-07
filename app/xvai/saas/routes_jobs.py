@@ -16,8 +16,9 @@ from sqlalchemy.orm import Session
 
 from app.xvai import api as xvai_api
 from app.xvai.pipeline.context import UnsafePathError, job_busy
+from app.xvai.saas import credit
 from app.xvai.saas.deps import current_user, get_db
-from app.xvai.saas.models import Job, Membership, User, Wallet, Workspace
+from app.xvai.saas.models import CreditLedger, Job, Membership, User, Wallet, Workspace
 from app.xvai.saas.scope import WorkspaceScope, require_member
 
 router = APIRouter(prefix="/api/app", tags=["Xưởng: workspace và job"])
@@ -25,6 +26,16 @@ router = APIRouter(prefix="/api/app", tags=["Xưởng: workspace và job"])
 
 class NewWorkspace(BaseModel):
     name: str
+
+
+class EstimateRequest(BaseModel):
+    recipe_id: str
+    inputs: dict = {}
+
+
+def _settled(db: Session, job: Job) -> bool:
+    kinds = set(db.scalars(select(CreditLedger.kind).where(CreditLedger.job_id == job.id)).all())
+    return bool(kinds & {"capture", "release"})
 
 
 @router.get("/workspaces", summary="Các workspace của tôi")
@@ -66,10 +77,17 @@ async def create_job(request: Request, scope: WorkspaceScope = Depends(require_m
         ctx = await xvai_api.create_job_from_form(form, recipe, scope.jobs_root, job_id=str(job_id))
     except xvai_api.JobFormError as err:
         return JSONResponse({"errors": err.errors}, status_code=422)
-    scope.db.add(Job(id=job_id, workspace_id=scope.workspace_id, user_id=scope.user.id, recipe_id=recipe.id))
     try:
+        scope.db.add(Job(id=job_id, workspace_id=scope.workspace_id, user_id=scope.user.id, recipe_id=recipe.id))
+        scope.db.flush()
+        credit.hold(scope.db, scope.workspace_id, job_id, credit.estimate(recipe.id, ctx.inputs))
         scope.db.commit()
+    except credit.InsufficientCredit as err:
+        scope.db.rollback()
+        xvai_api._cleanup(ctx.job_dir)
+        raise HTTPException(402, f"Cần {err.needed} credit, số dư còn {err.balance}. Hãy nạp thêm.") from None
     except Exception:
+        scope.db.rollback()
         xvai_api._cleanup(ctx.job_dir)
         raise
     xvai_api._schedule(ctx.job_dir)
@@ -91,13 +109,49 @@ def get_job(job_id: str, scope: WorkspaceScope = Depends(require_member)):
     return {"status": job.status, **xvai_api._public(ctx.to_dict(), ctx.job_dir)}
 
 
-@router.post("/w/{wid}/jobs/{job_id}/resume", summary="Chạy tiếp job từ trạm lỗi")
+@router.post("/w/{wid}/jobs/estimate", summary="Ước tính credit trước khi chạy")
+def estimate_job(body: EstimateRequest, scope: WorkspaceScope = Depends(require_member)):
+    xvai_api._recipe_or_404(body.recipe_id)
+    try:
+        need = credit.estimate(body.recipe_id, body.inputs)
+    except credit.PriceNotFound:
+        raise HTTPException(404, "Công thức chưa có giá") from None
+    balance = credit.balance_of(scope.db, scope.workspace_id)
+    return {"credits": need, "balance": balance, "enough": balance >= need}
+
+
+@router.get("/w/{wid}/wallet", summary="Số dư và lịch sử credit")
+def wallet(scope: WorkspaceScope = Depends(require_member)):
+    rows = scope.db.scalars(select(CreditLedger).where(CreditLedger.workspace_id == scope.workspace_id)
+                            .order_by(CreditLedger.id.desc()).limit(100)).all()
+    return {"balance": credit.balance_of(scope.db, scope.workspace_id),
+            "ledger": [{"kind": r.kind, "delta": r.delta, "job_id": str(r.job_id) if r.job_id else None,
+                        "note": r.note, "created_at": r.created_at.isoformat()} for r in rows]}
+
+
+@router.post("/w/{wid}/jobs/{job_id}/resume", summary="Chạy tiếp job từ trạm lỗi (không trừ credit lần hai)")
 def resume_job(job_id: str, scope: WorkspaceScope = Depends(require_member)):
-    ctx = scope.load_context(scope.get_job(job_id))
+    job = scope.get_job(job_id)
+    ctx = scope.load_context(job)
+    if _settled(scope.db, job):
+        raise HTTPException(409, "Job đã kết thúc hoặc đã hủy, không chạy tiếp được")
     if job_busy(ctx.job_dir):
         raise HTTPException(409, "Job đang chạy, chờ xong rồi thử lại")
+    job.status = "queued"
+    scope.db.commit()
     xvai_api._schedule(ctx.job_dir)
     return {"job_id": ctx.job_id}
+
+
+@router.post("/w/{wid}/jobs/{job_id}/cancel", summary="Hủy job lỗi và hoàn 100% credit")
+def cancel_job(job_id: str, scope: WorkspaceScope = Depends(require_member)):
+    job = scope.get_job(job_id)
+    ctx = scope.load_context(job)
+    if job.status != "failed" or _settled(scope.db, job) or job_busy(ctx.job_dir):
+        raise HTTPException(409, "Chỉ hủy được job đang lỗi")
+    credit.settle_job(scope.db, job.id, "system_error", 0)
+    scope.db.commit()
+    return {"job_id": str(job.id), "balance": credit.balance_of(scope.db, scope.workspace_id)}
 
 
 @router.get("/w/{wid}/jobs/{job_id}/files/{name}", summary="Tải file đầu ra")
