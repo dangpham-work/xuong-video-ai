@@ -84,3 +84,12 @@ def test_sse_stops_after_max_seconds(shops, monkeypatch):
 def test_sse_404_for_other_workspace(shops):
     job = _job(shops)
     assert shops.b.get(f"/api/app/w/{shops.a.wid}/jobs/{job}/events").status_code == 404
+
+
+def test_sse_not_compressed_by_proxies(shops, monkeypatch):
+    """`no-transform`: proxy (Next rewrites, nginx) không được nén luồng SSE, vì nén thì dồn sự kiện tới cuối."""
+    monkeypatch.setattr(routes_events, "POLL_SECONDS", 0.05)
+    job = _job(shops)
+    _all_done(shops.jobs_root / shops.a.wid / job)
+    r = shops.a.get(f"/api/app/w/{shops.a.wid}/jobs/{job}/events")
+    assert "no-transform" in r.headers["cache-control"]

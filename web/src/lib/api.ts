@@ -1,7 +1,7 @@
 // Gọi API của Xưởng (cùng origin, qua rewrites). Lỗi trả về luôn có câu tiếng Việt cho người dùng.
 
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public data: unknown = null) {
     super(message);
   }
 }
@@ -28,10 +28,25 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!res.ok) {
     const detail = data?.detail;
     const message = typeof detail === "string" ? detail : FALLBACK[res.status] ?? "Có lỗi xảy ra, hãy thử lại";
-    throw new ApiError(res.status, message);
+    throw new ApiError(res.status, message, data);
   }
   return data as T;
 }
 
 export type Workspace = { id: string; name: string; plan: string; role: string; balance: number };
 export type Me = { id: string; email: string; role: string; workspaces: Workspace[] };
+
+export type RecipeSummary = { id: string; title: string; description: string };
+export type RecipeInput = {
+  key: string; label: string; type: "text" | "textarea" | "number" | "checkbox" | "select" | "files";
+  required: boolean; default: unknown; options: string[] | null; min: number | null; max: number | null;
+};
+export type Recipe = RecipeSummary & { inputs: RecipeInput[]; steps: { id: string; use: string }[] };
+export type Estimate = { credits: number; balance: number; enough: boolean };
+export type StationStatus = "pending" | "running" | "done" | "skipped" | "failed";
+export type Station = { status: StationStatus; error?: string | null };
+export type JobDetail = {
+  status: string; job_id: string; recipe_id: string; stations: Record<string, Station>;
+  data: { export?: { files: string[] } } & Record<string, unknown>;
+};
+export type JobRow = { id: string; recipe_id: string; status: string; created_at: string };

@@ -3,6 +3,9 @@
 - Database: tạo lại `<tên>_e2e` trên máy chủ Postgres trong `XVAI_TEST_DATABASE_URL`, rồi migrate.
 - Job ghi vào thư mục tạm, không đụng `storage/xvai_jobs/`.
 - Webhook Sepay dùng khóa thử `e2e-sepay-key`; tài khoản ngân hàng là số giả.
+- `--fake-runner`: không chạy đường ống thật (TTS, dựng video đã có test riêng); đánh dấu từng trạm
+  theo nhịp, tạo video mẫu nhỏ bằng FFmpeg rồi quyết toán credit như job thật. Test giao diện chỉ
+  kiểm giao diện, nên không phụ thuộc mạng hay máy mạnh.
 Cách chạy: `uv run python scripts/xvai/e2e_api.py --port 8090` (Playwright tự gọi).
 """
 
@@ -10,8 +13,11 @@ from __future__ import annotations
 
 import argparse
 import os
+import subprocess
 import sys
 import tempfile
+import threading
+import time
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -32,10 +38,41 @@ def _fresh_database(base_url: str) -> str:
     return url.set(database=name).render_as_string(hide_password=False)
 
 
+def _fake_run(job_dir: Path, step_seconds: float) -> None:
+    from app.xvai.pipeline.context import JobContext, StationState
+    from app.xvai.saas.jobs_sync import expected_steps, on_job_finished
+
+    ctx = JobContext.load(job_dir)
+    steps = expected_steps(ctx) or []
+    for name in steps:
+        ctx.stations[name] = StationState(status="running")
+        ctx.save()
+        time.sleep(step_seconds)
+        if name == steps[-1]:
+            _fake_outputs(ctx, job_dir)  # như trạm export thật: ghi file và data trước khi báo xong
+        ctx.stations[name] = StationState(status="done")
+        ctx.save()
+    on_job_finished(job_dir)
+
+
+def _fake_outputs(ctx, job_dir: Path) -> None:
+    out = job_dir / "output"
+    out.mkdir(exist_ok=True)
+    for k in range(1, int(ctx.inputs.get("variants") or 1) + 1):
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=size=270x480:rate=15:duration=2",
+                        "-f", "lavfi", "-i", "sine=frequency=330:duration=2", "-shortest", "-pix_fmt", "yuv420p",
+                        str(out / f"v{k}.mp4")], check=True)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(out / f"v{k}.mp4"), "-frames:v", "1",
+                        str(out / f"v{k}.jpg")], check=True)
+    ctx.data["export"] = {"files": sorted(p.name for p in out.iterdir())}
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, default=8090)
     parser.add_argument("--web-origin", default="http://127.0.0.1:3100")
+    parser.add_argument("--fake-runner", action="store_true")
+    parser.add_argument("--step-seconds", type=float, default=0.3)
     args = parser.parse_args()
     base = os.environ.get("XVAI_TEST_DATABASE_URL")
     if not base:
@@ -56,6 +93,9 @@ def main() -> int:
     from app.xvai import api as xvai_api
 
     xvai_api.JOBS_ROOT = Path(tempfile.mkdtemp(prefix="xvai-e2e-jobs-"))
+    if args.fake_runner:
+        xvai_api._schedule = lambda job_dir: threading.Thread(
+            target=_fake_run, args=(Path(job_dir), args.step_seconds), daemon=True).start()
     import uvicorn
 
     from app.asgi import app

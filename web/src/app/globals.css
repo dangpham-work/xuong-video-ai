@@ -28,3 +28,11 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Trạm đang chạy: sọc băng keo trôi như băng chuyền (chuyển động duy nhất của ứng dụng). */
+.belt {
+  background: repeating-linear-gradient(-45deg, var(--color-tape) 0 6px, #ffd84d 6px 12px);
+  background-size: 17px 17px;
+  animation: belt 0.8s linear infinite;
+}
+@keyframes belt { to { background-position: 17px 0; } }

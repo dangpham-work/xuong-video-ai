@@ -46,4 +46,4 @@ def _stream(job_dir: Path):
 def job_events(job_id: str, scope: WorkspaceScope = Depends(require_member)):
     ctx = scope.load_context(scope.get_job(job_id))
     return StreamingResponse(_stream(ctx.job_dir), media_type="text/event-stream",
-                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+                             headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"})
