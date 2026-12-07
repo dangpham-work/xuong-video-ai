@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/* Xưởng: nền giấy lạnh, chữ mực, vàng băng keo chỉ cho hành động chính. */
+@theme {
+  --color-paper: #f5f6f3;
+  --color-ink: #1d2733;
+  --color-ink-soft: #5b6672;
+  --color-tape: #f2b705;
+  --color-tape-deep: #c99400;
+  --color-done: #2e8b57;
+  --color-fail: #c2362b;
+  --color-line: #d9ddd6;
+  --font-sans: var(--font-be-vietnam), system-ui, sans-serif;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-tape);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

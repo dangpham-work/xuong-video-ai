@@ -111,3 +111,54 @@ jobs:
 
 
   # Xưởng Video AI: bỏ job windows-smoke của repo gốc (máy Windows tính gấp đôi phút CI, sản phẩm chạy trên Linux).
+
+  # Xưởng GĐ2 (T2.9): web app Next.js trong web/. Test giao diện chạy với API thật và Postgres.
+  web:
+    name: Web app (lint, build, Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: xvai
+          POSTGRES_PASSWORD: xvai-ci
+          POSTGRES_DB: xvai
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U xvai -d xvai"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      XVAI_TEST_DATABASE_URL: postgresql+psycopg://xvai:xvai-ci@127.0.0.1:5433/xvai
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: astral-sh/setup-uv@v6
+      - name: Cài gói Python (API cho test giao diện)
+        working-directory: .
+        run: uv sync --frozen --python 3.11 && cp config.example.toml config.toml
+      - run: npm ci
+      - run: npx eslint .
+      - run: npx tsc --noEmit
+      - run: npx next build
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-results
+          path: web/test-results
+          retention-days: 7
