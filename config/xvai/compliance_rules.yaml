@@ -1,0 +1,34 @@
+# Bộ lọc từ khóa sàn TMĐT (M7, đề bài dòng 321–325). Sửa file này để cập nhật luật, không cần sửa code.
+# Mỗi luật: `phrase` (cụm từ, so không phân biệt hoa thường, theo ranh giới từ) hoặc `regex`;
+# `replace`: chữ thay thế an toàn ("" là xóa); `except`: cụm dài hơn chứa từ này mà không vi phạm.
+# Bản đầu do Claude soạn (08/12/2026); Đăng duyệt và bổ sung theo chính sách mới nhất của từng sàn.
+groups:
+  tuyet_doi: {label: "Khẳng định tuyệt đối", weight: 10}
+  dieu_tri_y_te: {label: "Tính năng điều trị y tế", weight: 25}
+  dieu_huong_ngoai_san: {label: "Điều hướng ra ngoài sàn", weight: 20}
+rules:
+  # Khẳng định tuyệt đối
+  - {phrase: "tốt nhất", group: tuyet_doi, replace: "rất đáng thử", except: ["tốt nhất định"]}
+  - {phrase: "số 1", group: tuyet_doi, replace: "được nhiều người chọn"}
+  - {phrase: "số một", group: tuyet_doi, replace: "được nhiều người chọn"}
+  - {phrase: "100%", group: tuyet_doi, replace: "cực kỳ cao"}
+  - {phrase: "vĩnh viễn", group: tuyet_doi, replace: "lâu dài"}
+  - {phrase: "rẻ nhất", group: tuyet_doi, replace: "giá rất tốt"}
+  - {phrase: "duy nhất", group: tuyet_doi, replace: "nổi bật"}
+  - {phrase: "cam kết hiệu quả", group: tuyet_doi, replace: "nhiều người hài lòng"}
+  # Điều trị y tế
+  - {phrase: "chữa khỏi", group: dieu_tri_y_te, replace: "hỗ trợ cải thiện"}
+  - {phrase: "điều trị dứt điểm", group: dieu_tri_y_te, replace: "hỗ trợ cải thiện"}
+  - {phrase: "trị dứt điểm", group: dieu_tri_y_te, replace: "hỗ trợ cải thiện"}
+  - {phrase: "đặc trị", group: dieu_tri_y_te, replace: "chuyên dùng cho"}
+  - {phrase: "khỏi hẳn", group: dieu_tri_y_te, replace: "cải thiện rõ"}
+  - {phrase: "thay thế thuốc", group: dieu_tri_y_te, replace: "dùng hằng ngày"}
+  # Điều hướng ra ngoài sàn
+  - {phrase: "inbox zalo", group: dieu_huong_ngoai_san, replace: "nhắn tin cho shop"}
+  - {phrase: "inbox riêng", group: dieu_huong_ngoai_san, replace: "nhắn tin cho shop"}
+  - {phrase: "zalo", group: dieu_huong_ngoai_san, replace: "tin nhắn"}
+  - {phrase: "facebook cá nhân", group: dieu_huong_ngoai_san, replace: "trang của shop"}
+  - {phrase: "số điện thoại", group: dieu_huong_ngoai_san, replace: "tin nhắn"}
+  - {phrase: "chuyển khoản trực tiếp", group: dieu_huong_ngoai_san, replace: "đặt hàng trên sàn"}
+  # Số điện thoại Việt Nam (0xx hoặc +84), cho phép dấu cách hay dấu chấm giữa các nhóm số
+  - {regex: "(?:\\+84|0)(?:[\\s.]?\\d){9}", group: dieu_huong_ngoai_san, replace: "", label: "số điện thoại"}

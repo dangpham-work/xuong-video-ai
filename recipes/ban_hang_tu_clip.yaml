@@ -1,8 +1,8 @@
 id: ban_hang_tu_clip
 title: Video bán hàng từ clip thật
 description: Biến clip quay thô và ảnh sản phẩm thành nhiều phiên bản video 9:16 chuẩn chốt đơn
-# Theo đề bài (docs/xvai/đề-bài.md): bỏ bước compliance (M7, Giai đoạn 2), thêm
-# transcribe (tắt mặc định) và caption sau tts.
+# Theo đề bài (docs/xvai/đề-bài.md): thêm transcribe (tắt mặc định), compliance (M7, GĐ2)
+# sau script và caption sau tts.
 inputs:
   - {key: clips, label: "Clip hoặc ảnh sản phẩm", type: files, required: true}
   - {key: video_links, label: "Link video nguồn (tùy chọn, video bạn có quyền dùng)", type: textarea, required: false}
@@ -20,6 +20,11 @@ inputs:
   - {key: cut_silence, label: "Tự động cắt khoảng lặng", type: checkbox, default: true}
   - {key: transcribe, label: "Chép lời clip gốc (cần model Whisper)", type: checkbox, default: false}
   - {key: ai_label, label: "Gắn nhãn Video có sử dụng AI", type: checkbox, default: false}
+  - key: compliance_mode
+    label: "Từ khóa dễ bị sàn quét"
+    type: select
+    options: ["thay_the", "canh_bao"]
+    default: "thay_the"
 steps:
   - {use: ingest, with: {files: "${inputs.clips}", links: "${inputs.video_links}"}}
   - {use: silence_cut, when: "${inputs.cut_silence}"}
@@ -28,6 +33,7 @@ steps:
   - use: script
     with: {product: "${inputs.product_name}", price: "${inputs.price}", highlights: "${inputs.highlights}",
            variants: "${inputs.variants}", duration: "${inputs.duration}"}
+  - {use: compliance, with: {mode: "${inputs.compliance_mode}"}}
   - {use: tts, with: {voice: "${inputs.voice}"}}
   - {use: caption}
   - {use: plan_sales, with: {template: "${inputs.template_style}", price: "${inputs.price}", ai_label: "${inputs.ai_label}"}}
