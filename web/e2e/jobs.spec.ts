@@ -41,9 +41,12 @@ test("thay-tien-do-tung-tram", async ({ page }) => {
   const steps: number = recipe.steps.length;
   const line = page.getByRole("list", { name: "Tiến độ từng trạm" });
   await expect(line.getByRole("listitem")).toHaveCount(steps);
-  await expect(line.getByRole("listitem").filter({ hasText: "Đang chạy" })).toHaveCount(1, { timeout: 10_000 });
+  // Stack thật: job có thể phải xếp hàng sau job của test trước (một worker), nên chờ tới lượt.
+  await expect(line.getByRole("listitem").filter({ hasText: "Đang chạy" })).toHaveCount(1, { timeout: STACK ? JOB_TIMEOUT : 10_000 });
   await expect(page.getByRole("heading", { name: "Video đã xong" })).toBeVisible({ timeout: JOB_TIMEOUT });
-  await expect(line.getByRole("listitem").filter({ hasText: "Xong" })).toHaveCount(steps);
+  // Mọi trạm kết thúc bình thường: Xong, hoặc Bỏ qua khi ô tương ứng tắt (vd. chép lời clip gốc).
+  await expect(line.getByRole("listitem").filter({ hasText: /(Xong|Bỏ qua)$/ })).toHaveCount(steps);
+  await expect(line.getByRole("listitem").filter({ hasText: /(Chờ|Đang chạy|Lỗi)$/ })).toHaveCount(0);
 });
 
 test("tai-video-ve-may", async ({ page }) => {
