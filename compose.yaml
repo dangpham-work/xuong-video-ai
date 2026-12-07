@@ -25,8 +25,13 @@ x-xvai-app: &xvai-app
     MPT_APP_ENABLE_REDIS: "true"
     MPT_APP_REDIS_HOST: redis
     XVAI_VIENEU_BASE_URL: http://vieneu:8000
+    # GĐ2 (T2.1): Postgres cho tài khoản, workspace, credit. Chạy migration:
+    #   docker compose exec api python -m app.xvai.saas.db upgrade
+    XVAI_DATABASE_URL: postgresql+psycopg://xvai:${XVAI_PG_PASSWORD:-xvai-local}@postgres:5432/xvai
   depends_on:
     redis:
+      condition: service_healthy
+    postgres:
       condition: service_healthy
   restart: unless-stopped
 
@@ -58,6 +63,26 @@ services:
       - redis-data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  # Postgres cho phần SaaS (GĐ2). Mật khẩu mặc định chỉ dùng trên máy mình;
+  # staging và production đặt XVAI_PG_PASSWORD trong .env.
+  postgres:
+    image: postgres:16-alpine
+    container_name: xvai-postgres
+    environment:
+      POSTGRES_USER: xvai
+      POSTGRES_DB: xvai
+      POSTGRES_PASSWORD: ${XVAI_PG_PASSWORD:-xvai-local}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${XVAI_PG_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "xvai", "-d", "xvai"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -97,4 +122,5 @@ services:
 
 volumes:
   redis-data:
+  postgres-data:
   vieneu-home:

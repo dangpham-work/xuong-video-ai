@@ -49,3 +49,17 @@ def test_vieneu_la_giong_mac_dinh_cua_xuong():
     assert ui["voice_name"] == "vieneu:Trúc Ly"
     smoke = (ROOT / "scripts" / "xvai" / "smoke_api.py").read_text(encoding="utf-8")
     assert 'parser.add_argument("--voice", default="vieneu:Trúc Ly")' in smoke
+
+
+def test_compose_co_postgres():
+    """T2.1: Postgres cho phần SaaS; mật khẩu lấy từ biến môi trường, cổng chỉ mở trên máy mình."""
+    import yaml
+
+    data = yaml.safe_load((ROOT / "compose.yaml").read_text(encoding="utf-8"))
+    pg = data["services"]["postgres"]
+    assert pg["image"] == "postgres:16-alpine"
+    assert all(str(p).startswith("127.0.0.1:") for p in pg.get("ports", []))
+    assert pg["environment"]["POSTGRES_PASSWORD"].startswith("${XVAI_PG_PASSWORD")
+    url = data["services"]["api"]["environment"]["XVAI_DATABASE_URL"]
+    assert url.startswith("postgresql+psycopg://") and "@postgres:5432/" in url
+    assert "postgres" in data["services"]["api"]["depends_on"]

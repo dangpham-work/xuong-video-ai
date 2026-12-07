@@ -68,6 +68,9 @@ Kiểm ngày 05/12/2026 qua Hugging Face API (trọng số) và GitHub API (code
 | PySceneDetect | BSD-3-Clause | Được | |
 | opencv-python-headless (gói phụ của PySceneDetect) | Apache-2.0; wheel đóng kèm thư viện bên thứ ba, có FFmpeg (LGPL), liệt kê ở `LICENSE-3RD-PARTY.txt` | Được | Kiểm 07/12/2026. Không dùng bản `opencv-python` đầy đủ (bỏ bằng override trong `pyproject.toml` và `requirements-security.txt`) |
 | json-repair | MIT | Được | Sửa JSON hỏng từ LLM ở trạm `script`. Kiểm 07/12/2026 |
+| SQLAlchemy 2.0.59; Alembic 1.20.1 | MIT | Được | Postgres cho phần SaaS (T2.1). Kiểm 08/12/2026 qua metadata gói |
+| psycopg 3.3.9 (`psycopg[binary]`) | LGPL-3.0-only | Được: dùng như thư viện, không sửa mã | Trình điều khiển Postgres (T2.1). Kiểm 08/12/2026 |
+| Postgres 16 (image `postgres:16-alpine`) | PostgreSQL License | Được | |
 | pyvi | MIT | Được | |
 | underthesea | Apache-2.0 | Được | |
 | Be Vietnam Pro (font, có sẵn trong `resource/fonts/` của repo gốc) | SIL OFL 1.1 | Được | Font phụ đề mặc định cho giọng tiếng Việt (T0.6) |
