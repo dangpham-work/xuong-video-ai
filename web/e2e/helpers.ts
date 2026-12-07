@@ -53,8 +53,17 @@ export async function fillSalesForm(page: Page) {
   await page.getByLabel("Độ dài video mong muốn (giây)").fill("15");
 }
 
+/** Chế độ nghiệm thu: chạy vào stack docker compose thật (đường ống thật, chậm hơn). */
+export const STACK = Boolean(process.env.XVAI_E2E_BASE_URL);
+export const JOB_TIMEOUT = STACK ? 600_000 : 30_000;
+
 /** Cấp quyền quản trị bằng lệnh máy chủ (như ngoài đời: không có API tự nâng quyền). */
 export function promoteAdmin(email: string) {
+  if (STACK) {
+    execFileSync("docker", ["compose", "exec", "-T", "api", "python3", "-m", "app.xvai.saas.admin", "promote", email],
+      { cwd: process.env.XVAI_E2E_COMPOSE_DIR ?? path.join(__dirname, "../..") });
+    return;
+  }
   const base = process.env.XVAI_TEST_DATABASE_URL;
   if (!base) throw new Error("thiếu XVAI_TEST_DATABASE_URL");
   const url = new URL(base.replace("postgresql+psycopg://", "postgresql://"));
