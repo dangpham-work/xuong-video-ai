@@ -1,0 +1,7 @@
+# Trạm scenes: chia video thành cảnh ngắn để dựng.
+max_shot: 3.5         # giây; cảnh dài hơn thì chia đều
+min_shot: 0.8         # giây; cảnh ngắn hơn thì gộp vào cảnh trước
+scdet_threshold: 10   # ngưỡng của bộ lọc scdet (0–100)
+content_threshold: 27 # ngưỡng ContentDetector của PySceneDetect
+image_shot: 3.0       # giây cho một ảnh
+timeout: 600

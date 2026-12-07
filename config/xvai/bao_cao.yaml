@@ -1,0 +1,19 @@
+# Chữ hiển thị trong output/bao_cao.md (trạm export).
+fallbacks:
+  mau: "dùng mẫu kịch bản (chưa cấu hình LLM)"
+  mau_sau_loi_llm: "dùng mẫu kịch bản (LLM lỗi hoặc trả sai cấu trúc)"
+  silencedetect: "dò khoảng lặng bằng FFmpeg (máy không có auto-editor)"
+  scdet: "dò cảnh bằng FFmpeg scdet (máy chưa cài PySceneDetect)"
+  chia_deu: "chia cảnh đều (không dò được cảnh)"
+  khong_chep_loi: "bỏ qua chép lời (chưa có model Whisper)"
+  khong_giong: "có câu không đọc được, đã chèn khoảng lặng"
+  giong_du_phong: "dùng giọng dự phòng cho một số câu"
+  khong_tai_link: "bỏ link video (máy chủ chưa cài yt-dlp)"
+  syllable: "chia mốc phụ đề theo âm tiết"
+  mau_hook_can_canh: "đổi sang mẫu Hook cận cảnh (không đủ nguồn để so sánh)"
+status:
+  done: "xong"
+  failed: "lỗi"
+  skipped: "bỏ qua"
+  running: "đang chạy"
+  pending: "chưa chạy"

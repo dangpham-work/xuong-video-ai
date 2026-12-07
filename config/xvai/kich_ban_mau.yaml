@@ -1,0 +1,194 @@
+# Mẫu kịch bản bán hàng dùng khi không có LLM hoặc LLM lỗi (trạm `script`).
+# Chỗ thay: {product} (tên ngắn), {price}, {highlight_1}, {highlight_2}.
+# Câu có {price} chỉ được chọn khi người dùng nhập giá.
+# Không bịa khuyến mãi, không cam kết y tế, không so sánh hạ thấp thương hiệu khác.
+
+product_max_chars: 24   # tên sản phẩm dài hơn thì rút gọn ở ranh giới từ (cho hook < 70 ký tự)
+
+categories:
+  thoi_trang:
+    keywords: [áo, váy, đầm, quần, giày, dép, túi, mũ, nón, khăn, thắt lưng, sơ mi, hoodie, jean, croptop]
+    default_highlights: [chất vải mềm mát, form dễ mặc]
+    hooks:
+      - "Mặc {product} này vào là được khen liền"
+      - "Đừng mua {product} khi chưa xem video này"
+      - "Tủ đồ thiếu đúng một món: {product}"
+      - "{product} giá {price} mà mặc sang thế này"
+      - "Ai hay mặc đồ bị nóng thì xem ngay"
+      - "Mình đã thử {product} cả tuần và đây là kết quả"
+      - "Đi làm hay đi chơi đều hợp với {product}"
+    body:
+      - "Điểm mình thích nhất là {highlight_1}."
+      - "Thêm nữa là {highlight_2}, mặc cả ngày vẫn thoải mái."
+      - "Mặc lên tôn dáng mà không bị bó."
+      - "Đường may chắc, không bị chỉ thừa."
+      - "Phối với quần jean hay chân váy đều đẹp."
+      - "Giặt máy thoải mái, không bị nhăn nhiều."
+      - "Màu lên ngoài đời y như trong video."
+      - "Bảng size rõ ràng, chọn theo cân nặng là vừa."
+      - "Giá chỉ {price}, rẻ hơn mình nghĩ nhiều."
+      - "Mình đã mua thêm màu thứ hai để thay đổi."
+    cta:
+      - "Bấm vào giỏ hàng để chọn size nhé!"
+      - "Chốt ngay kẻo hết size đẹp nha!"
+      - "Nhấn giỏ hàng bên dưới để xem thêm màu nhé!"
+      - "Thích thì đặt liền, mặc thử là mê!"
+    captions:
+      - "{product} mặc là mê, xem ngay"
+      - "Món đồ mình mặc nhiều nhất tuần này: {product}"
+    hashtags: ["#thoitrang", "#outfit", "#phoido", "#review", "#xuhuong"]
+
+  my_pham:
+    keywords: [son, kem, serum, toner, sữa rửa mặt, mặt nạ, phấn, mascara, nước hoa, dưỡng, tẩy trang, chống nắng, cushion]
+    default_highlights: [kết cấu mỏng nhẹ, dễ dùng hằng ngày]
+    hooks:
+      - "Mình đã dùng hết một tuýp {product}"
+      - "Review thật {product} sau hai tuần dùng"
+      - "{product} giá {price} có đáng mua không?"
+      - "Thử {product} ngay trên tay cho mọi người xem"
+      - "Món mình bỏ túi mỗi ngày: {product}"
+      - "Đừng mua {product} khi chưa xem cái này"
+    body:
+      - "Điều mình ấn tượng là {highlight_1}."
+      - "Thêm điểm cộng là {highlight_2}."
+      - "Kết cấu thấm nhanh, không bết dính."
+      - "Mùi nhẹ, dùng cả ngày không bị khó chịu."
+      - "Thiết kế gọn, bỏ túi mang theo tiện lắm."
+      - "Mình dùng sáng và tối đều thấy hợp."
+      - "Mỗi lần chỉ cần một lượng nhỏ là đủ."
+      - "Bạn nên thử trước ở vùng da nhỏ cho chắc."
+      - "Giá {price}, dùng được khá lâu."
+      - "Hết là mình sẽ mua lại thêm lần nữa."
+    cta:
+      - "Bấm giỏ hàng để xem chi tiết nhé!"
+      - "Đặt ngay để thử cùng mình nha!"
+      - "Nhấn vào giỏ hàng bên dưới để mua nhé!"
+      - "Thích thì chốt liền kẻo lỡ nha!"
+    captions:
+      - "Review thật {product} sau khi dùng hết"
+      - "{product}: có đáng tiền không? Xem hết nhé"
+    hashtags: ["#lamdep", "#skincare", "#review", "#mypham", "#xuhuong"]
+
+  do_gia_dung:
+    keywords: [nồi, chảo, máy xay, máy hút, bình, cốc, ly, hộp, kệ, móc, chổi, giẻ, ấm, đèn, quạt, gối, chăn, thớt, dao]
+    default_highlights: [dùng rất tiện, dễ vệ sinh]
+    hooks:
+      - "Món đồ làm việc nhà nhàn hẳn: {product}"
+      - "Có {product} rồi mình không muốn quay lại nữa"
+      - "{product} giá {price} mà tiện thế này"
+      - "Nhà nào cũng nên có một cái {product}"
+      - "Mình đã dùng {product} một tháng, đây là cảm nhận"
+      - "Dọn nhà nhanh gấp đôi nhờ {product}"
+    body:
+      - "Cái mình thích nhất là {highlight_1}."
+      - "Thêm nữa là {highlight_2}, ai dùng cũng quen ngay."
+      - "Thiết kế gọn, để góc nào cũng vừa."
+      - "Chất liệu chắc tay, dùng lâu không lo hỏng."
+      - "Lau rửa nhanh, không mất công."
+      - "Mỗi ngày tiết kiệm được kha khá thời gian."
+      - "Màu trang nhã, hợp với nhiều kiểu nhà."
+      - "Hướng dẫn đi kèm dễ hiểu, lắp trong vài phút."
+      - "Giá chỉ {price} cho món dùng hằng ngày."
+      - "Mình mua thêm một cái để tặng mẹ luôn."
+    cta:
+      - "Bấm giỏ hàng để rinh về nhé!"
+      - "Đặt ngay cho căn bếp gọn gàng hơn nha!"
+      - "Nhấn vào giỏ hàng bên dưới để xem thêm nhé!"
+      - "Thích thì chốt liền nha cả nhà!"
+    captions:
+      - "{product} làm việc nhà nhàn hẳn"
+      - "Món đồ đáng tiền nhất nhà mình: {product}"
+    hashtags: ["#giadung", "#nhacua", "#meovat", "#review", "#xuhuong"]
+
+  thuc_pham:
+    keywords: [bánh, kẹo, trà, cà phê, hạt, khô, mứt, snack, sữa, mật ong, nước mắm, gia vị, mì, bún, thịt, cá, trái cây, sốt]
+    default_highlights: [vị đậm đà, đóng gói kỹ]
+    hooks:
+      - "Ăn thử {product} và cái kết bất ngờ"
+      - "Món ăn vặt mình ghiền nhất: {product}"
+      - "{product} giá {price} mà ngon thế này"
+      - "Ai mê ăn vặt thì không thể bỏ qua món này"
+      - "Mở hộp {product} cùng mình nhé"
+      - "Cả nhà mình tranh nhau ăn {product}"
+    body:
+      - "Miếng đầu tiên là thấy ngay {highlight_1}."
+      - "Thêm nữa là {highlight_2}, để được khá lâu."
+      - "Vị vừa miệng, không quá ngọt."
+      - "Ăn kèm trà hay cà phê đều hợp."
+      - "Túi zip tiện, ăn dở vẫn giữ được giòn."
+      - "Thành phần ghi rõ ràng trên bao bì."
+      - "Phần ăn vừa đủ cho cả nhà cùng thưởng thức."
+      - "Làm quà biếu cũng rất được."
+      - "Giá {price}, ăn thả ga không lo."
+      - "Mình đặt thêm hai túi để dành rồi."
+    cta:
+      - "Bấm giỏ hàng để đặt ăn thử nhé!"
+      - "Chốt ngay kẻo hết mẻ mới nha!"
+      - "Nhấn vào giỏ hàng bên dưới để mua nhé!"
+      - "Đói bụng thì đặt liền nha!"
+    captions:
+      - "{product} ăn là ghiền"
+      - "Món ăn vặt nhà mình mê nhất: {product}"
+    hashtags: ["#anvat", "#doan", "#review", "#ngon", "#xuhuong"]
+
+  dien_tu:
+    keywords: [tai nghe, sạc, cáp, loa, chuột, bàn phím, ốp, điện thoại, đồng hồ, camera, pin, giá đỡ, máy tính, usb, bluetooth]
+    default_highlights: [kết nối nhanh, pin dùng lâu]
+    hooks:
+      - "Món phụ kiện đáng tiền nhất mình từng mua"
+      - "Test thật {product} sau một tuần dùng"
+      - "{product} giá {price} có ngon không?"
+      - "Đừng mua {product} khi chưa xem video này"
+      - "Mở hộp {product} cùng mình nhé"
+      - "Dùng {product} rồi mới thấy tiện thế nào"
+    body:
+      - "Điểm mình ưng nhất là {highlight_1}."
+      - "Thêm nữa là {highlight_2}, đi đâu cũng yên tâm."
+      - "Thiết kế gọn nhẹ, bỏ túi dễ dàng."
+      - "Kết nối ổn định, không bị chập chờn."
+      - "Hoàn thiện chắc chắn, cầm rất đầm tay."
+      - "Cài đặt đơn giản, mở hộp là dùng được ngay."
+      - "Dùng được với nhiều dòng máy khác nhau."
+      - "Trong hộp có đủ phụ kiện cần thiết."
+      - "Giá {price} cho trải nghiệm thế này là hời."
+      - "Mình đã dùng hằng ngày và chưa gặp lỗi gì."
+    cta:
+      - "Bấm giỏ hàng để xem cấu hình nhé!"
+      - "Chốt ngay kẻo hết hàng nha!"
+      - "Nhấn vào giỏ hàng bên dưới để mua nhé!"
+      - "Thích thì đặt liền nha mọi người!"
+    captions:
+      - "Test thật {product}, xem trước khi mua"
+      - "{product}: món phụ kiện đáng tiền"
+    hashtags: ["#congnghe", "#phukien", "#review", "#unbox", "#xuhuong"]
+
+  chung:
+    keywords: []
+    default_highlights: [chất lượng tốt, dùng rất tiện]
+    hooks:
+      - "Món đồ mình mua đi mua lại: {product}"
+      - "Review thật {product} sau khi dùng"
+      - "{product} giá {price} có đáng không?"
+      - "Đừng mua {product} khi chưa xem video này"
+      - "Mở hộp {product} cùng mình nhé"
+      - "Ai đang cần {product} thì xem ngay"
+    body:
+      - "Điều mình thích nhất là {highlight_1}."
+      - "Thêm nữa là {highlight_2}, dùng rất yên tâm."
+      - "Đóng gói cẩn thận, giao tới nơi còn nguyên vẹn."
+      - "Hàng ngoài đời giống trong hình."
+      - "Dùng hằng ngày thấy rất đáng tiền."
+      - "Thiết kế đơn giản mà vẫn đẹp mắt."
+      - "Người mới dùng cũng làm quen được ngay."
+      - "Mình đã giới thiệu cho mấy đứa bạn cùng mua."
+      - "Giá chỉ {price} cho món chất lượng thế này."
+      - "Có gì thắc mắc cứ để lại bình luận nhé."
+    cta:
+      - "Bấm giỏ hàng để xem chi tiết nhé!"
+      - "Chốt ngay kẻo hết hàng nha!"
+      - "Nhấn vào giỏ hàng bên dưới để mua nhé!"
+      - "Thích thì đặt liền nha mọi người!"
+    captions:
+      - "Review thật {product}, xem trước khi mua"
+      - "{product}: món đồ đáng tiền"
+    hashtags: ["#review", "#muasam", "#dangtien", "#goiy", "#xuhuong"]

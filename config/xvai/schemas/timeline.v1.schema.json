@@ -1,0 +1,330 @@
+{
+  "$defs": {
+    "AudioMix": {
+      "additionalProperties": false,
+      "properties": {
+        "voice": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Voice"
+        },
+        "music": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Music"
+        },
+        "source_volume": {
+          "default": 0.0,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Source Volume",
+          "type": "number"
+        },
+        "music_volume": {
+          "default": 0.15,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Music Volume",
+          "type": "number"
+        },
+        "auto_ducking": {
+          "default": true,
+          "title": "Auto Ducking",
+          "type": "boolean"
+        },
+        "loudness_lufs": {
+          "default": -14,
+          "maximum": -5,
+          "minimum": -30,
+          "title": "Loudness Lufs",
+          "type": "number"
+        }
+      },
+      "title": "AudioMix",
+      "type": "object"
+    },
+    "Canvas": {
+      "additionalProperties": false,
+      "properties": {
+        "width": {
+          "default": 1080,
+          "maximum": 3840,
+          "minimum": 240,
+          "multipleOf": 2,
+          "title": "Width",
+          "type": "integer"
+        },
+        "height": {
+          "default": 1920,
+          "maximum": 3840,
+          "minimum": 240,
+          "multipleOf": 2,
+          "title": "Height",
+          "type": "integer"
+        },
+        "fps": {
+          "default": 30,
+          "enum": [
+            24,
+            25,
+            30,
+            60
+          ],
+          "title": "Fps",
+          "type": "integer"
+        }
+      },
+      "title": "Canvas",
+      "type": "object"
+    },
+    "Clip": {
+      "additionalProperties": false,
+      "properties": {
+        "src": {
+          "title": "Src",
+          "type": "string"
+        },
+        "in": {
+          "minimum": 0,
+          "title": "In",
+          "type": "number"
+        },
+        "out": {
+          "minimum": 0,
+          "title": "Out",
+          "type": "number"
+        },
+        "fit": {
+          "default": "cover",
+          "enum": [
+            "cover",
+            "blur",
+            "crop"
+          ],
+          "title": "Fit",
+          "type": "string"
+        },
+        "crop_x": {
+          "default": 0.5,
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Crop X",
+          "type": "number"
+        },
+        "zoom": {
+          "default": 0.0,
+          "maximum": 0.2,
+          "minimum": 0,
+          "title": "Zoom",
+          "type": "number"
+        },
+        "transition": {
+          "default": "none",
+          "enum": [
+            "none",
+            "fade",
+            "slideleft",
+            "wipeleft"
+          ],
+          "title": "Transition",
+          "type": "string"
+        },
+        "transition_duration": {
+          "default": 0.3,
+          "maximum": 1.0,
+          "minimum": 0.1,
+          "title": "Transition Duration",
+          "type": "number"
+        },
+        "layout": {
+          "default": "full",
+          "enum": [
+            "full",
+            "split"
+          ],
+          "title": "Layout",
+          "type": "string"
+        },
+        "src_b": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Src B"
+        },
+        "in_b": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "In B"
+        },
+        "out_b": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Out B"
+        }
+      },
+      "required": [
+        "src",
+        "in",
+        "out"
+      ],
+      "title": "Clip",
+      "type": "object"
+    },
+    "TextItem": {
+      "additionalProperties": false,
+      "properties": {
+        "text": {
+          "title": "Text",
+          "type": "string"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "end": {
+          "minimum": 0,
+          "title": "End",
+          "type": "number"
+        },
+        "style": {
+          "enum": [
+            "hook",
+            "title",
+            "caption",
+            "price",
+            "cta",
+            "label"
+          ],
+          "title": "Style",
+          "type": "string"
+        },
+        "words": {
+          "anyOf": [
+            {
+              "items": {
+                "$ref": "#/$defs/Word"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Words"
+        }
+      },
+      "required": [
+        "text",
+        "start",
+        "end",
+        "style"
+      ],
+      "title": "TextItem",
+      "type": "object"
+    },
+    "Word": {
+      "additionalProperties": false,
+      "properties": {
+        "w": {
+          "title": "W",
+          "type": "string"
+        },
+        "start": {
+          "minimum": 0,
+          "title": "Start",
+          "type": "number"
+        },
+        "end": {
+          "minimum": 0,
+          "title": "End",
+          "type": "number"
+        }
+      },
+      "required": [
+        "w",
+        "start",
+        "end"
+      ],
+      "title": "Word",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "canvas": {
+      "$ref": "#/$defs/Canvas"
+    },
+    "clips": {
+      "items": {
+        "$ref": "#/$defs/Clip"
+      },
+      "minItems": 1,
+      "title": "Clips",
+      "type": "array"
+    },
+    "audio": {
+      "$ref": "#/$defs/AudioMix"
+    },
+    "texts": {
+      "items": {
+        "$ref": "#/$defs/TextItem"
+      },
+      "title": "Texts",
+      "type": "array"
+    },
+    "metadata": {
+      "additionalProperties": true,
+      "title": "Metadata",
+      "type": "object"
+    }
+  },
+  "required": [
+    "version",
+    "clips"
+  ],
+  "title": "Timeline",
+  "type": "object"
+}

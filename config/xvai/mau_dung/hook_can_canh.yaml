@@ -1,0 +1,8 @@
+# Cận cảnh sản phẩm ngay giây đầu, cắt nhanh, nhạc sôi động.
+id: hook_can_canh
+title_vi: "Hook cận cảnh"
+hook: {max_seconds: 2.5}
+body: {fit: cover, zoom: 0.05, transition: fade, max_shot: 2.5, order: shuffle}
+price: {show: true, at: after_hook, seconds: 2.5}
+cta: {min_seconds: 1.5}
+audio: {source_volume: 0.0, music_volume: 0.15}
