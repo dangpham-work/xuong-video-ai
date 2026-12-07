@@ -9,14 +9,15 @@ from app.xvai.pipeline.station import load_builtin_stations, registered_stations
 def test_recipe_loads_and_inputs_validate():
     r = load_recipe("ban_hang_tu_clip")
     load_builtin_stations()
-    assert [s.use for s in r.steps] == ["ingest", "silence_cut", "scenes", "transcribe", "script", "tts",
-                                        "caption", "plan_sales", "render", "export"]
+    assert [s.use for s in r.steps] == ["ingest", "silence_cut", "scenes", "transcribe", "script", "compliance",
+                                        "tts", "caption", "plan_sales", "render", "export"]
     assert all(s.use in registered_stations() for s in r.steps)
     tpl = next(i for i in r.inputs if i.key == "template_style")
     assert len(tpl.options) == 5
     ok = validate_inputs(r, {"clips": ["/a.mp4"], "product_name": "Áo", "highlights": "mát"})
     assert ok["variants"] == 3 and ok["cut_silence"] is True and ok["transcribe"] is False
     assert ok["voice"] == "vieneu:Trúc Ly"
+    assert ok["compliance_mode"] == "thay_the"
     with pytest.raises(RecipeInputError) as err:
         validate_inputs(r, {"clips": [], "highlights": "x", "variants": 9})
     msgs = " ".join(err.value.errors.values()) if isinstance(err.value.errors, dict) else str(err.value.errors)
@@ -46,6 +47,7 @@ def test_recipe_runs_end_to_end_minimal(media, tmp_path, monkeypatch):
     }, root=tmp_path / "jobs")
     assert {k: v.status for k, v in ctx.stations.items()} == {
         "ingest": "done", "silence_cut": "skipped", "scenes": "done", "transcribe": "skipped", "script": "done",
+        "compliance": "done",
         "tts": "done", "caption": "done", "plan_sales": "done", "render": "done", "export": "done"}
     out = ctx.job_dir / "output"
     for k in (1, 2, 3):
