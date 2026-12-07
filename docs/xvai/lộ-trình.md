@@ -90,7 +90,7 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 - **GĐ1, nhãn AI:** công thức `ban_hang_tu_clip` để `ai_label` mặc định tắt, trạm `plan_sales` mặc định bật. Đăng chốt theo luật sàn (TikTok, Shopee) rồi sửa một chỗ.
 - **GĐ1, soát cuối (Minor, để sau):** nhạc nền tắt trong 0,5 s cuối mỗi video; upload bị ghi hết ra đĩa tạm trước khi kiểm dung lượng; file mp4 dở dang nằm lại ở `output/` khi dựng lỗi; vài chữ và thông số mẫu (nhãn AI, "TRƯỚC / SAU", `cta.min_seconds`) còn viết cứng; `silence_cut` chưa bắt lỗi quá giờ. Chi tiết ở ledger của Kế hoạch 1.
 
-- **CI sát trần thời gian (07/12/2026):** job `Python 3.11 tests` chạy 25–28 phút, `timeout-minutes: 30` trong `.github/workflows/ci.yml`; lần chạy của #25 commit `d2f7ca4` bị hủy ở 30 phút 19 giây dù mọi test đạt. Đề xuất nâng lên 45 phút hoặc tách job xvai riêng (chờ Đăng quyết).
+- **CI sát trần thời gian (07/12/2026):** job `Python 3.11 tests` chạy 25–28 phút, `timeout-minutes: 30` trong `.github/workflows/ci.yml`; lần chạy của #25 commit `d2f7ca4` bị hủy ở 30 phút 19 giây dù mọi test đạt. Lặp lại lần hai ở #26 (`87041ae`, hủy ở 30 phút 3 giây, bước cuối). Đã nâng lên 45 phút trong #26 (commit riêng, Đăng có thể bỏ); tách job xvai riêng để sau.
 
 ## Nhật ký
 
