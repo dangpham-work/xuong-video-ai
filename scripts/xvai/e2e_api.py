@@ -12,7 +12,9 @@ Cách chạy: `uv run python scripts/xvai/e2e_api.py --port 8090` (Playwright t�
 from __future__ import annotations
 
 import argparse
+import atexit
 import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -92,7 +94,13 @@ def main() -> int:
     command.upgrade(alembic_config(db_url), "head")
     from app.xvai import api as xvai_api
 
-    xvai_api.JOBS_ROOT = Path(tempfile.mkdtemp(prefix="xvai-e2e-jobs-"))
+    # /tmp thường là tmpfs (nằm trong RAM). Đường dẫn cố định, dọn lúc khởi động và lúc tắt: lần chạy
+    # bị kill (Playwright tắt server bằng tín hiệu) cũng không để lại rác. Mỗi lúc chỉ một API thử (cổng cố định).
+    jobs_root = Path(tempfile.gettempdir()) / f"xvai-e2e-jobs-{args.port}"
+    shutil.rmtree(jobs_root, ignore_errors=True)
+    jobs_root.mkdir()
+    atexit.register(shutil.rmtree, jobs_root, True)
+    xvai_api.JOBS_ROOT = jobs_root
     if args.fake_runner:
         xvai_api._schedule = lambda job_dir: threading.Thread(
             target=_fake_run, args=(Path(job_dir), args.step_seconds), daemon=True).start()
