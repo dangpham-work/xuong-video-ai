@@ -31,3 +31,8 @@ audioop-lts==0.2.2; python_version >= "3.13"
 litellm==1.103.1
 # Arabic-script subtitle shaping (HarfBuzz + FreeType wheels, no system libraries)
 khatt[video]==0.4.0
+# Stations of phase 1 (xvai): link download, scene detection, LLM JSON repair
+yt-dlp==2026.12.6
+scenedetect==0.7.4
+opencv-python-headless==5.1.0.95
+json-repair==0.64.10
