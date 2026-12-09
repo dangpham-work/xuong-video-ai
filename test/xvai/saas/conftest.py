@@ -125,3 +125,41 @@ def app_client(db, monkeypatch):
         return TestClient(app)
 
     return _make
+
+
+@pytest.fixture
+def shops(db, monkeypatch, tmp_path):
+    """Hai shop A, B đã đăng nhập (mỗi shop một TestClient) trên app có router tài khoản và job."""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from app.xvai import api as xvai_api
+    from app.xvai.saas import auth, deps, routes_auth, routes_jobs
+
+    monkeypatch.setenv("XVAI_DEV", "1")
+    monkeypatch.setattr(xvai_api, "JOBS_ROOT", tmp_path / "jobs")
+    started: list = []
+    monkeypatch.setattr(xvai_api, "_schedule", lambda job_dir: started.append(job_dir))
+    auth.login_limiter.reset()
+    app = FastAPI()
+    app.include_router(routes_auth.router)
+    app.include_router(routes_jobs.router)
+    app.dependency_overrides[deps.get_db] = lambda: db
+
+    def login(email):
+        c = TestClient(app)
+        r = c.post("/api/app/auth/register", json={"email": email, "password": "matkhau-dai-du"})
+        assert r.status_code == 201, r.text
+        c.wid = r.json()["workspaces"][0]["id"]
+        return c
+
+    class Shops:
+        a = login("a@vidu.vn")
+        b = login("b@vidu.vn")
+        jobs_root = tmp_path / "jobs"
+        router = routes_jobs.router
+
+    Shops.app = app
+    Shops.started = started
+    Shops.new_client = lambda: TestClient(app)
+    return Shops
