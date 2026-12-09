@@ -29,8 +29,23 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
+      # Xưởng GĐ2: test SaaS cần Postgres thật (ràng buộc CHECK, UNIQUE, khóa dòng).
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: xvai
+          POSTGRES_PASSWORD: xvai-ci
+          POSTGRES_DB: xvai
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U xvai -d xvai"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
 
     env:
+      XVAI_TEST_DATABASE_URL: postgresql+psycopg://xvai:xvai-ci@127.0.0.1:5433/xvai
       MPT_TEST_REDIS_HOST: 127.0.0.1
       MPT_TEST_REDIS_PORT: 6379
       MPT_TEST_REDIS_DB: 15
