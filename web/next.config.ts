@@ -4,9 +4,11 @@ import type { NextConfig } from "next";
 
 // Web app chỉ gọi API; mọi luật nghiệp vụ nằm ở FastAPI. Chuyển tiếp /api/app/* cùng origin để
 // cookie phiên (HttpOnly, SameSite=Lax) đi kèm mà không cần CORS.
+// Địa chỉ này được ghi vào bản build (rewrites tính lúc build): Docker truyền qua build arg.
 const API_URL = process.env.XVAI_API_URL ?? "http://127.0.0.1:8080";
 
 const nextConfig: NextConfig = {
+  output: "standalone", // ảnh Docker gọn: chỉ server.js và gói cần chạy (T2.13)
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

@@ -1,6 +1,10 @@
 import { expect, test } from "@playwright/test";
 
-import { fillSalesForm, newEmail, register, topUp } from "./helpers";
+import { execFileSync } from "node:child_process";
+
+import { JOB_TIMEOUT, STACK, fillSalesForm, newEmail, register, topUp } from "./helpers";
+
+test.setTimeout(JOB_TIMEOUT + 60_000);
 
 async function openSalesForm(page: import("@playwright/test").Page) {
   await page.getByRole("link", { name: "Tạo video" }).click();
@@ -37,9 +41,12 @@ test("thay-tien-do-tung-tram", async ({ page }) => {
   const steps: number = recipe.steps.length;
   const line = page.getByRole("list", { name: "Tiến độ từng trạm" });
   await expect(line.getByRole("listitem")).toHaveCount(steps);
-  await expect(line.getByRole("listitem").filter({ hasText: "Đang chạy" })).toHaveCount(1, { timeout: 10_000 });
-  await expect(page.getByRole("heading", { name: "Video đã xong" })).toBeVisible({ timeout: 30_000 });
-  await expect(line.getByRole("listitem").filter({ hasText: "Xong" })).toHaveCount(steps);
+  // Stack thật: job có thể phải xếp hàng sau job của test trước (một worker), nên chờ tới lượt.
+  await expect(line.getByRole("listitem").filter({ hasText: "Đang chạy" })).toHaveCount(1, { timeout: STACK ? JOB_TIMEOUT : 10_000 });
+  await expect(page.getByRole("heading", { name: "Video đã xong" })).toBeVisible({ timeout: JOB_TIMEOUT });
+  // Mọi trạm kết thúc bình thường: Xong, hoặc Bỏ qua khi ô tương ứng tắt (vd. chép lời clip gốc).
+  await expect(line.getByRole("listitem").filter({ hasText: /(Xong|Bỏ qua)$/ })).toHaveCount(steps);
+  await expect(line.getByRole("listitem").filter({ hasText: /(Chờ|Đang chạy|Lỗi)$/ })).toHaveCount(0);
 });
 
 test("tai-video-ve-may", async ({ page }) => {
@@ -49,12 +56,20 @@ test("tai-video-ve-may", async ({ page }) => {
   await openSalesForm(page);
   await fillSalesForm(page);
   await page.getByRole("button", { name: "Tạo video" }).click();
-  await expect(page.getByRole("heading", { name: "Video đã xong" })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole("heading", { name: "Video đã xong" })).toBeVisible({ timeout: JOB_TIMEOUT });
   const [download] = await Promise.all([
     page.waitForEvent("download"),
     page.getByRole("link", { name: "Tải phiên bản 1" }).click(),
   ]);
   expect(download.suggestedFilename()).toBe("v1.mp4");
+  if (STACK) {
+    // Nghiệm thu tiêu chí 3: file tải về là video 9:16 1080×1920, có âm thanh.
+    const file = await download.path();
+    const info = execFileSync("ffprobe", ["-v", "error", "-show_entries", "stream=codec_type,width,height",
+      "-of", "csv=p=0", file], { encoding: "utf-8" });
+    expect(info).toContain("video,1080,1920");
+    expect(info).toContain("audio");
+  }
   // Trừ đúng 5 credit sau khi xong (50 nạp vào).
   await page.goto(page.url().replace(/\/jobs\/.*$/, ""));
   await expect(page.getByText("45 credit")).toBeVisible();

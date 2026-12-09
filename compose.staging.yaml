@@ -1,0 +1,30 @@
+# Xưởng Video AI: lớp phủ cho staging (T2.13). Dùng cùng compose.yaml:
+#
+#   docker compose -f compose.yaml -f compose.staging.yaml up -d --build
+#
+# Mọi khóa và tên miền lấy từ .env trên máy chủ (không ghi vào repo); thiếu biến nào thì
+# compose dừng và báo tên biến. Đặt reverse proxy HTTPS (Caddy/nginx) trỏ tên miền về
+# 127.0.0.1:3000; webhook Sepay trỏ về https://<tên miền>/api/app/webhooks/sepay.
+
+x-staging-env: &staging-env
+  XVAI_DEV: "0"   # https: cookie phiên bật Secure
+  CORS_ALLOWED_ORIGINS: https://${XVAI_DOMAIN:?Thiếu XVAI_DOMAIN (tên miền staging)}
+  XVAI_DATABASE_URL: postgresql+psycopg://xvai:${XVAI_PG_PASSWORD:?Thiếu XVAI_PG_PASSWORD}@postgres:5432/xvai
+  XVAI_SEPAY_API_KEY: ${XVAI_SEPAY_API_KEY:?Thiếu XVAI_SEPAY_API_KEY}
+  XVAI_BANK_BIN: ${XVAI_BANK_BIN:?Thiếu XVAI_BANK_BIN}
+  XVAI_BANK_ACCOUNT: ${XVAI_BANK_ACCOUNT:?Thiếu XVAI_BANK_ACCOUNT}
+  XVAI_BANK_ACCOUNT_NAME: ${XVAI_BANK_ACCOUNT_NAME:?Thiếu XVAI_BANK_ACCOUNT_NAME}
+
+services:
+  migrate:
+    environment: *staging-env
+  api:
+    environment: *staging-env
+  worker-cpu:
+    environment: *staging-env
+  postgres:
+    environment:
+      POSTGRES_PASSWORD: ${XVAI_PG_PASSWORD:?Thiếu XVAI_PG_PASSWORD}
+    ports: !reset []   # database chỉ trong mạng compose
+  webui:
+    profiles: ["noi-bo"]   # Streamlit chỉ dùng nội bộ, không bật trên staging

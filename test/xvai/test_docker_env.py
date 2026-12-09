@@ -75,3 +75,55 @@ def test_compose_co_worker_cpu():
     assert worker["environment"]["XVAI_WORKER"] == "external"
     assert services["api"]["environment"]["XVAI_WORKER"] == "external"
     assert "ports" not in worker
+
+
+def _compose(*files: str, env: dict | None = None) -> dict:
+    """Cấu hình compose đã gộp, như `docker compose -f … config` tính ra."""
+    import json
+    import shutil
+
+    import pytest
+
+    if not shutil.which("docker"):
+        pytest.skip("máy không có docker")
+    args = ["docker", "compose"] + [x for f in files for x in ("-f", f)] + ["config", "--format", "json"]
+    out = subprocess.run(args, cwd=ROOT, capture_output=True, text=True, env={**os.environ, **(env or {})})
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
+
+
+def test_compose_co_web_va_migrate():
+    """T2.13: web Next.js gọi api trong mạng compose; migration chạy xong api và worker mới lên."""
+    services = _compose("compose.yaml")["services"]
+    web = services["web"]
+    assert web["build"]["args"]["XVAI_API_URL"] == "http://api:8080"
+    assert web["ports"][0]["host_ip"] == "127.0.0.1" and web["ports"][0]["target"] == 3000
+    assert services["migrate"]["command"] == ["python3", "-m", "app.xvai.saas.db", "upgrade"]
+    for name in ("api", "worker-cpu"):
+        assert services[name]["depends_on"]["migrate"]["condition"] == "service_completed_successfully"
+    assert services["api"]["environment"]["CORS_ALLOWED_ORIGINS"] == "http://127.0.0.1:3000"
+    assert services["api"]["environment"]["XVAI_DEV"] == "1"  # máy mình chạy http: cookie không Secure
+
+
+def test_compose_staging_bat_buoc_khoa_va_https():
+    staging_env = {"XVAI_DOMAIN": "app.vidu.vn", "XVAI_PG_PASSWORD": "pg-thu", "XVAI_SEPAY_API_KEY": "k",
+                   "XVAI_BANK_BIN": "970436", "XVAI_BANK_ACCOUNT": "123", "XVAI_BANK_ACCOUNT_NAME": "TEN"}
+    services = _compose("compose.yaml", "compose.staging.yaml", env=staging_env)["services"]
+    api = services["api"]["environment"]
+    assert api["XVAI_DEV"] == "0" and api["CORS_ALLOWED_ORIGINS"] == "https://app.vidu.vn"
+    assert "xvai-local" not in api["XVAI_DATABASE_URL"]
+    assert "webui" not in services or services["webui"].get("profiles")  # Streamlit nội bộ không lên staging
+    assert "ports" not in services["postgres"]  # database không mở cổng ra ngoài
+
+
+def test_compose_staging_thieu_khoa_thi_bao_loi():
+    import shutil
+
+    import pytest
+
+    if not shutil.which("docker"):
+        pytest.skip("máy không có docker")
+    env = {k: v for k, v in os.environ.items() if not k.startswith("XVAI_")}
+    out = subprocess.run(["docker", "compose", "-f", "compose.yaml", "-f", "compose.staging.yaml", "config", "-q"],
+                         cwd=ROOT, capture_output=True, text=True, env=env)
+    assert out.returncode != 0 and "XVAI_" in out.stderr

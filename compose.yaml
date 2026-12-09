@@ -2,7 +2,7 @@
 # `docker compose` ưu tiên file này hơn docker-compose.yml của repo gốc (giữ nguyên file gốc).
 #
 #   cp config.example.toml config.toml          # không có thì api tự chép lúc khởi động
-#   docker compose up -d                        # api + webui + redis
+#   docker compose up -d                        # web (cổng 3000) + api + worker + postgres + redis + webui
 #   docker compose --profile vieneu up -d       # thêm giọng VieNeu (build lần đầu ~10 phút, tải model ~1 GB)
 #
 # Cổng chỉ mở trên máy mình (127.0.0.1). Đổi cổng: XVAI_API_PORT, XVAI_WEBUI_PORT, XVAI_VIENEU_PORT.
@@ -30,14 +30,29 @@ x-xvai-app: &xvai-app
     XVAI_DATABASE_URL: postgresql+psycopg://xvai:${XVAI_PG_PASSWORD:-xvai-local}@postgres:5432/xvai
     # GĐ2 (T2.8): job công thức chạy ở dịch vụ worker-cpu, API chỉ đẩy vào hàng đợi Redis.
     XVAI_WORKER: external
+    # GĐ2 (T2.13): web app gọi api qua rewrites; lớp chặn Origin của repo gốc cần biết origin của web.
+    CORS_ALLOWED_ORIGINS: ${XVAI_WEB_ORIGIN:-http://127.0.0.1:3000}
+    # Máy mình chạy http nên cookie phiên không bật Secure. Staging (https) đặt 0.
+    XVAI_DEV: ${XVAI_DEV:-1}
   depends_on:
     redis:
       condition: service_healthy
     postgres:
       condition: service_healthy
+    migrate:
+      condition: service_completed_successfully
   restart: unless-stopped
 
 services:
+  # Tạo/cập nhật bảng Postgres (Alembic) một lần, xong thì api và worker mới khởi động.
+  migrate:
+    <<: *xvai-app
+    command: ["python3", "-m", "app.xvai.saas.db", "upgrade"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
   api:
     <<: *xvai-app
     container_name: xvai-api
@@ -54,6 +69,20 @@ services:
     <<: *xvai-app
     command: ["python3", "-m", "app.xvai.worker"]
     cpus: ${XVAI_WORKER_CPUS:-4}
+
+  # Web app cho shop (GĐ2, Next.js trong web/). Mở http://127.0.0.1:3000
+  web:
+    build:
+      context: ./web
+      args:
+        XVAI_API_URL: http://api:8080
+    image: xvai-web:local
+    container_name: xvai-web
+    depends_on:
+      - api
+    ports:
+      - "127.0.0.1:${XVAI_WEB_PORT:-3000}:3000"
+    restart: unless-stopped
 
   webui:
     <<: *xvai-app
