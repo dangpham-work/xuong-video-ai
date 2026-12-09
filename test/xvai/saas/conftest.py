@@ -153,9 +153,17 @@ def shops(db, monkeypatch, tmp_path):
         c.wid = r.json()["workspaces"][0]["id"]
         return c
 
+    def funded(email):
+        """Shop có sẵn 1.000 credit, để test cô lập không vướng 402 (test credit tự nạp riêng)."""
+        from app.xvai.saas import credit
+
+        c = login(email)
+        credit.topup(db, uuid.UUID(c.wid), 1000, payment_id=None)
+        return c
+
     class Shops:
-        a = login("a@vidu.vn")
-        b = login("b@vidu.vn")
+        a = funded("a@vidu.vn")
+        b = funded("b@vidu.vn")
         jobs_root = tmp_path / "jobs"
         router = routes_jobs.router
 

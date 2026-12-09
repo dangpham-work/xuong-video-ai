@@ -38,6 +38,10 @@ def run_xvai_job(job_dir: str) -> None:
         logger.warning("job {} đang chạy ở luồng khác, bỏ lần chạy trùng", Path(job_dir).name)
     except Exception as err:  # job.json giữ trạng thái trạm lỗi
         logger.error("job {} dừng: {}", Path(job_dir).name, err)
+    finally:
+        from app.xvai.saas.jobs_sync import on_job_finished  # GĐ2: trạng thái và credit trong Postgres
+
+        on_job_finished(Path(job_dir))
 
 
 def _register_for_redis_queue() -> None:
