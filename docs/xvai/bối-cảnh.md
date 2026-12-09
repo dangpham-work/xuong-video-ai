@@ -70,6 +70,11 @@ Kiểm ngày 05/12/2026 qua Hugging Face API (trọng số) và GitHub API (code
 | json-repair | MIT | Được | Sửa JSON hỏng từ LLM ở trạm `script`. Kiểm 07/12/2026 |
 | SQLAlchemy 2.0.59; Alembic 1.20.1 | MIT | Được | Postgres cho phần SaaS (T2.1). Kiểm 08/12/2026 qua metadata gói |
 | argon2-cffi 25.1.0 | MIT | Được | Băm mật khẩu argon2id (T2.2). Kiểm 08/12/2026 qua metadata gói |
+| next 16.5.1, react 19.3.1 | MIT | Được | Web app `web/` (T2.9). Kiểm 08/12/2026 qua `package.json` của gói |
+| tailwindcss 4.3.3 | MIT | Được | CSS của web app (T2.9) |
+| qrcode 1.5.4 | MIT | Được | Vẽ mã VietQR ở trình duyệt từ `qr_payload` (T2.11) |
+| @playwright/test 1.65.2 | Apache-2.0 | Được | Test giao diện (chỉ lúc phát triển, T2.9) |
+| Font Be Vietnam Pro | SIL OFL 1.1 (theo Google Fonts) | Được | Chữ của web app; `next/font` tự lưu font cùng ứng dụng, trình duyệt người dùng không gọi Google |
 | psycopg 3.3.9 (`psycopg[binary]`) | LGPL-3.0-only | Được: dùng như thư viện, không sửa mã | Trình điều khiển Postgres (T2.1). Kiểm 08/12/2026 |
 | Postgres 16 (image `postgres:16-alpine`) | PostgreSQL License | Được | |
 | pyvi | MIT | Được | |
