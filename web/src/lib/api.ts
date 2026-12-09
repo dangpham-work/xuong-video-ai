@@ -50,3 +50,12 @@ export type JobDetail = {
   data: { export?: { files: string[] } } & Record<string, unknown>;
 };
 export type JobRow = { id: string; recipe_id: string; status: string; created_at: string };
+
+export type Package = { id: string; amount_vnd: number; credits: number };
+export type Topup = {
+  id: string; code: string; amount_vnd: number; credits: number; status: "pending" | "paid" | "expired" | "review";
+  expires_at: string; qr_payload?: string; bank?: { bin: string; account: string; name: string };
+};
+export type LedgerRow = { kind: string; delta: number; job_id: string | null; note: string | null; created_at: string };
+
+export const vnd = (n: number) => `${n.toLocaleString("vi-VN")} đ`;

@@ -36,3 +36,7 @@ def test_payment_routes_registered():
 
 def test_event_routes_registered():
     assert "/api/app/w/{wid}/jobs/{job_id}/events" in {r.path for r in root_api_router.routes}
+
+
+def test_admin_routes_registered():
+    assert "/api/app/admin/overview" in {r.path for r in root_api_router.routes}
