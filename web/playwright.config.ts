@@ -18,7 +18,7 @@ export default defineConfig({
   },
   webServer: [
     {
-      command: `uv run --no-sync python scripts/xvai/e2e_api.py --port ${API_PORT} --web-origin http://127.0.0.1:${WEB_PORT}`,
+      command: `uv run --no-sync python scripts/xvai/e2e_api.py --port ${API_PORT} --web-origin http://127.0.0.1:${WEB_PORT} --fake-runner --step-seconds 1`,
       cwd: "..",
       url: `http://127.0.0.1:${API_PORT}/api/app/topup-packages`,
       reuseExistingServer: false,

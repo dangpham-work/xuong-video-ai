@@ -1,3 +1,5 @@
+import path from "node:path";
+
 import { expect, type Page } from "@playwright/test";
 
 export const PASSWORD = "mat-khau-thu-123";
@@ -13,4 +15,39 @@ export async function register(page: Page, email: string, shop = "Shop Áo Thun"
   await page.getByLabel("Tên shop").fill(shop);
   await page.getByRole("button", { name: "Tạo tài khoản" }).click();
   await expect(page).toHaveURL(/\/w\/[0-9a-f-]{36}$/);
+}
+
+export function workspaceId(page: Page): string {
+  const m = page.url().match(/\/w\/([0-9a-f-]{36})/);
+  if (!m) throw new Error(`không thấy workspace trong ${page.url()}`);
+  return m[1];
+}
+
+/** Nạp credit như thật: tạo lệnh nạp rồi gọi webhook Sepay giả (khóa thử của e2e_api.py). */
+export async function topUp(page: Page, packageId = "goi_50k"): Promise<{ code: string; amount: number }> {
+  const wid = workspaceId(page);
+  const res = await page.request.post(`/api/app/w/${wid}/topups`, { data: { package_id: packageId } });
+  expect(res.status()).toBe(201);
+  const topup = await res.json();
+  await sepayWebhook(page, topup.code, topup.amount_vnd);
+  return { code: topup.code, amount: topup.amount_vnd };
+}
+
+export async function sepayWebhook(page: Page, code: string, amount: number) {
+  const res = await page.request.post("/api/app/webhooks/sepay", {
+    headers: { Authorization: "Apikey e2e-sepay-key" },
+    data: { id: Date.now() + Math.floor(Math.random() * 1e6), transferType: "in", transferAmount: amount,
+      content: `CHUYEN TIEN ${code}`, gateway: "TEST", accountNumber: "0000000000" },
+  });
+  expect(res.ok()).toBeTruthy();
+}
+
+export const CLIP = path.join(__dirname, "../../test/resources/xvai/clip-1.mp4");
+
+export async function fillSalesForm(page: Page) {
+  await page.getByLabel("Clip hoặc ảnh sản phẩm").setInputFiles(CLIP);
+  await page.getByLabel("Tên sản phẩm").fill("Áo thun cotton");
+  await page.getByLabel("Điểm nổi bật của sản phẩm (mỗi dòng một ý)").fill("Vải mát\nForm rộng");
+  await page.getByLabel("Số phiên bản hook muốn tạo").fill("1");
+  await page.getByLabel("Độ dài video mong muốn (giây)").fill("15");
 }
