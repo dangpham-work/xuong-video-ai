@@ -63,3 +63,15 @@ def test_compose_co_postgres():
     url = data["services"]["api"]["environment"]["XVAI_DATABASE_URL"]
     assert url.startswith("postgresql+psycopg://") and "@postgres:5432/" in url
     assert "postgres" in data["services"]["api"]["depends_on"]
+
+
+def test_compose_co_worker_cpu():
+    """T2.8: worker chạy job công thức ở tiến trình riêng; API chỉ đẩy job vào hàng đợi."""
+    import yaml
+
+    services = yaml.safe_load((ROOT / "compose.yaml").read_text(encoding="utf-8"))["services"]
+    worker = services["worker-cpu"]
+    assert worker["command"] == ["python3", "-m", "app.xvai.worker"]
+    assert worker["environment"]["XVAI_WORKER"] == "external"
+    assert services["api"]["environment"]["XVAI_WORKER"] == "external"
+    assert "ports" not in worker

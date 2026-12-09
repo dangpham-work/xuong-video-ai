@@ -15,16 +15,28 @@ from loguru import logger
 from sqlalchemy.orm import Session
 
 from app.xvai.pipeline.context import JobContext
+from app.xvai.pipeline.recipe import RECIPES_DIR, RecipeError, load_recipe
 from app.xvai.saas import credit
 from app.xvai.saas.db import DatabaseNotConfigured, database_url, session_scope
 from app.xvai.saas.models import Job
 
 
+def expected_steps(ctx: JobContext) -> list[str] | None:
+    try:
+        recipe = load_recipe(ctx.recipe_id, RECIPES_DIR) if ctx.recipe_id else None
+    except RecipeError:
+        recipe = None
+    return [st.id or st.use for st in recipe.steps] if recipe else None
+
+
 def outcome_of(ctx: JobContext) -> str | None:
-    states = [s.status for s in ctx.stations.values()]
-    if any(s == "failed" for s in states):
+    """"failed" nếu có trạm lỗi (bộ chạy dừng ở đó); "done" khi mọi bước của công thức đã
+    xong hoặc bỏ qua; còn lại None (đang chạy). Giữa lúc chạy `job.json` chỉ có một phần trạm."""
+    states = {k: s.status for k, s in ctx.stations.items()}
+    if any(s == "failed" for s in states.values()):
         return "failed"
-    if states and all(s in ("done", "skipped") for s in states):
+    steps = expected_steps(ctx) or list(states)
+    if steps and all(states.get(k) in ("done", "skipped") for k in steps):
         return "done"
     return None
 

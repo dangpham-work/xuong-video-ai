@@ -57,6 +57,13 @@ _register_for_redis_queue()
 
 
 def _schedule(job_dir: Path) -> None:
+    import os
+
+    if os.environ.get("XVAI_WORKER", "") == "external":  # GĐ2: worker tách tiến trình (T2.8)
+        from app.xvai import queue
+
+        queue.default_queue().push(job_dir)
+        return
     from app.controllers.v1.video import task_manager
 
     task_manager.add_task(run_xvai_job, job_dir=str(job_dir))

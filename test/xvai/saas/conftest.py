@@ -134,7 +134,7 @@ def shops(db, monkeypatch, tmp_path):
     from fastapi.testclient import TestClient
 
     from app.xvai import api as xvai_api
-    from app.xvai.saas import auth, deps, routes_auth, routes_jobs, routes_payments
+    from app.xvai.saas import auth, deps, routes_auth, routes_events, routes_jobs, routes_payments
 
     monkeypatch.setenv("XVAI_DEV", "1")
     for k, v in {"XVAI_BANK_BIN": "970436", "XVAI_BANK_ACCOUNT": "0011001234567"}.items():
@@ -147,6 +147,7 @@ def shops(db, monkeypatch, tmp_path):
     app.include_router(routes_auth.router)
     app.include_router(routes_jobs.router)
     app.include_router(routes_payments.router)
+    app.include_router(routes_events.router)
     app.dependency_overrides[deps.get_db] = lambda: db
 
     def login(email):
