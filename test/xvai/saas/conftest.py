@@ -105,3 +105,23 @@ def make_job(db, make_workspace):
         return job
 
     return _make
+
+
+@pytest.fixture
+def app_client(db, monkeypatch):
+    """TestClient của router /api/app, dùng chung phiên DB của test (hoàn tác khi xong)."""
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from app.xvai.saas import auth, deps, routes_auth
+
+    monkeypatch.setenv("XVAI_DEV", "1")  # cookie không Secure để TestClient (http) gửi lại được
+    auth.login_limiter.reset()
+    app = FastAPI()
+    app.include_router(routes_auth.router)
+    app.dependency_overrides[deps.get_db] = lambda: db
+
+    def _make() -> TestClient:
+        return TestClient(app)
+
+    return _make

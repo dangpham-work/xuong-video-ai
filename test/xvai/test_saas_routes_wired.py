@@ -1,0 +1,24 @@
+"""Router SaaS của Xưởng đã gắn vào app thật (không cần Postgres)."""
+
+from app.router import root_api_router
+
+
+def test_auth_routes_registered():
+    paths = {r.path for r in root_api_router.routes}
+    assert {"/api/app/auth/register", "/api/app/auth/login", "/api/app/auth/logout", "/api/app/auth/me"} <= paths
+
+
+def test_saas_route_returns_503_without_database(monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+
+    from app.xvai.saas import db, routes_auth
+
+    monkeypatch.delenv(db.ENV_URL, raising=False)
+    db.get_engine.cache_clear()
+    db._session_factory.cache_clear()
+    app = FastAPI()
+    app.include_router(routes_auth.router)
+    r = TestClient(app).post("/api/app/auth/login", json={"email": "a@b.vn", "password": "x"})
+    assert r.status_code == 503
+    assert r.json()["detail"] == "Máy chủ chưa cấu hình cơ sở dữ liệu"
