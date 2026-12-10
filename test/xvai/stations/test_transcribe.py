@@ -138,3 +138,13 @@ def test_load_model_without_package(monkeypatch):
     monkeypatch.setitem(sys.modules, "faster_whisper", None)
     with pytest.raises(ModelMissingError, match="faster-whisper"):
         load_model("small", "cpu", "int8", allow_download=True)
+
+
+@pytest.mark.parametrize("chosen,sent,recorded", [("auto", None, "vi"), ("en", "en", "en"), (None, "vi", "vi")])
+def test_language_choice_sent_and_recorded(ctx, tmp_path, monkeypatch, chosen, sent, recorded):
+    _ingest(ctx, tmp_path)
+    model = FakeModel([NS(start=0, end=1, text="chào", words=[])])
+    monkeypatch.setattr(transcribe, "load_model", lambda *a, **k: model)
+    run_transcribe(ctx, {"language": chosen} if chosen else {})
+    assert model.calls[0][1]["language"] == sent
+    assert ctx.data["transcribe"]["language"] == recorded

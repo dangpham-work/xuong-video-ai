@@ -1,0 +1,42 @@
+id: anh_thanh_video
+title: Video quảng cáo từ ảnh sản phẩm
+description: Chỉ cần 1 đến 5 ảnh sản phẩm, đặt lên phông studio, thêm chuyển động, giọng đọc và phụ đề
+inputs:
+  - {key: images, label: "Ảnh sản phẩm (1 đến 5 ảnh)", type: files, required: true}
+  - {key: product_name, label: "Tên sản phẩm", type: text, required: true}
+  - {key: price, label: "Giá bán & khuyến mãi", type: text, required: false}
+  - {key: highlights, label: "Điểm nổi bật của sản phẩm (mỗi dòng một ý)", type: textarea, required: true}
+  - key: backdrop
+    label: "Phông nền studio"
+    type: select
+    options: ["sang", "am", "hong", "xanh", "toi"]
+    default: "sang"
+  - key: template_style
+    label: "Phong cách dựng"
+    type: select
+    options: ["hook_can_canh", "top_3_ly_do", "flash_sale"]
+    default: "hook_can_canh"
+  - {key: variants, label: "Số phiên bản hook muốn tạo", type: number, default: 3, min: 1, max: 5}
+  - {key: duration, label: "Độ dài video mong muốn (giây)", type: number, default: 20, min: 10, max: 60}
+  - {key: voice, label: "Giọng đọc", type: text, default: "vieneu:Trúc Ly"}
+  - {key: ai_motion, label: "Cảnh chuyển động AI (tốn thêm credit)", type: checkbox, default: false}
+  - {key: ai_label, label: "Gắn nhãn Video có sử dụng AI", type: checkbox, default: false}
+  - key: compliance_mode
+    label: "Từ khóa dễ bị sàn quét"
+    type: select
+    options: ["thay_the", "canh_bao"]
+    default: "thay_the"
+steps:
+  - {use: ingest, with: {files: "${inputs.images}"}}
+  - {use: studio, with: {backdrop: "${inputs.backdrop}"}}
+  - {use: motion, when: "${inputs.ai_motion}", with: {prompt: "${inputs.product_name}"}}
+  - {use: scenes, with: {max_shot: 3.5}}
+  - use: script
+    with: {product: "${inputs.product_name}", price: "${inputs.price}", highlights: "${inputs.highlights}",
+           variants: "${inputs.variants}", duration: "${inputs.duration}"}
+  - {use: compliance, with: {mode: "${inputs.compliance_mode}"}}
+  - {use: tts, with: {voice: "${inputs.voice}"}}
+  - {use: caption}
+  - {use: plan_sales, with: {template: "${inputs.template_style}", price: "${inputs.price}", ai_label: "${inputs.ai_label}"}}
+  - {use: render}
+  - {use: export, with: {ai_label: "${inputs.ai_label}"}}

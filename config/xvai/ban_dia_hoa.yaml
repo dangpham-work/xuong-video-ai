@@ -1,0 +1,7 @@
+# Bản địa hóa video (M10). Chỉ dùng cho video người dùng có quyền dùng.
+max_video_seconds: 600
+batch_size: 25              # số câu mỗi lần gọi LLM
+chars_per_second: 15        # để giới hạn độ dài câu dịch theo thời lượng câu gốc
+max_speedup: 1.35           # đề bài M10: tăng tốc giọng đọc tối đa 1,35 lần
+source_bed_volume: 0.12     # không tách được nhạc nền: giữ tiếng gốc ở mức này
+background_volume: 0.8      # có nhạc nền đã tách

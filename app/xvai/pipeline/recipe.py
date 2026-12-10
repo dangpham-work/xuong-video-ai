@@ -156,6 +156,9 @@ def validate_inputs(recipe: Recipe, raw: dict) -> dict:
                 continue
         try:
             result[key] = _coerce(field, value)
+            # Ô đánh dấu bắt buộc nghĩa là phải đánh dấu (xác nhận quyền, đồng ý).
+            if field.type == "checkbox" and field.required and result[key] is not True:
+                errors[key] = f"Cần xác nhận «{field.label}»"
         except ValueError as err:
             errors[key] = str(err)
     if errors:

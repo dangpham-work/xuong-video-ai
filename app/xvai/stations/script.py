@@ -22,6 +22,7 @@ from loguru import logger
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from app.config import config
+from app.xvai import cost
 from app.xvai.pipeline.context import JobContext
 from app.xvai.pipeline.station import StationError, StationResult, station
 from app.xvai.vi_text import to_nfc
@@ -292,6 +293,12 @@ def _params(params: dict) -> tuple[str, str, list[str], int, float, str | None]:
     return product, _clean(params.get("price") or ""), highlights, variants, duration, params.get("category")
 
 
+def _call_recorded(ctx: JobContext, prompt: str) -> str:
+    raw = _call_llm(prompt)
+    cost.record(ctx, "script", "llm")
+    return raw
+
+
 def run_script(ctx: JobContext, params: dict) -> StationResult:
     product, price, highlights, variants, duration, category = _params(params)
     seed = int(params.get("seed", zlib.crc32(ctx.job_id.encode())))
@@ -303,14 +310,14 @@ def run_script(ctx: JobContext, params: dict) -> StationResult:
     if llm_configured():
         prompt = build_prompt(product, price, highlights, variants, duration)
         try:
-            raw = _call_llm(prompt)
+            raw = _call_recorded(ctx, prompt)
             try:
                 script = parse_script(raw, variants)
             except ScriptInvalid as err:
                 log.warning("LLM trả kịch bản hỏng, gọi lại: {}", err)
                 repair = Template(load_prompts()["script_repair"]).safe_substitute(
                     error=str(err)[:200], variants=variants)
-                script = parse_script(_call_llm(f"{prompt}\n\n{repair.strip()}"), variants)
+                script = parse_script(_call_recorded(ctx, f"{prompt}\n\n{repair.strip()}"), variants)
         except ScriptInvalid as err:
             notes.append(f"LLM trả kịch bản sai cấu trúc hai lần, dùng mẫu: {str(err)[:200]}")
         except Exception as err:  # lỗi mạng, khóa, giới hạn lượt…

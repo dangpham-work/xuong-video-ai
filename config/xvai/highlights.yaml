@@ -1,0 +1,29 @@
+# Trạm highlights (M9): chọn đoạn hay trong livestream hoặc video dài.
+min_seconds: 15
+max_seconds: 60
+# Trọng số từ khóa chốt đơn (so khớp chữ thường, dạng NFC, theo ranh giới từ).
+keywords:
+  giá: 2
+  giảm: 2
+  giảm giá: 3
+  sale: 2
+  freeship: 3
+  miễn phí: 2
+  tặng: 3
+  quà: 2
+  combo: 3
+  voucher: 3
+  mã giảm: 3
+  chốt: 2
+  chốt đơn: 4
+  giỏ hàng: 3
+  còn lại: 2
+  duy nhất: 2
+  hôm nay: 1
+  chất liệu: 1
+  bảo hành: 2
+price_weight: 3          # mỗi lần nhắc số tiền ("199k", "một trăm nghìn", "50%")
+energy_weight: 1.5       # trọng số độ to (cao trào giọng nói), chuẩn hóa theo cả video
+start_bonus: 2           # đoạn mở đầu bằng câu có từ khóa thì dễ giữ người xem
+headline_max_chars: 42
+headline_seconds: 3

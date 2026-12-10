@@ -13,6 +13,7 @@ from pathlib import Path
 from loguru import logger
 
 from app.xvai import api as xvai_api
+from app.xvai import gpu_pod
 from app.xvai.api import run_xvai_job
 from app.xvai.queue import JobQueue, default_queue
 
@@ -55,7 +56,8 @@ def main() -> int:
     moved = q.recover()
     logger.info("worker Xưởng bắt đầu; đưa {} job dở dang về hàng đợi", moved)
     while not _stop:
-        run_once(q, timeout=5)
+        if not run_once(q, timeout=5):
+            gpu_pod.stop_if_idle()
     return 0
 
 

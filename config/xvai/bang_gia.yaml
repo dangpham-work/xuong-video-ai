@@ -1,5 +1,11 @@
-# Bảng giá credit (Kế hoạch 2, mục 6 dòng 4; Đăng duyệt 08/12/2026). 1 credit = 1.000 đ.
-# Tính cho mỗi phiên bản video: base cho 30 giây đầu, mỗi 30 giây (hoặc phần lẻ) thêm per_extra_30s.
+# Bảng giá credit. 1 credit = 1.000 đ.
+# `ban_hang_tu_clip`: Đăng duyệt 08/12/2026 (Kế hoạch 2, mục 6 dòng 4).
+# Năm công thức còn lại: GIÁ ĐỀ XUẤT 10/12/2026, Đăng chốt trước khi mở bán.
+#
+# Cách tính: (base cho 30 giây đầu + per_extra_30s mỗi 30 giây thêm + ai_stations) × số video
+#            + options (ô tùy chọn được bật, một lần cho cả job).
+# Job xong thì chỉ thu phần đã giao: video không dựng được, trạm AI trong `ai_stations` hoặc
+# `option_stations` phải lùi về dự phòng đều được hoàn phần tương ứng.
 vnd_per_credit: 1000
 recipes:
   ban_hang_tu_clip:
@@ -8,3 +14,27 @@ recipes:
     # Trạm tùy chọn bật thì cộng thêm (một lần cho cả job).
     options:
       transcribe: 2
+    option_stations: {transcribe: transcribe}
+  edit_noi_chuyen:
+    base: 4
+    per_extra_30s: 2
+  cat_livestream:
+    base: 5
+    per_extra_30s: 2
+  anh_thanh_video:
+    base: 5
+    per_extra_30s: 3
+    options:
+      ai_motion: 15
+    option_stations: {ai_motion: motion}
+  avatar_ban_hang:
+    base: 6
+    per_extra_30s: 4
+    ai_stations:
+      lipsync: 12
+  ban_dia_hoa_video:
+    base: 6
+    per_extra_30s: 4
+    options:
+      remove_subtitle: 10
+    option_stations: {remove_subtitle: desub}

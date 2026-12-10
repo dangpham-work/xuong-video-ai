@@ -11,6 +11,7 @@ from pathlib import Path
 import yaml
 from loguru import logger
 
+from app.xvai.ai_flags import ai_label_on
 from app.xvai.pipeline.context import JobContext
 from app.xvai.pipeline.station import StationResult, station
 from app.xvai.pipeline.timeline import load_timeline, timeline_duration
@@ -59,6 +60,13 @@ def _compliance_lines(ctx: JobContext) -> list[str]:
     return lines
 
 
+def plan_block(ctx: JobContext) -> dict:
+    """Kết quả của trạm lập kế hoạch đã chạy (mỗi công thức dùng một trạm khác nhau)."""
+    from app.xvai.stations.render import PLAN_STATIONS
+
+    return next((ctx.data[n] for n in PLAN_STATIONS if ctx.data.get(n)), {})
+
+
 def _report(ctx: JobContext, meta: dict) -> str:
     labels = load_labels()
     lines = [f"# Báo cáo job {ctx.job_id}", "", f"- Công thức: {meta['recipe'] or '(không rõ)'}",
@@ -76,8 +84,15 @@ def _report(ctx: JobContext, meta: dict) -> str:
     lines += ["", "## Ghi chú", "", *(notes or ["- Không có"]), "", "## Kiểm từ khóa sàn", "", *_compliance_lines(ctx),
               "", "## Video", ""]
     for v in meta["variants"]:
-        lines.append(f"- {v['video']}: {_fmt(v['duration'])} giây, hook «{v['hook']}», nhạc {v['music'] or 'không'}, "
+        hook = f"hook «{v['hook']}», " if v["hook"] else ""
+        lines.append(f"- {v['video']}: {_fmt(v['duration'])} giây, {hook}nhạc {v['music'] or 'không'}, "
                      f"dựng {_fmt(v['render_seconds'])} giây bằng {v['encoder']}")
+    extra = plan_block(ctx).get("report") or []
+    if extra:
+        lines += ["", "## Thống kê", "", *(f"- {x}" for x in extra)]
+    cost = ctx.data.get("cost")
+    if cost and cost.get("items"):
+        lines += ["", "## Chi phí AI", "", f"- Tổng: {cost['usd']:.4f} USD, {_fmt(cost['gpu_seconds'])} giây GPU"]
     return "\n".join(lines) + "\n"
 
 
@@ -86,8 +101,8 @@ def run_export(ctx: JobContext, params: dict) -> StationResult:
     out.mkdir(parents=True, exist_ok=True)
     notes: list[str] = []
     script = ctx.data.get("script") or {}
-    plan = ctx.data.get("plan_sales") or {}
-    ai_label = bool(params.get("ai_label", False))
+    plan = plan_block(ctx)
+    ai_label = ai_label_on(ctx, params.get("ai_label", False))
 
     caption = script.get("caption", "").strip()
     tags = " ".join(script.get("hashtags") or [])

@@ -11,10 +11,11 @@ File này luôn được cập nhật: sửa mỗi khi xong một thẻ hoặc �
 | :--- | :--- |
 | Giai đoạn hiện tại | **Giai đoạn 2: Web app và MVP thương mại** ([Kế hoạch 2](plans/2026-12-08-kế-hoạch-2-web-app-và-mvp.md), Đăng duyệt 08/12/2026) |
 | Đã xong | Giai đoạn 1 ✅ (13/13 tiêu chí, #27); Giai đoạn 0 (code đã merge, còn T0.4); Kế hoạch 1 (#11); T1.1–T1.12 (#24); gói trạm, hướng dẫn nvenc, timeout CI 45 phút (#26); toàn bộ test 4.467 đạt; tiêu chí 7 (link YouTube thật) và 9 (Đăng nghe) đạt |
+| Đang làm thêm | Giai đoạn 3 mở sớm theo yêu cầu của Đăng (10/12/2026): [Kế hoạch 3](plans/2026-12-10-kế-hoạch-3-đủ-6-công-thức.md), code đủ 6 công thức bản CPU; đưa lên bán theo [hướng dẫn triển khai](hướng-dẫn-triển-khai.md) |
 | Thẻ đang làm | Code GĐ2 đủ 13/13 thẻ, đã merge (#29–#41); chờ các bước cần Đăng |
 | Việc tiếp theo | Đăng: máy chủ và tên miền để deploy staging (T2.13, điền `.env` theo `compose.staging.yaml`); chuyển khoản thật (T2.5 bước 6); đọc 10 kịch bản M7, xem 2 video M8; mở thử 10–20 shop; Terminate pod RunPod `drhxn9iv90610v`; T0.4 |
 | Kế hoạch | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) (đã duyệt); [Kế hoạch 1](plans/2026-12-06-kế-hoạch-1-trạm-và-bộ-dựng.md) (xong); [Kế hoạch 2](plans/2026-12-08-kế-hoạch-2-web-app-và-mvp.md) (đã duyệt) |
-| Cập nhật lần cuối | 09/12/2026 |
+| Cập nhật lần cuối | 10/12/2026 |
 
 ## Bản đồ giai đoạn
 
@@ -23,7 +24,7 @@ File này luôn được cập nhật: sửa mỗi khi xong một thẻ hoặc �
 | 0 | Dọn nền và chuẩn hóa tiếng Việt (tuần 1–2) | Gọi API là ra video tiếng Việt đọc đúng số và ký hiệu, phụ đề không tách từ ghép, chạy bằng Docker | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) | — | 🔄 |
 | 1 | Kiến trúc trạm và bộ dựng FFmpeg (tuần 3–6) | Công thức "Video bán hàng từ clip thật" (M1–M6) chạy từ đầu đến cuối bằng bộ dựng FFmpeg, ra 3–5 phiên bản hook | [Kế hoạch 1](plans/2026-12-06-kế-hoạch-1-trạm-và-bộ-dựng.md) | 0 | ✅ |
 | 2 | Web app và MVP thương mại (tuần 7–10) | Shop tự đăng ký, nạp tiền VietQR, tạo và tải video; credit tính đúng; dữ liệu các shop cô lập | [Kế hoạch 2](plans/2026-12-08-kế-hoạch-2-web-app-và-mvp.md) | 1 | 🔄 |
-| 3 | Mở rộng công năng AI (tháng 4–6) | Đủ 6 công thức chạy ổn trên production, GPU tự bật tắt, trang quản trị có chi phí theo job | Kế hoạch 3 (chưa viết) | 2 | ⬜ |
+| 3 | Mở rộng công năng AI (tháng 4–6) | Đủ 6 công thức chạy ổn trên production, GPU tự bật tắt, trang quản trị có chi phí theo job | [Kế hoạch 3](plans/2026-12-10-kế-hoạch-3-đủ-6-công-thức.md) | 2 | 🔄 |
 
 Ký hiệu: ⬜ chưa làm, 🔄 đang làm, ✅ xong (có bằng chứng).
 
@@ -70,7 +71,7 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 | Gọi API → video tiếng Việt đọc đúng số (GĐ0) | ⬜ | ⬜ | ⬜ | ⬜ |
 | Công thức bán hàng từ clip, bộ dựng FFmpeg (GĐ1) | ✅ | ✅ | ✅ | ✅ (13/13) |
 | Shop đăng ký → nạp VietQR → tạo và tải video (GĐ2) | ✅ | ✅ | ✅ (clone sạch, Playwright 12/12) | ⬜ (chờ deploy, chuyển khoản thật, mở thử) |
-| Đủ 6 công thức trên production (GĐ3) | ⬜ | ⬜ | ⬜ | ⬜ |
+| Đủ 6 công thức trên production (GĐ3) | ✅ | 🔄 (chạy thật 5/5 công thức mới bằng bản dự phòng CPU) | ⬜ | ⬜ |
 
 ## Việc phát sinh
 
@@ -92,6 +93,9 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 - **GĐ1, soát cuối (Minor, để sau):** nhạc nền tắt trong 0,5 s cuối mỗi video; upload bị ghi hết ra đĩa tạm trước khi kiểm dung lượng; file mp4 dở dang nằm lại ở `output/` khi dựng lỗi; vài chữ và thông số mẫu (nhãn AI, "TRƯỚC / SAU", `cta.min_seconds`) còn viết cứng; `silence_cut` chưa bắt lỗi quá giờ. Chi tiết ở ledger của Kế hoạch 1.
 
 - **CI sát trần thời gian (07/12/2026):** job `Python 3.11 tests` chạy 25–28 phút, `timeout-minutes: 30` trong `.github/workflows/ci.yml`; lần chạy của #25 commit `d2f7ca4` bị hủy ở 30 phút 19 giây dù mọi test đạt. Lặp lại lần hai ở #26 (`87041ae`, hủy ở 30 phút 3 giây, bước cuối). Đã nâng lên 45 phút trong #26 (commit riêng, Đăng có thể bỏ); tách job xvai riêng để sau.
+
+- **GĐ3, việc còn lại:** máy chủ model GPU (tách nền, chuyển động, nhép môi, tách nhạc, xóa chữ) chưa viết, cần pod; chạy thật bước dịch của `ban_dia_hoa_video` với LLM; Whisper `small` nghe sai vài từ tiếng Việt nên phụ đề cần `large-v3`; 5 giá mới trong `bang_gia.yaml` chờ Đăng chốt; nhân bản giọng chưa làm.
+- **Nhạc nền của repo gốc** lấy từ YouTube (README cũ), không dùng cho khách trả tiền; production đọc `XVAI_MUSIC_DIR`.
 
 ## Nhật ký
 
@@ -138,3 +142,4 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 - **08/12/2026, VieNeu trên GPU (commit `517cf6f`, backend `pytorch`, cùng pod):** dùng 1,5 GB VRAM, sẵn sàng sau 25 s. Tốc độ đọc: Trúc Ly 20,7 ký tự/giây, Thùy Dung 21,0 ký tự/giây. Một luồng RTF 0,40; song song 4/8/16 luồng tạo được 8,8/15,0/26,4 giây âm thanh mỗi giây. Số liệu cho worker GPU ở GĐ3. Đo xong thì Stop pod bằng `runpodctl` (pod cũng có script tự Stop sau 20 phút GPU rảnh).
 - **08/12/2026, Kế hoạch 2:** Đăng duyệt cả 10 đề xuất ở mục 6 (bỏ qua Gemini phản biện), cho merge #27 (GĐ1 ✅) và #28; phạm vi phiên: T2.1–T2.12, dừng trước chuyển khoản thật, deploy, mở thử.
 - **09/12/2026, merge GĐ2:** Đăng chuyển repo sang public (CI không còn bị chặn vì billing). CI xanh cả 10 PR; merge lần lượt #29 T2.1, #30 T2.2, #31 T2.3, #32 T2.4, #33 T2.5, #37 T2.8, #38 T2.9, #39 T2.10, #40 T2.11, #41 T2.13 (trước đó #34 T2.6, #35 T2.7, #36 T2.12). Nghiệm thu T2.13 trên clone sạch bằng `docker compose`: Playwright 12/12, video 1080×1920 có tiếng, sổ credit 34/34 shop khớp. `test_aigei::test_shared_cache_settles_one_download_across_processes` của repo gốc chập chờn khi máy tải nặng (chạy riêng 10/10 đạt).
+- **10/12/2026, Kế hoạch 3:** Đăng yêu cầu làm tới sản phẩm cuối, không theo thứ tự lộ trình, để kinh doanh. Thêm 5 công thức (dự phòng CPU cho mọi phần AI), dịch vụ AI cắm ngoài, lãi gộp theo job, tự bật/tắt pod, lớp production (Caddy, sao lưu, dọn file theo lịch), trang điều khoản và bảo mật. Sửa hai lỗi có từ GĐ2: lệnh dọn và hoàn credit chưa được đặt lịch; `uploads/` của khách không bao giờ bị xóa. Credit nay chỉ thu phần đã giao. Chạy thật với Whisper `small`: `edit_noi_chuyen` 29 giây mất 47 giây; `cat_livestream` 88 giây ra 3 clip mất 83 giây. Chạy thật với giọng VieNeu: `anh_thanh_video` 24 giây, `avatar_ban_hang` 24 giây (không nhép môi), `ban_dia_hoa_video` 49 giây (nguồn tiếng Việt nên không qua LLM). Video ở `~/Videos/xvai-gd3/`. `test/xvai`: 770 đạt, 6 bỏ qua; Playwright 12/12.

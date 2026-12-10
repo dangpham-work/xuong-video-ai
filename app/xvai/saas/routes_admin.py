@@ -7,18 +7,21 @@ Mọi thay đổi credit đi qua sổ credit (`grant`, `topup`), ghi ai làm.
 
 from __future__ import annotations
 
+import json
 import unicodedata
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from loguru import logger
 from pydantic import BaseModel
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.xvai import api as xvai_api
+from app.xvai.cost import load_prices
 from app.xvai.saas import credit
 from app.xvai.saas.deps import current_user, get_db
-from app.xvai.saas.models import Job, Membership, Payment, User, Wallet, Workspace
+from app.xvai.saas.models import CreditLedger, Job, Membership, Payment, User, Wallet, Workspace
 from app.xvai.saas.scope import parse_uuid
 
 router = APIRouter(prefix="/api/app/admin", tags=["Xưởng: quản trị"])
@@ -67,6 +70,39 @@ def overview(admin: User = Depends(require_admin), db: Session = Depends(get_db)
                              "content": str((p.raw or {}).get("content", ""))[:200],
                              "created_at": p.created_at.isoformat()} for p in pays],
     }
+
+
+def _job_cost(ws_id, job_id) -> dict:
+    """Chi phí ghi trong job.json; file đã mất hoặc hỏng thì coi như 0."""
+    try:
+        raw = json.loads((xvai_api.JOBS_ROOT / str(ws_id) / str(job_id) / "job.json").read_text("utf-8"))
+        return raw.get("data", {}).get("cost") or {}
+    except (OSError, ValueError):
+        return {}
+
+
+@router.get("/costs", summary="Doanh thu, chi phí AI và lãi gộp theo job")
+def costs(days: int = Query(30, ge=1, le=365), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Doanh thu = credit thật sự đã trừ (sổ credit) × giá credit. Chưa gồm tiền máy chủ."""
+    rate, usd_vnd = credit.price_table()["vnd_per_credit"], load_prices()["usd_to_vnd"]
+    spent = (select(CreditLedger.job_id, (-func.sum(CreditLedger.delta)).label("credits"))
+             .where(CreditLedger.job_id.is_not(None)).group_by(CreditLedger.job_id).subquery())
+    rows = db.execute(select(Job, Workspace.name, spent.c.credits).join(Workspace, Workspace.id == Job.workspace_id)
+                      .outerjoin(spent, spent.c.job_id == Job.id)
+                      .where(Job.created_at >= datetime.now(UTC) - timedelta(days=days),
+                             Job.status.in_(("done", "failed"))).order_by(Job.created_at.desc())).all()
+    jobs, total = [], {"revenue_vnd": 0, "cost_vnd": 0, "margin_vnd": 0}
+    for job, name, credits in rows:
+        cost = _job_cost(job.workspace_id, job.id)
+        # Job lỗi còn giữ credit (chờ chạy tiếp hoặc hoàn) chưa phải doanh thu.
+        revenue = int(credits or 0) * rate if job.status == "done" else 0
+        cost_vnd = round(float(cost.get("usd") or 0) * usd_vnd)
+        item = {"revenue_vnd": revenue, "cost_vnd": cost_vnd, "margin_vnd": revenue - cost_vnd}
+        for key, value in item.items():
+            total[key] += value
+        jobs.append({"id": str(job.id), "workspace_name": name, "recipe_id": job.recipe_id, "status": job.status,
+                     "gpu_seconds": cost.get("gpu_seconds") or 0, "created_at": job.created_at.isoformat(), **item})
+    return {"days": days, "job_count": len(jobs), "total": total, "jobs": jobs[:LIMIT]}
 
 
 @router.get("/users", summary="Tìm tài khoản theo email")

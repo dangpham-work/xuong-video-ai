@@ -61,3 +61,12 @@ def test_recent_failed_job_keeps_hold(db, make_workspace, make_job, tmp_path):
 def test_cleanup_ignores_unknown_dirs(db, tmp_path):
     (tmp_path / "khong-phai-uuid" / str(uuid.uuid4())).mkdir(parents=True)
     cleanup.run(db, tmp_path)  # không lỗi
+
+
+def test_customer_uploads_removed_with_temp(db, make_workspace, make_job, tmp_path):
+    _, _, old = _job(db, make_workspace, make_job, tmp_path, age_days=8)
+    _, _, fresh = _job(db, make_workspace, make_job, tmp_path, age_days=1)
+    for d in (old, fresh):
+        (d / "uploads").mkdir()
+    cleanup.run(db, tmp_path)
+    assert not (old / "uploads").exists() and (fresh / "uploads").exists()

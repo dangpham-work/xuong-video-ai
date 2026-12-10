@@ -1,0 +1,33 @@
+id: avatar_ban_hang
+title: Nhân vật ảo giới thiệu sản phẩm
+description: Từ một ảnh chân dung và ảnh sản phẩm, tạo video nhân vật nói lời bán hàng xen cảnh cận sản phẩm
+inputs:
+  - {key: portrait, label: "Ảnh chân dung hoặc video mẫu (thấy rõ mặt)", type: files, required: true}
+  - {key: consent, label: "Tôi là người trong ảnh, hoặc đã được người đó đồng ý cho tạo video AI", type: checkbox, required: true, default: false}
+  - {key: clips, label: "Clip hoặc ảnh sản phẩm", type: files, required: true}
+  - {key: product_name, label: "Tên sản phẩm", type: text, required: true}
+  - {key: price, label: "Giá bán & khuyến mãi", type: text, required: false}
+  - {key: highlights, label: "Điểm nổi bật của sản phẩm (mỗi dòng một ý)", type: textarea, required: true}
+  - {key: variants, label: "Số phiên bản hook muốn tạo", type: number, default: 1, min: 1, max: 3}
+  - {key: duration, label: "Độ dài video mong muốn (giây)", type: number, default: 30, min: 10, max: 60}
+  - {key: voice, label: "Giọng đọc", type: text, default: "vieneu:Trúc Ly"}
+  - key: compliance_mode
+    label: "Từ khóa dễ bị sàn quét"
+    type: select
+    options: ["thay_the", "canh_bao"]
+    default: "thay_the"
+# Không có ô nhãn AI: video nhân vật ảo luôn mang nhãn (Đăng chốt 05/12/2026).
+steps:
+  - {use: portrait, with: {files: "${inputs.portrait}", consent: "${inputs.consent}"}}
+  - {use: ingest, with: {files: "${inputs.clips}"}}
+  - {use: scenes, with: {max_shot: 3.5}}
+  - use: script
+    with: {product: "${inputs.product_name}", price: "${inputs.price}", highlights: "${inputs.highlights}",
+           variants: "${inputs.variants}", duration: "${inputs.duration}"}
+  - {use: compliance, with: {mode: "${inputs.compliance_mode}"}}
+  - {use: tts, with: {voice: "${inputs.voice}"}}
+  - {use: caption}
+  - {use: lipsync}
+  - {use: plan_avatar, with: {price: "${inputs.price}"}}
+  - {use: render}
+  - {use: export, with: {ai_label: true}}

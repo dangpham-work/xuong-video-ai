@@ -54,6 +54,21 @@ def _defaults(recipe_id: str) -> dict:
 
 def estimate(recipe_id: str, inputs: dict) -> int:
     """Số credit ước tính cho một job, theo `config/xvai/bang_gia.yaml`."""
+    return _price(recipe_id, inputs)
+
+
+def actual(ctx, held: int) -> int:
+    """Credit thật của job đã xong: chỉ thu phần đã giao, không bao giờ quá số đã giữ.
+
+    Bớt tiền video không dựng được, và tiền trạm AI bị bỏ qua hoặc phải dùng dự phòng."""
+    if ctx.recipe_id not in price_table()["recipes"]:
+        return held
+    made = len((ctx.data.get("render") or {}).get("videos") or [])
+    missing = {name for name, st in ctx.stations.items() if st.status != "done" or st.fallback}
+    return min(held, _price(ctx.recipe_id, ctx.inputs, made or None, missing))
+
+
+def _price(recipe_id: str, inputs: dict, made: int | None = None, missing: set[str] = frozenset()) -> int:
     price = price_table()["recipes"].get(recipe_id)
     if price is None:
         raise PriceNotFound(f"Công thức {recipe_id} chưa có trong bảng giá")
@@ -61,7 +76,12 @@ def estimate(recipe_id: str, inputs: dict) -> int:
     variants = max(1, int(values.get("variants", 1)))
     duration = max(1, int(values.get("duration", 30)))
     per_video = int(price["base"]) + int(price["per_extra_30s"]) * max(0, math.ceil(duration / 30) - 1)
-    options = sum(int(cost) for key, cost in (price.get("options") or {}).items() if values.get(key) is True)
+    per_video += sum(int(c) for name, c in (price.get("ai_stations") or {}).items() if name not in missing)
+    if made is not None:
+        variants = min(variants, made)
+    by_station = price.get("option_stations") or {}
+    options = sum(int(cost) for key, cost in (price.get("options") or {}).items()
+                  if values.get(key) is True and by_station.get(key) not in missing)
     return per_video * variants + options
 
 

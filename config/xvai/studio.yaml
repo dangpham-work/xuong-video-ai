@@ -1,0 +1,14 @@
+# Trạm studio (M11): đặt ảnh sản phẩm lên phông 9:16.
+canvas: {width: 1080, height: 1920}
+max_width_ratio: 0.82       # sản phẩm rộng tối đa so với khung
+max_height_ratio: 0.52
+center_y_ratio: 0.45        # tâm sản phẩm, chừa chỗ cho phụ đề ở dưới
+shadow: {blur: 38, opacity: 0.35, offset_y: 34}
+corner_radius: 36           # bo góc khi không tách được nền (ảnh hiện thành thẻ)
+# Phông: màu trên → màu dưới (RGB). Người dùng chọn theo tên.
+backdrops:
+  sang: [[250, 250, 248], [214, 218, 224]]
+  am: [[255, 244, 230], [240, 205, 170]]
+  hong: [[255, 238, 242], [246, 190, 205]]
+  xanh: [[232, 246, 244], [165, 210, 205]]
+  toi: [[58, 64, 76], [16, 18, 24]]

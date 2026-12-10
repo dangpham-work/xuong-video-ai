@@ -9,7 +9,7 @@ from app.xvai.pipeline.station import StationError, StationResult, station
 from app.xvai.pipeline.timeline import TimelineError, load_timeline
 from app.xvai.render.runner import RenderError, render_timeline
 
-PLAN_STATIONS = ("plan_sales",)
+PLAN_STATIONS = ("plan_sales", "plan_talking", "plan_clips", "plan_avatar", "plan_localize")
 
 
 def _timelines(ctx: JobContext) -> list[str]:
