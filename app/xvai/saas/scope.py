@@ -19,6 +19,7 @@ from app.xvai import api as xvai_api
 from app.xvai.pipeline.context import JOB_FILE, JobContext
 from app.xvai.saas.deps import current_user, get_db
 from app.xvai.saas.models import Job, Membership, User
+from app.xvai.voice_clone import VOICES_DIR
 
 NOT_FOUND_WS = "Không có workspace này"
 NOT_FOUND_JOB = "Không có job này"
@@ -41,6 +42,10 @@ class WorkspaceScope:
     @property
     def jobs_root(self) -> Path:
         return xvai_api.JOBS_ROOT / str(self.workspace_id)
+
+    @property
+    def voices_dir(self) -> Path:
+        return self.jobs_root / VOICES_DIR
 
     def get_job(self, job_id: str) -> Job:
         jid = parse_uuid(job_id, NOT_FOUND_JOB)

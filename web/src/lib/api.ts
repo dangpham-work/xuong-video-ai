@@ -56,6 +56,9 @@ export type Topup = {
   id: string; code: string; amount_vnd: number; credits: number; status: "pending" | "paid" | "expired" | "review";
   expires_at: string; qr_payload?: string; bank?: { bin: string; account: string; name: string };
 };
+export type VoiceOption = { value: string; name: string };
+export type OwnVoice = VoiceOption & { id: string; created_at: string };
+export type Voices = { builtin: VoiceOption[]; own: OwnVoice[]; consent_text: string };
 export type LedgerRow = { kind: string; delta: number; job_id: string | null; note: string | null; created_at: string };
 
 export const vnd = (n: number) => `${n.toLocaleString("vi-VN")} đ`;

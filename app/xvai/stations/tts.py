@@ -14,6 +14,7 @@ from pathlib import Path
 from loguru import logger
 
 from app.services import voice
+from app.xvai import voice_clone
 from app.xvai.pipeline.context import JobContext
 from app.xvai.pipeline.station import StationError, StationResult, station
 from app.xvai.tts_bridge import fallback_voices, tts_text_for
@@ -93,7 +94,7 @@ def run_tts(ctx: JobContext, params: dict) -> StationResult:
     script = ctx.data.get("script")
     if not script or not script.get("hooks"):
         raise StationError("Chưa có kịch bản (trạm script phải chạy trước)")
-    voice_name = str(params.get("voice") or DEFAULT_VOICE)
+    voice_name = voice_clone.resolve(ctx, str(params.get("voice") or DEFAULT_VOICE))
     try:
         rate = float(params.get("rate", 1.0))
         gap = float(params.get("gap", 0.15))

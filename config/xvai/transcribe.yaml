@@ -8,5 +8,7 @@ compute_gpu: float16
 initial_prompt: "freeship, voucher, combo, sale, livestream, chốt đơn, giỏ hàng, size, ship COD"
 vad_filter: true
 beam_size: 5
+# Video dài hơn thế này thì chép theo từng khúc: Whisper nạp cả file vào RAM, một giờ tốn hơn 4 GB.
+chunk_seconds: 600
 # false: chỉ dùng model đã đặt sẵn ở models/whisper-<tên>/ (không tự tải khi chạy job).
 allow_download: false

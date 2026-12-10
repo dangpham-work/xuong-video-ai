@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 
 import { collectInputs, RecipeField } from "@/components/RecipeField";
 import { ErrorNote, PrimaryButton } from "@/components/ui";
-import { api, ApiError, type Estimate, type Recipe } from "@/lib/api";
+import { api, ApiError, type Estimate, type Recipe, type Voices } from "@/lib/api";
 
 export function RecipeForm() {
   const { wid, rid } = useParams<{ wid: string; rid: string }>();
@@ -14,6 +14,7 @@ export function RecipeForm() {
   const formRef = useRef<HTMLFormElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [recipe, setRecipe] = useState<Recipe | null>(null);
+  const [voices, setVoices] = useState<Voices | null>(null);
   const [estimate, setEstimate] = useState<Estimate | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
@@ -21,7 +22,10 @@ export function RecipeForm() {
 
   useEffect(() => {
     let live = true;
-    api<Recipe>(`/w/${wid}/recipes/${rid}`).then((r) => live && setRecipe(r))
+    const noVoices: Voices = { builtin: [], own: [], consent_text: "" };
+    // Lấy giọng trước khi hiện form, để ô chọn giọng không đổi dưới tay người dùng.
+    Promise.all([api<Recipe>(`/w/${wid}/recipes/${rid}`), api<Voices>(`/w/${wid}/voices`).catch(() => noVoices)])
+      .then(([r, v]) => { if (live) { setVoices(v); setRecipe(r); } })
       .catch((err) => live && setError(err instanceof ApiError ? err.message : "Không tải được công thức"));
     return () => { live = false; };
   }, [wid, rid]);
@@ -79,7 +83,7 @@ export function RecipeForm() {
         <p className="mt-1 text-ink-soft">{recipe.description}</p>
       </div>
       <form ref={formRef} onSubmit={submit} onChange={onChange} className="flex flex-col gap-4" noValidate>
-        {recipe.inputs.map((i) => <RecipeField key={i.key} input={i} error={errors[i.key]} />)}
+        {recipe.inputs.map((i) => <RecipeField key={i.key} input={i} error={errors[i.key]} voices={voices} />)}
         <div className="sticky bottom-0 -mx-4 flex flex-col gap-3 border-t border-line bg-paper px-4 py-4">
           {estimate && (
             <p aria-live="polite" className="text-sm">

@@ -11,11 +11,13 @@ export default function Page() {
         { title: "Dữ liệu chúng tôi lưu", items: [
           "Email và mật khẩu (mật khẩu chỉ lưu dạng băm argon2id, không ai đọc được).",
           "Tên shop, clip, ảnh và thông tin sản phẩm bạn nhập; video thành phẩm.",
+          "Đoạn ghi âm giọng mẫu và lời đồng ý, nếu bạn tạo giọng riêng.",
           "Lịch sử nạp credit và dùng credit.",
         ] },
         { title: "Lưu trong bao lâu", items: [
           "File trung gian khi dựng video: xóa sau 7 ngày.",
           "Video thành phẩm: 7 ngày với gói lẻ, 30 ngày với gói tháng, sau đó tự xóa.",
+          "Giọng riêng: giữ đến khi bạn bấm xóa; đoạn ghi âm bị xóa ngay lúc đó. Video đã tạo bằng giọng này không bị xóa theo.",
           "Tài khoản và lịch sử giao dịch: giữ đến khi bạn yêu cầu xóa, trừ phần pháp luật bắt buộc lưu (chứng từ thanh toán).",
         ] },
         { title: "Ai xem được dữ liệu", items: [

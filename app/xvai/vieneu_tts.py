@@ -20,6 +20,7 @@ import re
 import subprocess
 import tempfile
 import time
+from pathlib import Path
 
 import requests
 from edge_tts import SubMaker
@@ -30,6 +31,7 @@ from app.utils import utils
 from app.xvai.vi_text import to_nfc
 
 PREFIX = "vieneu:"
+PRIVATE_PREFIX = "rieng-"  # giọng riêng của khách (voice_clone.py), không liệt kê, không cho gọi thẳng
 SAMPLE_RATE = 48_000
 SENTENCE_GAP_SECONDS = 0.2
 MAX_ATTEMPTS = 5
@@ -45,6 +47,20 @@ def parse_voice(voice_name: str) -> str:
     for suffix in ("-Female", "-Male"):
         name = name.removesuffix(suffix)
     return name.strip()
+
+
+def is_private(name: str) -> bool:
+    return name.strip().lower().startswith(PRIVATE_PREFIX)
+
+
+def add_voice(name: str, sample: Path) -> None:
+    """Nạp giọng từ đoạn mẫu 3–8 giây. VieNeu giữ trong RAM; gửi lại cùng tên là ghi đè."""
+    settings = _settings()
+    headers = {"Authorization": f"Bearer {settings['api_key']}"} if settings["api_key"] else {}
+    with open(sample, "rb") as fh:
+        response = requests.post(f"{settings['base_url']}/v1/voices", data={"name": name},
+                                 files={"file": ("mau.wav", fh, "audio/wav")}, headers=headers, timeout=120)
+    response.raise_for_status()
 
 
 def _settings() -> dict:
@@ -73,14 +89,15 @@ def get_voices(*, fallback: bool = True) -> list[str]:
             return ["vieneu:Trúc Ly"] if fallback else []
 
         data = response.json()
-        entries = data.get("voices") if isinstance(data, dict) else None
+        # Server VieNeu trả {"object": "list", "data": [...]}; "voices" là dạng cũ.
+        entries = (data.get("data") or data.get("voices")) if isinstance(data, dict) else None
         if not isinstance(entries, list):
             raise ValueError("invalid voice list")
 
         voices = []
         for entry in entries:
             voice_id = entry.get("id") if isinstance(entry, dict) else None
-            if isinstance(voice_id, str) and voice_id.strip():
+            if isinstance(voice_id, str) and voice_id.strip() and not is_private(voice_id):
                 name = to_nfc(voice_id.strip())
                 value = f"{PREFIX}{name}"
                 if value not in voices:

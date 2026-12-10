@@ -1,0 +1,10 @@
+# Giọng riêng của khách (M3, thẻ T3.10). Đoạn ghi âm mẫu cũng là bản ghi đồng ý (bối-cảnh.md, dòng 5).
+consent_text: "Tôi đồng ý cho Xưởng Video AI dùng giọng của tôi để đọc video."
+# Lời chép từ đoạn mẫu phải có các cụm này theo đúng thứ tự (chữ thường, bỏ dấu vì Whisper hay sai dấu).
+# Không dùng từ "giọng": Whisper small luôn nghe thành "dọng", "rộng", "dòng" (thử 5 giọng, 10/12/2026).
+consent_words: ["dong y", "cua toi", "doc"]
+refuse_words: ["khong dong y", "chua dong y"]
+min_seconds: 3
+max_seconds: 8        # VieNeu cần đoạn mẫu 3–8 giây; dài hơn thì chỉ lấy phần đầu
+max_upload_mb: 10
+max_per_workspace: 10

@@ -75,7 +75,7 @@ docker compose -f compose.yaml -f compose.staging.yaml -f compose.production.yam
 - `--profile vieneu` bật giọng VieNeu chạy CPU (lần đầu build khoảng 10 phút, tải model khoảng 1 GB).
 - `-d` chạy nền; `--build` dựng image từ mã nguồn.
 
-Tải model chép lời (một lần, khoảng 480 MB, giấy phép MIT). Thiếu model thì ba công thức dùng lời gốc của video mất phụ đề hoặc báo lỗi:
+Tải model chép lời (một lần, khoảng 480 MB, giấy phép MIT). Thiếu model thì ba công thức dùng lời gốc của video mất phụ đề hoặc báo lỗi, và khách không tạo được giọng riêng (máy chủ phải nghe được câu đồng ý):
 
 ```bash
 docker compose exec worker-cpu python3 -c "from huggingface_hub import snapshot_download; snapshot_download('Systran/faster-whisper-small', local_dir='models/whisper-small')"
@@ -96,6 +96,7 @@ Kiểm: `docker compose ps` thấy mọi dịch vụ `running`/`healthy`; mở `
 | Việc | Lệnh hoặc chỗ xem |
 | :--- | :--- |
 | Sao lưu database mỗi đêm | `crontab -e` thêm: `0 3 * * * cd /opt/xvai && ./scripts/xvai/backup_db.sh >> backups/backup.log 2>&1`, rồi chép `backups/` ra nơi khác |
+| Đoạn ghi âm giọng riêng | Nằm ở `storage/xvai_jobs/<shop>/voices/`, **không** có trong bản sao lưu database. Mất file thì khách xóa giọng cũ và ghi âm lại |
 | Khôi phục từ bản sao lưu (vào database **trống**) | `zcat backups/<file>.sql.gz \| docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U xvai -d xvai` |
 | Thêm worker khi job xếp hàng lâu | `docker compose … up -d --scale worker-cpu=2` (mỗi worker cần khoảng 4 nhân) |
 | Cập nhật bản mới | `git pull && docker compose -f … -f … -f … --profile vieneu up -d --build` (migration tự chạy) |
