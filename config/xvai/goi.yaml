@@ -1,0 +1,13 @@
+# Gói tháng (Kế hoạch 4, mục 3). Giá Đăng chốt ngày 10/12/2026.
+# Một gói dùng cho một shop. Gia hạn sớm thì cộng dồn ngày; credit còn lại giữ nguyên khi hết hạn.
+# `selling: false`: chưa mở bán, không hiện và không mua được.
+# Không đổi hay xóa `id` của gói đã bán: các shop đang dùng trỏ tới nó.
+plan_days: 30
+plans:
+  - {id: tron_goi_khoi_dau, name: "Trọn gói Khởi đầu", amount_vnd: 199000, credits: 240, own_ai_key: false, selling: true}
+  - {id: tron_goi_ban_chay, name: "Trọn gói Bán chạy", amount_vnd: 499000, credits: 650, own_ai_key: false, selling: true}
+  # Mở bán sau khi xong T4.5 (khóa AI của khách).
+  - {id: tu_khoa_khoi_dau, name: "Tự có khóa Khởi đầu", amount_vnd: 179000, credits: 240, own_ai_key: true, selling: false}
+  - {id: tu_khoa_ban_chay, name: "Tự có khóa Bán chạy", amount_vnd: 449000, credits: 650, own_ai_key: true, selling: false}
+# Dùng thử: mở khi xác thực email, mỗi hộp thư một lần. 15 credit = một lần làm 3 phiên bản 30 giây.
+trial: {id: dung_thu, name: "Dùng thử", days: 7, credits: 15}

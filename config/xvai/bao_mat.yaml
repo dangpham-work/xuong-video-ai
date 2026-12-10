@@ -7,3 +7,7 @@ password_max_length: 200
 login_max_failures: 5
 login_window_minutes: 15
 default_workspace_name: "Shop của tôi"
+# Link gửi qua email: hạn dùng và số thư tối đa mỗi giờ cho một tài khoản (theo từng loại).
+verify_link_hours: 48
+reset_link_minutes: 30
+mail_max_per_hour: 3

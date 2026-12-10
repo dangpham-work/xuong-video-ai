@@ -144,8 +144,13 @@ def settle_job(db: Session, job_id: uuid.UUID, outcome: Outcome, actual: int) ->
     db.flush()
 
 
-def topup(db: Session, workspace_id: uuid.UUID, credits: int, payment_id: uuid.UUID | None) -> None:
-    _apply(db, _lock_wallet(db, workspace_id), int(credits), "topup", payment_id=payment_id)
+def topup(db: Session, workspace_id: uuid.UUID, credits: int, payment_id: uuid.UUID | None,
+          note: str | None = None) -> None:
+    _apply(db, _lock_wallet(db, workspace_id), int(credits), "topup", payment_id=payment_id, note=note)
+
+
+def trial(db: Session, workspace_id: uuid.UUID, credits: int, note: str) -> None:
+    _apply(db, _lock_wallet(db, workspace_id), int(credits), "grant", note=note)
 
 
 def grant(db: Session, workspace_id: uuid.UUID, amount: int, note: str, admin_id: uuid.UUID) -> None:

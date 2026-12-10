@@ -2,6 +2,8 @@
 
 import json
 import subprocess
+import uuid
+from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace as NS
 
 import pytest
@@ -9,7 +11,7 @@ import pytest
 from app.xvai import vieneu_tts, voice_clone
 from app.xvai.pipeline.context import JobContext
 from app.xvai.pipeline.station import StationError
-from app.xvai.saas.models import Job, Voice
+from app.xvai.saas.models import Job, Voice, Workspace
 from app.xvai.stations import transcribe
 
 SAID = "Tôi đồng ý cho Xưởng Video AI dùng giọng của tôi để đọc video."
@@ -39,6 +41,9 @@ def shops(app_client, db, monkeypatch, tmp_path):
         c.app.include_router(routes_voices.router)
         c.post("/api/app/auth/register", json={"email": f"giong-{name}@vidu.vn", "password": "mat-khau-thu-123"})
         wid = c.get("/api/app/auth/me").json()["workspaces"][0]["id"]
+        ws = db.get(Workspace, uuid.UUID(wid))  # tạo video cần gói còn hạn (T4.1)
+        ws.plan_id, ws.plan_expires_at = "tron_goi_khoi_dau", datetime.now(UTC) + timedelta(days=30)
+        db.flush()
         out.append((c, wid))
     return NS(a=out[0], b=out[1], root=tmp_path / "jobs")
 

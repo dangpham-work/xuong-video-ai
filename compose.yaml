@@ -34,6 +34,10 @@ x-xvai-app: &xvai-app
     CORS_ALLOWED_ORIGINS: ${XVAI_WEB_ORIGIN:-http://127.0.0.1:3000}
     # Máy mình chạy http nên cookie phiên không bật Secure. Staging (https) đặt 0.
     XVAI_DEV: ${XVAI_DEV:-1}
+    # T4.2: link trong thư trỏ về web. Máy mình không gửi email thật mà ghi thư vào storage/thu_thu
+    # (chỉ khi XVAI_DEV=1); gửi thật cần XVAI_SMTP_*, xem compose.staging.yaml.
+    XVAI_PUBLIC_URL: ${XVAI_WEB_ORIGIN:-http://127.0.0.1:3000}
+    XVAI_MAIL_DIR: /MoneyPrinterTurbo/storage/thu_thu
   depends_on:
     redis:
       condition: service_healthy
