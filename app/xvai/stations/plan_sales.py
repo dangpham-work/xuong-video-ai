@@ -18,6 +18,7 @@ from pathlib import Path
 
 from loguru import logger
 
+from app.xvai.ai_flags import ai_label_on
 from app.xvai.pipeline.context import JobContext
 from app.xvai.pipeline.media import current_media
 from app.xvai.pipeline.station import StationError, StationResult, station
@@ -168,7 +169,7 @@ def run_plan_sales(ctx: JobContext, params: dict) -> StationResult:
         fallback = "mau_hook_can_canh"
     canvas = tpl.canvas.model_dump() | dict(params.get("canvas") or {})
     price = str(params.get("price") or "").strip()
-    ai_label = bool(params.get("ai_label", True))
+    ai_label = ai_label_on(ctx, params.get("ai_label", True))
 
     shots = _shots(ctx, media)
     rooms = {m["path"]: (math.inf if m["kind"] == "image" else float(m["duration"])) for m in media}

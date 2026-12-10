@@ -11,6 +11,7 @@ from pathlib import Path
 import yaml
 from loguru import logger
 
+from app.xvai.ai_flags import ai_label_on
 from app.xvai.pipeline.context import JobContext
 from app.xvai.pipeline.station import StationResult, station
 from app.xvai.pipeline.timeline import load_timeline, timeline_duration
@@ -101,7 +102,7 @@ def run_export(ctx: JobContext, params: dict) -> StationResult:
     notes: list[str] = []
     script = ctx.data.get("script") or {}
     plan = plan_block(ctx)
-    ai_label = bool(params.get("ai_label", False))
+    ai_label = ai_label_on(ctx, params.get("ai_label", False))
 
     caption = script.get("caption", "").strip()
     tags = " ".join(script.get("hashtags") or [])

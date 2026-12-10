@@ -12,6 +12,12 @@ fallbacks:
   syllable: "chia mốc phụ đề theo âm tiết"
   khong_phu_de: "không có phụ đề (chưa chép được lời)"
   giua_khung: "giữ khung giữa (không thấy mặt người)"
+  giu_nen_goc: "giữ nền gốc của ảnh (chưa có dịch vụ tách nền)"
+  ken_burns: "zoom chậm trên ảnh (chưa có dịch vụ tạo chuyển động)"
+  anh_tinh: "ảnh chân dung zoom chậm, không nhép môi (chưa có dịch vụ nhép môi)"
+  tieng_goc_nho: "giữ tiếng gốc ở mức nhỏ làm nền (chưa có dịch vụ tách nhạc)"
+  giu_chu_cu: "chưa xóa được phụ đề cứng (chưa có dịch vụ)"
+  cau_dai: "có câu lồng tiếng dài hơn cảnh gốc"
   mau_hook_can_canh: "đổi sang mẫu Hook cận cảnh (không đủ nguồn để so sánh)"
 status:
   done: "xong"
