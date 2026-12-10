@@ -37,6 +37,6 @@ test("doi-workspace", async ({ page }) => {
 });
 
 test("chua-dang-nhap-bi-chuyen-ve-dang-nhap", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/w/00000000-0000-0000-0000-000000000000");
   await expect(page).toHaveURL(/\/dang-nhap$/);
 });
