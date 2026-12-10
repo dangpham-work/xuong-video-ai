@@ -17,6 +17,8 @@ from pathlib import Path
 import requests
 import yaml
 
+from app.xvai import gpu_pod
+
 CONFIG_PATH = Path(__file__).resolve().parents[2] / "config" / "xvai" / "dich_vu_ai.yaml"
 SERVICES = ("cutout", "motion", "lipsync", "separate", "desub")
 
@@ -60,9 +62,19 @@ def _float(value: str | None) -> float | None:
 
 def call(name: str, src: str | Path, dst: str | Path, params: dict | None = None,
          src2: str | Path | None = None) -> ServiceResult:
+    """Gọi dịch vụ; có cấu hình pod GPU tự bật/tắt thì bật pod trước."""
     url = service_url(name)
     if url is None:
         raise ServiceUnavailable(f"chưa cấu hình dịch vụ {name}")
+    try:
+        with gpu_pod.using_pod(url):
+            return _post(name, url, src, dst, params, src2)
+    except gpu_pod.PodError as err:
+        raise ServiceUnavailable(str(err)) from None
+
+
+def _post(name: str, url: str, src: str | Path, dst: str | Path, params: dict | None,
+          src2: str | Path | None) -> ServiceResult:
     timeout = float(_conf(name).get("timeout") or 600)
     headers = {}
     token = os.environ.get("XVAI_AI_TOKEN", "").strip()

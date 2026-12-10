@@ -14,6 +14,12 @@ type Overview = {
   review_payments: { id: string; code: string; amount_vnd: number; content: string; created_at: string }[];
 };
 
+type Costs = {
+  days: number; job_count: number; total: { revenue_vnd: number; cost_vnd: number; margin_vnd: number };
+  jobs: { id: string; workspace_name: string; recipe_id: string; status: string; created_at: string;
+    revenue_vnd: number; cost_vnd: number; margin_vnd: number }[];
+};
+
 const msg = (err: unknown) => (err instanceof ApiError ? err.message : "Có lỗi xảy ra, hãy thử lại");
 const box = "h-11 rounded-md border-[1.5px] border-line bg-white px-3 outline-none focus:border-ink";
 
@@ -21,6 +27,7 @@ export function Admin() {
   const { me } = useSession();
   const [overview, setOverview] = useState<Overview | null>(null);
   const [users, setUsers] = useState<AdminUser[] | null>(null);
+  const [costs, setCosts] = useState<Costs | null>(null);
   const [error, setError] = useState("");
 
   const loadOverview = useCallback(() => api<Overview>("/admin/overview").then(setOverview), []);
@@ -28,6 +35,7 @@ export function Admin() {
     if (me.role !== "admin") return;
     let live = true;
     loadOverview().catch((e) => live && setError(msg(e)));
+    api<Costs>("/admin/costs").then((c) => live && setCosts(c)).catch((e) => live && setError(msg(e)));
     return () => { live = false; };
   }, [me.role, loadOverview]);
 
@@ -57,6 +65,29 @@ export function Admin() {
         <Link href="/" className="text-sm underline underline-offset-4">Về trang shop</Link>
       </div>
       <ErrorNote>{error}</ErrorNote>
+
+      {costs && (
+        <section className="flex flex-col gap-3">
+          <h2 className="font-bold">Lãi gộp {costs.days} ngày qua</h2>
+          <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[["Doanh thu", vnd(costs.total.revenue_vnd)], ["Chi phí AI", vnd(costs.total.cost_vnd)],
+              ["Lãi gộp", vnd(costs.total.margin_vnd)], ["Số job", String(costs.job_count)]].map(([k, v]) => (
+              <div key={k} className="rounded-md bg-white p-4">
+                <dt className="text-sm text-ink-soft">{k}</dt><dd className="text-lg font-bold">{v}</dd>
+              </div>
+            ))}
+          </dl>
+          <p className="text-sm text-ink-soft">Tính cả credit được tặng. Chưa trừ tiền máy chủ, thuế và phí ngân hàng.</p>
+          <ul className="divide-y divide-line border-y border-line text-sm">
+            {costs.jobs.slice(0, 10).map((j) => (
+              <li key={j.id} className="flex justify-between gap-3 py-2.5">
+                <span>{j.workspace_name}<span className="block text-ink-soft">{j.recipe_id}</span></span>
+                <span className="text-right">{vnd(j.margin_vnd)}<span className="block text-ink-soft">chi {vnd(j.cost_vnd)}</span></span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="flex flex-col gap-3">
         <h2 className="font-bold">Tài khoản</h2>

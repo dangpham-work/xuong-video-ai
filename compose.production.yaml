@@ -9,6 +9,11 @@
 # Hướng dẫn đầy đủ: docs/xvai/hướng-dẫn-triển-khai.md
 
 services:
+  # Nhạc kèm repo gốc lấy từ YouTube, không rõ quyền: production chỉ dùng nhạc Đăng đặt vào đây.
+  # Thư mục trống thì video không có nhạc nền.
+  worker-cpu:
+    environment:
+      XVAI_MUSIC_DIR: /MoneyPrinterTurbo/storage/nhac_ban_quyen
   caddy:
     image: caddy:2.10-alpine
     container_name: xvai-caddy

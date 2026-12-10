@@ -11,7 +11,7 @@ def _wallet(client):
 
 
 def test_normal_user_cannot_use_admin(shops):
-    for method, path in [("get", "/api/app/admin/overview"), ("get", "/api/app/admin/users"),
+    for method, path in [("get", "/api/app/admin/costs"), ("get", "/api/app/admin/overview"), ("get", "/api/app/admin/users"),
                          ("post", "/api/app/admin/grant"), ("post", f"/api/app/admin/users/{uuid.uuid4()}/lock"),
                          ("post", f"/api/app/admin/payments/{uuid.uuid4()}/resolve")]:
         r = shops.a.get(path) if method == "get" else shops.a.post(path, json={})
@@ -91,3 +91,26 @@ def test_resolve_review_payment_credits_workspace_once(shops, db):
     assert _wallet(shops.b) == 1070 and credit.balance_of(db, uuid.UUID(shops.b.wid)) == 1070
     assert admin.post(url, json={"workspace_id": shops.b.wid, "credits": 70}).status_code == 409
     assert _wallet(shops.b) == 1070
+
+
+def test_costs_show_margin_from_charged_credit(shops, db, make_workspace, make_job, monkeypatch, tmp_path):
+    from app.xvai import api as xvai_api
+    from app.xvai import cost
+    from app.xvai.pipeline.context import JobContext
+
+    monkeypatch.setattr(xvai_api, "JOBS_ROOT", tmp_path)
+    ws = make_workspace(balance=100)
+    done, failed = make_job(ws), make_job(ws)
+    for job in (done, failed):
+        credit.hold(db, ws.id, job.id, 10)
+    credit.settle_job(db, done.id, "done", 8)  # giữ 10, thu 8
+    db.get(Job, failed.id).status = "failed"  # còn giữ credit, chưa phải doanh thu
+    db.flush()
+    cost.record(JobContext.create(tmp_path / str(ws.id), {}, job_id=str(done.id)), "motion", "motion", usd=0.1)
+    data = shops.make_admin().get("/api/app/admin/costs").json()
+    by_id = {j["id"]: j for j in data["jobs"]}
+    chi = round(0.1 * cost.load_prices()["usd_to_vnd"])
+    assert by_id[str(done.id)]["revenue_vnd"] == 8000
+    assert by_id[str(done.id)]["margin_vnd"] == 8000 - chi
+    assert by_id[str(failed.id)]["revenue_vnd"] == 0
+    assert data["total"]["margin_vnd"] == sum(j["margin_vnd"] for j in data["jobs"])

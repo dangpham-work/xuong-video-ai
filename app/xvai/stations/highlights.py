@@ -73,6 +73,27 @@ def _energy(levels: list[float], a: float, b: float) -> float:
     return (sum(part) / max(1, len(part)) - mean) / spread
 
 
+def split_sentences(segments: list[dict], max_seconds: float = 8.0, pause: float = 0.7) -> list[dict]:
+    """Whisper có khi trả một đoạn dài 30 giây: tách theo dấu câu, chỗ nghỉ, hoặc quá dài,
+    để đoạn cắt bắt đầu và kết thúc đúng ranh giới câu."""
+    out: list[dict] = []
+    for seg in segments:
+        words = seg.get("words") or []
+        if not words:
+            out.append(seg)
+            continue
+        group: list[dict] = []
+        for i, w in enumerate(words):
+            group.append(w)
+            nxt = words[i + 1] if i + 1 < len(words) else None
+            if (nxt is None or w["w"][-1] in ".!?" or nxt["start"] - w["end"] >= pause
+                    or nxt["end"] - group[0]["start"] > max_seconds):
+                out.append({"src": seg["src"], "start": group[0]["start"], "end": w["end"],
+                            "text": " ".join(x["w"] for x in group), "words": group})
+                group = []
+    return out
+
+
 def _windows_from_speech(segments: list[dict], duration: float, lo: float, hi: float) -> list[dict]:
     conf = load_config()
     windows = []
@@ -132,13 +153,17 @@ def pick_enough(windows: list[dict], count: int, lo: float, hi: float) -> list[d
 
 
 def _headline_fallback(text: str, limit: int) -> str:
-    sentences = [s.strip() for s in re.split(r"[.!?\n]+", text) if s.strip()] or [text.strip()]
-    best = max(sentences, key=keyword_score) if text.strip() else ""
-    if not best:
+    """Câu, hoặc chuỗi vế câu liền nhau, nhiều từ khóa nhất mà vừa `limit` ký tự."""
+    options: list[str] = []
+    for sentence in re.split(r"[.!?]+(?=\s|$)|\n+", text):
+        clauses = [c.strip() for c in re.split(r",\s+", sentence) if c.strip(" ,")]
+        options += [", ".join(clauses[i:j]) for i in range(len(clauses)) for j in range(i + 1, len(clauses) + 1)]
+    if not options:
         return "Xem ngay kẻo lỡ"
+    fits = [o for o in options if len(o) <= limit]
+    best = max(fits or options, key=lambda o: (keyword_score(o), len(o) if fits else -len(o)))
     if len(best) > limit:
-        cut = best[: limit - 1].rsplit(" ", 1)[0]
-        best = cut + "…"
+        best = best[: limit - 1].rsplit(" ", 1)[0] + "…"
     return best[:1].upper() + best[1:]
 
 
@@ -176,7 +201,7 @@ def run_highlights(ctx: JobContext, params: dict) -> StationResult:
         if duration < lo:
             notes.append(f"«{item['original_name']}» ngắn hơn {lo:g} giây, bỏ qua")
             continue
-        speech = [s for s in segments if s["src"] == item["path"]]
+        speech = split_sentences([s for s in segments if s["src"] == item["path"]])
         found = _windows_from_speech(speech, duration, lo, hi) if speech else []
         if not found:
             found = _windows_fixed(duration, lo, hi)

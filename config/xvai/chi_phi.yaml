@@ -3,3 +3,6 @@
 gpu_usd_per_hour: 0.29        # RTX 2000 Ada trên RunPod (giá Đăng thuê ngày 08/12/2026, cần kiểm lại)
 llm_usd_per_call: 0.002       # ước tính một lần gọi LLM cỡ nhỏ; thay bằng số đo từ hóa đơn
 usd_to_vnd: 25500
+# Tự bật/tắt pod RunPod (app/xvai/gpu_pod.py), chỉ khi đặt RUNPOD_API_KEY và XVAI_RUNPOD_POD_ID.
+gpu_start_timeout: 300        # giây chờ pod bật và dịch vụ trả lời
+gpu_idle_stop_minutes: 10     # rảnh quá số phút này thì Stop

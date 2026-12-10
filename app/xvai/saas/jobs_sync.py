@@ -48,9 +48,10 @@ def sync_job(db: Session, job_dir: Path) -> None:
         return
     if job is None:
         return
-    outcome = outcome_of(JobContext.load(Path(job_dir)))
+    ctx = JobContext.load(Path(job_dir))
+    outcome = outcome_of(ctx)
     if outcome == "done":
-        credit.settle_job(db, job.id, "done", job.credits_held)
+        credit.settle_job(db, job.id, "done", credit.actual(ctx, job.credits_held))
     elif outcome == "failed" and job.status != "done":
         job.status = "failed"
         db.flush()

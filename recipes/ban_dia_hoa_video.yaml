@@ -4,6 +4,7 @@ description: Dịch lời, lồng giọng Việt khớp thời lượng và làm
 inputs:
   - {key: video, label: "File video (tối đa 10 phút)", type: files, required: false}
   - {key: video_links, label: "Hoặc link video", type: textarea, required: false}
+  - {key: duration, label: "Độ dài video gốc, tối đa (giây)", type: number, default: 60, min: 10, max: 600}
   - {key: rights, label: "Tôi sở hữu video này hoặc được chủ sở hữu cho phép dịch và đăng lại", type: checkbox, required: true, default: false}
   - key: source_language
     label: "Ngôn ngữ gốc"
@@ -14,7 +15,7 @@ inputs:
   - {key: remove_subtitle, label: "Xóa phụ đề cứng ở đáy khung (tốn thêm credit)", type: checkbox, default: false}
   - {key: ai_label, label: "Gắn nhãn Video có sử dụng AI", type: checkbox, default: true}
 steps:
-  - {use: ingest, with: {files: "${inputs.video}", links: "${inputs.video_links}"}}
+  - {use: ingest, with: {files: "${inputs.video}", links: "${inputs.video_links}", max_duration: "${inputs.duration}"}}
   - {use: transcribe, with: {language: "${inputs.source_language}"}}
   - {use: translate, with: {rights: "${inputs.rights}"}}
   - {use: dub, with: {voice: "${inputs.voice}"}}

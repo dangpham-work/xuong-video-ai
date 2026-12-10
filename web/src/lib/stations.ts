@@ -11,6 +11,20 @@ const NAMES: Record<string, string> = {
   plan_sales: "Lên bố cục video",
   render: "Dựng video",
   export: "Xuất file",
+  reframe: "Bám khuôn mặt",
+  highlights: "Chọn đoạn hay",
+  plan_talking: "Lên bố cục video",
+  plan_clips: "Lên bố cục clip",
+  studio: "Dựng phông studio",
+  motion: "Tạo cảnh chuyển động",
+  portrait: "Nhận chân dung",
+  lipsync: "Nhép môi",
+  plan_avatar: "Lên bố cục video",
+  translate: "Dịch lời",
+  dub: "Lồng tiếng Việt",
+  separate_audio: "Tách nhạc nền",
+  desub: "Xóa phụ đề cũ",
+  plan_localize: "Lên bố cục video",
 };
 
 export const stationName = (id: string) => NAMES[id] ?? id;

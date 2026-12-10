@@ -22,6 +22,17 @@ services:
     environment: *staging-env
   worker-cpu:
     environment: *staging-env
+  # Mỗi giờ: hoàn credit job lỗi quá hạn, xóa file khách quá hạn lưu.
+  cleanup:
+    image: xvai-app:local
+    volumes:
+      - ./:/MoneyPrinterTurbo
+    command: ["python3", "-m", "app.xvai.saas.cleanup", "--every", "3600"]
+    environment: *staging-env
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
   postgres:
     environment:
       POSTGRES_PASSWORD: ${XVAI_PG_PASSWORD:?Thiếu XVAI_PG_PASSWORD}

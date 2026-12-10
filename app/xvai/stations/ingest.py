@@ -247,6 +247,11 @@ def run_ingest(ctx: JobContext, params: dict) -> StationResult:
 
     for item in rejected:
         notes.append(f"Bỏ «{item['name']}»: {item['reason_vi']}")
+    limit = params.get("max_duration")
+    if limit:
+        length = sum(m["duration"] for m in media)
+        if length > float(limit) + 1:
+            raise StationError(f"Video dài {length:.0f} giây, hơn mức {float(limit):.0f} giây đã chọn")
     ctx.data["ingest"] = {"media": media, "rejected": rejected}
     logger.bind(job_id=ctx.job_id, station="ingest").info(
         "nhận {} nguồn, bỏ {}", len(media), len(rejected)

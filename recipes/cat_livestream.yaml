@@ -8,7 +8,7 @@ inputs:
   - {key: cut_silence, label: "Cắt khoảng lặng trong clip", type: checkbox, default: true}
   - {key: ai_label, label: "Gắn nhãn Video có sử dụng AI", type: checkbox, default: false}
 steps:
-  - {use: ingest, with: {files: "${inputs.video}", links: "${inputs.video_links}"}}
+  - {use: ingest, with: {files: "${inputs.video}", links: "${inputs.video_links}", max_duration: 7200}}
   - {use: transcribe}
   - {use: highlights, with: {count: "${inputs.variants}"}}
   - {use: reframe}

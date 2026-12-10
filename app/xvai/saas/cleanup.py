@@ -1,6 +1,7 @@
-"""Dọn file và hoàn credit job lỗi quá hạn (T2.8). Chạy định kỳ: `python -m app.xvai.saas.cleanup`.
+"""Dọn file và hoàn credit job lỗi quá hạn (T2.8). Chạy một lần: `python -m app.xvai.saas.cleanup`;
+lặp mỗi N giây: thêm `--every N` (dịch vụ `cleanup` trong compose.staging.yaml).
 
-- `workspace_temp/` của job quá `temp_days` ngày: xóa.
+- `workspace_temp/` và `uploads/` (clip gốc của khách) của job quá `temp_days` ngày: xóa.
 - `output/` quá thời hạn lưu theo gói của workspace (`output_days`): xóa.
 - Job lỗi quá `failed_refund_hours` giờ chưa chạy tiếp: hủy và hoàn 100% credit (T2.4).
 Thông số ở `config/xvai/luu_tru.yaml`. Tuổi job tính từ `jobs.created_at`.
@@ -10,6 +11,7 @@ from __future__ import annotations
 
 import shutil
 import sys
+import time
 import uuid
 from datetime import UTC, datetime, timedelta
 from functools import lru_cache
@@ -54,8 +56,11 @@ def run(db: Session, root: Path, now: datetime | None = None) -> dict:
             if job is None:
                 continue
             age = now - job.created_at
-            if age > timedelta(days=int(conf["temp_days"])) and (job_dir / "workspace_temp").exists():
-                shutil.rmtree(job_dir / "workspace_temp", ignore_errors=True)
+            # uploads/ là clip gốc của khách: xóa cùng hạn file trung gian (trang Chính sách bảo mật).
+            stale = [job_dir / d for d in ("workspace_temp", "uploads") if (job_dir / d).exists()]
+            if age > timedelta(days=int(conf["temp_days"])) and stale:
+                for path in stale:
+                    shutil.rmtree(path, ignore_errors=True)
                 report["temp_removed"] += 1
             if age > keep_output and (job_dir / "output").exists():
                 shutil.rmtree(job_dir / "output", ignore_errors=True)
@@ -69,7 +74,19 @@ def run(db: Session, root: Path, now: datetime | None = None) -> dict:
     return report
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] != ["--every"]:
+        return _once()
+    while True:  # lỗi một lượt (Postgres khởi động lại) không làm dừng các lượt sau
+        try:
+            _once()
+        except Exception as err:
+            logger.error("dọn dẹp lỗi, sẽ thử lại: {}", str(err)[:300])
+        time.sleep(max(60, int(argv[1])))
+
+
+def _once() -> int:
     from app.xvai import api as xvai_api
     from app.xvai.saas.db import session_scope
 

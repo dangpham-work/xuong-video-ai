@@ -107,3 +107,26 @@ def test_recipe_renders_clips(tmp_path, media, monkeypatch):
         assert (info["width"], info["height"]) == (1080, 1920) and info["has_audio"]
         assert 14 <= info["duration"] <= 61
     assert "điểm" in (ctx.job_dir / "output" / "bao_cao.md").read_text("utf-8")
+
+
+def test_headline_does_not_split_inside_price():
+    text = "Giá chỉ 199.000, mua 2 giảm 50%. Rẻ hơn mình nghĩ nhiều"
+    assert hl._headline_fallback(text, 42) == "Giá chỉ 199.000, mua 2 giảm 50%"
+
+
+def test_long_whisper_segment_is_split_into_sentences():
+    words = []
+    for i in range(60):  # một đoạn 30 giây, dấu chấm sau mỗi 10 từ; "199.000" không phải cuối câu
+        w = "199.000" if i % 10 == 3 else f"từ{i}" + ("." if i % 10 == 9 else "")
+        words.append({"w": w, "start": i * 0.5, "end": i * 0.5 + 0.4})
+    out = hl.split_sentences([{"src": "v.mp4", "start": 0, "end": 30, "text": "x", "words": words}])
+    assert len(out) == 6
+    assert out[1]["start"] == 5.0 and out[0]["text"].endswith("từ9.")
+    no_words = [{"src": "v.mp4", "start": 0, "end": 5, "text": "a", "words": []}]
+    assert hl.split_sentences(no_words) == no_words
+
+
+def test_headline_picks_clause_with_offer_when_sentence_is_long():
+    text = "Giặn máy thoải mái, không bị nhăn nhiều, giá chỉ 199.000, mua 2 giảm 50%, rẻ hơn mình nghĩ nhiều lắm"
+    head = hl._headline_fallback(text, 42)
+    assert "199.000" in head and "giảm 50%" in head and len(head) <= 42 and "…" not in head
