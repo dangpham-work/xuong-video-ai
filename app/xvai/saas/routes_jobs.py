@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from app.xvai import api as xvai_api
 from app.xvai import voice_clone
 from app.xvai.pipeline.context import UnsafePathError, job_busy
-from app.xvai.saas import credit
+from app.xvai.saas import credit, plans
 from app.xvai.saas.deps import current_user, get_db
 from app.xvai.saas.models import CreditLedger, Job, Membership, User, Wallet, Workspace
 from app.xvai.saas.scope import WorkspaceScope, require_member
@@ -84,6 +84,8 @@ def get_recipe(recipe_id: str, scope: WorkspaceScope = Depends(require_member)):
 
 @router.post("/w/{wid}/jobs", summary="Tạo job từ công thức")
 async def create_job(request: Request, scope: WorkspaceScope = Depends(require_member)):
+    if reason := plans.blocked_reason(scope.workspace):
+        raise HTTPException(402, reason)
     form = await request.form()
     recipe = _recipe_on_sale(str(form.get("recipe_id") or ""))
     job_id = uuid.uuid4()

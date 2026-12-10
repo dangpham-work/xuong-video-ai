@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from app.xvai import api as xvai_api
 from app.xvai.cost import load_prices
-from app.xvai.saas import credit
+from app.xvai.saas import credit, payments, plans
 from app.xvai.saas.deps import current_user, get_db
 from app.xvai.saas.models import CreditLedger, Job, Membership, Payment, User, Wallet, Workspace
 from app.xvai.saas.scope import parse_uuid
@@ -45,8 +45,11 @@ class LockRequest(BaseModel):
 
 
 class ResolveRequest(BaseModel):
+    """Cho biết `credits` (nạp lẻ) hoặc `plan_id` (mở gói, credit lấy theo gói)."""
+
     workspace_id: str
-    credits: int
+    credits: int = 0
+    plan_id: str | None = None
 
 
 def _workspace(db: Session, wid: str) -> Workspace:
@@ -66,7 +69,7 @@ def overview(admin: User = Depends(require_admin), db: Session = Depends(get_db)
         "failed_jobs": [{"id": str(j.id), "workspace_id": str(j.workspace_id), "workspace_name": name,
                          "recipe_id": j.recipe_id, "created_at": j.created_at.isoformat()} for j, name in jobs],
         "review_payments": [{"id": str(p.id), "code": p.code, "amount_vnd": p.amount_vnd,
-                             "workspace_id": str(p.workspace_id) if p.workspace_id else None,
+                             "workspace_id": str(p.workspace_id) if p.workspace_id else None, "plan_id": p.plan_id,
                              "content": str((p.raw or {}).get("content", ""))[:200],
                              "created_at": p.created_at.isoformat()} for p in pays],
     }
@@ -150,18 +153,25 @@ def lock(uid: str, body: LockRequest, admin: User = Depends(require_admin), db: 
     return {"id": str(user.id), "locked": user.locked_at is not None}
 
 
-@router.post("/payments/{pid}/resolve", summary="Đối soát: cộng credit cho giao dịch chờ xử lý")
+@router.post("/payments/{pid}/resolve", summary="Đối soát: cộng credit hoặc mở gói cho giao dịch chờ xử lý")
 def resolve(pid: str, body: ResolveRequest, admin: User = Depends(require_admin), db: Session = Depends(get_db)):
     pay = db.scalar(select(Payment).where(Payment.id == parse_uuid(pid, "Không tìm thấy giao dịch")).with_for_update())
     if pay is None:
         raise HTTPException(404, "Không tìm thấy giao dịch")
     if pay.status != "review":
         raise HTTPException(409, "Giao dịch này đã được xử lý")
-    if body.credits <= 0:
+    credits = body.credits
+    if body.plan_id:
+        try:
+            credits = int(plans.get(body.plan_id)["credits"])
+        except plans.UnknownPlan:
+            raise HTTPException(422, "Không có gói này") from None
+    if credits <= 0:
         raise HTTPException(422, "Số credit phải lớn hơn 0")
     ws = _workspace(db, body.workspace_id)
-    pay.workspace_id, pay.credits, pay.status, pay.paid_at = ws.id, body.credits, "paid", datetime.now(UTC)
-    credit.topup(db, ws.id, body.credits, payment_id=pay.id)
+    pay.workspace_id, pay.credits, pay.plan_id = ws.id, credits, body.plan_id
+    pay.status, pay.paid_at = "paid", datetime.now(UTC)
+    payments.apply_paid(db, pay)
     db.commit()
-    logger.info("admin {} đối soát giao dịch {} -> workspace {} ({} credit)", admin.id, pay.id, ws.id, body.credits)
+    logger.info("admin {} đối soát giao dịch {} -> workspace {} ({} credit)", admin.id, pay.id, ws.id, credits)
     return {"id": str(pay.id), "status": pay.status, "balance": credit.balance_of(db, ws.id)}

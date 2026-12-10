@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from app.xvai import api as xvai_api
 from app.xvai.pipeline.context import JOB_FILE, JobContext
 from app.xvai.saas.deps import current_user, get_db
-from app.xvai.saas.models import Job, Membership, User
+from app.xvai.saas.models import Job, Membership, User, Workspace
 from app.xvai.voice_clone import VOICES_DIR
 
 NOT_FOUND_WS = "Không có workspace này"
@@ -38,6 +38,10 @@ class WorkspaceScope:
     user: User
     role: str
     db: Session
+
+    @property
+    def workspace(self) -> Workspace:
+        return self.db.get(Workspace, self.workspace_id)
 
     @property
     def jobs_root(self) -> Path:

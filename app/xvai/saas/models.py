@@ -48,6 +48,7 @@ class User(Base):
     password_hash: Mapped[str] = mapped_column(Text, nullable=False)
     role: Mapped[str] = mapped_column(String(16), nullable=False, default="user", server_default="user")
     locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    email_verified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _now()
 
 
@@ -63,6 +64,30 @@ class UserSession(Base):
     created_at: Mapped[datetime] = _now()
 
 
+class EmailToken(Base):
+    """Mã dùng một lần gửi qua email (T4.2). `id` là SHA-256 của mã, không lưu mã gốc."""
+
+    __tablename__ = "email_tokens"
+    __table_args__ = (CheckConstraint(_in("purpose", ("verify", "reset")), name="ck_email_tokens_purpose"),
+                      Index("ix_email_tokens_user", "user_id", "purpose", "created_at"))
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False)
+    purpose: Mapped[str] = mapped_column(String(16), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = _now()
+
+
+class TrialClaim(Base):
+    """Hộp thư đã dùng thử. Chỉ lưu bản băm, giữ lại cả khi tài khoản bị xóa."""
+
+    __tablename__ = "trial_claims"
+
+    mailbox: Mapped[str] = mapped_column(String(64), primary_key=True)
+    created_at: Mapped[datetime] = _now()
+
+
 class Workspace(Base):
     __tablename__ = "workspaces"
     __table_args__ = (CheckConstraint(_in("plan", ("le", "thang")), name="ck_workspaces_plan"),)
@@ -70,6 +95,8 @@ class Workspace(Base):
     id: Mapped[uuid.UUID] = _uuid_pk()
     name: Mapped[str] = mapped_column(String(120), nullable=False)
     plan: Mapped[str] = mapped_column(String(16), nullable=False, default="le", server_default="le")
+    plan_id: Mapped[str | None] = mapped_column(String(32))  # gói trong goi.yaml (T4.1)
+    plan_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _now()
 
 
@@ -140,6 +167,7 @@ class Payment(Base):
     code: Mapped[str] = mapped_column(String(16), unique=True, nullable=False)
     amount_vnd: Mapped[int] = mapped_column(BigInteger, nullable=False)
     credits: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    plan_id: Mapped[str | None] = mapped_column(String(32))  # có: đơn mua gói; trống: nạp lẻ
     status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending", server_default="pending")
     provider_tx_id: Mapped[str | None] = mapped_column(String(64), unique=True)
     raw: Mapped[dict | None] = mapped_column(JSONB)

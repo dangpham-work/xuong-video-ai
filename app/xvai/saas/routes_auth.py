@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from datetime import UTC, datetime
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.xvai.saas import auth
+from app.xvai.saas import auth, mailer, plans
 from app.xvai.saas.deps import current_user, get_db, is_dev, session_token
 from app.xvai.saas.models import Membership, User, Wallet, Workspace
 
@@ -28,6 +29,18 @@ class Credentials(BaseModel):
 
 class Registration(Credentials):
     workspace_name: str | None = None
+
+
+class TokenBody(BaseModel):
+    token: str
+
+
+class ForgotBody(BaseModel):
+    email: str
+
+
+class ResetBody(TokenBody):
+    password: str
 
 
 def _clean_email(raw: str) -> str:
@@ -60,12 +73,27 @@ def _me(db: Session, user: User) -> dict:
         .order_by(Workspace.created_at)
     ).all()
     return {"id": str(user.id), "email": user.email, "role": user.role,
-            "workspaces": [{"id": str(ws.id), "name": ws.name, "plan": ws.plan, "role": role, "balance": balance}
+            "email_verified": user.email_verified_at is not None,
+            "workspaces": [{"id": str(ws.id), "name": ws.name, "plan": ws.plan, "role": role, "balance": balance,
+                            **plans.view(ws)}
                            for ws, role, balance in rows]}
 
 
+def _mail_verify(db: Session, user: User, tasks: BackgroundTasks) -> bool:
+    token = auth.new_email_token(db, user, "verify")
+    if token is None:
+        return False
+    trial, hours = plans.settings()["trial"], auth.settings()["verify_link_hours"]
+    tasks.add_task(mailer.send_quietly, user.email, "Xác nhận email để dùng thử Xưởng Video AI", (
+        "Chào bạn,\n\nBấm vào link dưới đây để xác nhận email. Shop của bạn được dùng thử "
+        f"{trial['days']} ngày với {trial['credits']} credit (mỗi hộp thư một lần).\n\n"
+        f"{mailer.link('/xac-nhan-email', token)}\n\n"
+        f"Link dùng được trong {hours} giờ. Nếu bạn không tạo tài khoản, hãy bỏ qua thư này.\n"))
+    return True
+
+
 @router.post("/register", status_code=201, summary="Đăng ký (tạo luôn một workspace và ví 0 credit)")
-def register(body: Registration, response: Response, db: Session = Depends(get_db)):
+def register(body: Registration, response: Response, tasks: BackgroundTasks, db: Session = Depends(get_db)):
     email = _clean_email(body.email)
     _check_password(body.password)
     name = unicodedata.normalize("NFC", (body.workspace_name or "").strip())[:120]
@@ -83,6 +111,7 @@ def register(body: Registration, response: Response, db: Session = Depends(get_d
                 Wallet(workspace_id=ws.id, balance=0)])
     db.flush()
     token = auth.new_session(db, user)
+    _mail_verify(db, user, tasks)
     db.commit()  # commit trước khi trả cookie, để cookie không trỏ tới phiên chưa lưu
     _set_cookie(response, token)
     return _me(db, user)
@@ -120,3 +149,54 @@ def logout(request: Request, response: Response, db: Session = Depends(get_db)):
 @router.get("/me", summary="Tài khoản đang đăng nhập và các workspace")
 def me(user: User = Depends(current_user), db: Session = Depends(get_db)):
     return _me(db, user)
+
+
+@router.post("/verify/resend", status_code=202, summary="Gửi lại thư xác nhận email")
+def resend_verify(tasks: BackgroundTasks, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    if user.email_verified_at is not None:
+        raise HTTPException(409, "Email này đã được xác nhận")
+    if not _mail_verify(db, user, tasks):
+        raise HTTPException(429, "Đã gửi nhiều thư, hãy kiểm tra hộp thư rác hoặc thử lại sau một giờ")
+    db.commit()
+    return {"sent": True}
+
+
+@router.post("/verify", summary="Xác nhận email bằng mã trong thư; lần đầu thì mở dùng thử")
+def verify(body: TokenBody, db: Session = Depends(get_db)):
+    user = auth.use_email_token(db, body.token, "verify")
+    if user is None or user.locked_at is not None:
+        raise HTTPException(400, "Link không đúng, đã dùng hoặc đã hết hạn")
+    trial = False
+    if user.email_verified_at is None:
+        user.email_verified_at = datetime.now(UTC)
+        trial = plans.start_trial(db, user)
+    db.commit()
+    return {"trial": trial}
+
+
+@router.post("/forgot", status_code=202, summary="Gửi link đặt lại mật khẩu")
+def forgot(body: ForgotBody, tasks: BackgroundTasks, db: Session = Depends(get_db)):
+    """Luôn trả lời như nhau, để không ai dò được email nào có tài khoản."""
+    email = unicodedata.normalize("NFC", body.email).strip().lower()
+    user = db.scalar(select(User).where(User.email == email))
+    token = auth.new_email_token(db, user, "reset") if user and user.locked_at is None else None
+    if token:
+        minutes = auth.settings()["reset_link_minutes"]
+        tasks.add_task(mailer.send_quietly, user.email, "Đặt lại mật khẩu Xưởng Video AI", (
+            "Chào bạn,\n\nBấm vào link dưới đây để đặt mật khẩu mới:\n\n"
+            f"{mailer.link('/dat-lai-mat-khau', token)}\n\n"
+            f"Link dùng được trong {minutes} phút. Nếu bạn không yêu cầu, hãy bỏ qua thư này, mật khẩu không đổi.\n"))
+    db.commit()
+    return {"sent": True}
+
+
+@router.post("/reset", status_code=204, summary="Đặt mật khẩu mới bằng mã trong thư")
+def reset(body: ResetBody, db: Session = Depends(get_db)):
+    _check_password(body.password)
+    user = auth.use_email_token(db, body.token, "reset")
+    if user is None or user.locked_at is not None:
+        raise HTTPException(400, "Link không đúng, đã dùng hoặc đã hết hạn")
+    user.password_hash = auth.hash_password(body.password)
+    auth.revoke_all_sessions(db, user)
+    db.commit()
+    auth.login_limiter.clear_email(str(user.email).lower())
