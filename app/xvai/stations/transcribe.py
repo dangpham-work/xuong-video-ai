@@ -83,10 +83,14 @@ def run_transcribe(ctx: JobContext, params: dict) -> StationResult:
     targets = [m for m in current_media(ctx) if m.get("kind") == "video" and m.get("has_audio")]
     segments: list[dict] = []
     notes: list[str] = []
+    detected: list[str] = []
     ctx.data["transcribe"] = {"segments": segments}
     if not targets:
         return StationResult()
 
+    # language: "vi" (mặc định trong YAML), mã khác, hoặc "auto" để Whisper tự nhận (bản địa hóa M10).
+    language = str(params.get("language") or conf["language"])
+    language = None if language == "auto" else language
     name, device, compute = choose_model(conf)
     try:
         model = load_model(name, device, compute, allow_download=bool(conf.get("allow_download")))
@@ -96,14 +100,15 @@ def run_transcribe(ctx: JobContext, params: dict) -> StationResult:
 
     for item in targets:
         try:
-            result, _info = model.transcribe(
+            result, info = model.transcribe(
                 str(ctx.resolve(item["path"])),
-                language=conf["language"],
+                language=language,
                 word_timestamps=True,
                 initial_prompt=conf.get("initial_prompt") or None,
                 vad_filter=bool(conf.get("vad_filter", True)),
                 beam_size=int(conf.get("beam_size", 5)),
             )
+            detected.append(getattr(info, "language", None) or "")
             for seg in result:
                 text = to_nfc(seg.text).strip()
                 if text:
@@ -111,6 +116,8 @@ def run_transcribe(ctx: JobContext, params: dict) -> StationResult:
                                      "end": round(float(seg.end), 3), "text": text, "words": _words(seg)})
         except Exception as err:  # một clip lỗi không làm hỏng cả job
             notes.append(f"Không chép lời được «{item['original_name']}»: {str(err)[:200]}")
+    if language is None and detected:
+        ctx.data["transcribe"]["language"] = max(set(detected), key=detected.count)
     log.info("chép lời {} đoạn từ {} clip", len(segments), len(targets))
     return StationResult(notes=notes)
 

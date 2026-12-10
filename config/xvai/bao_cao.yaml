@@ -10,6 +10,8 @@ fallbacks:
   giong_du_phong: "dùng giọng dự phòng cho một số câu"
   khong_tai_link: "bỏ link video (máy chủ chưa cài yt-dlp)"
   syllable: "chia mốc phụ đề theo âm tiết"
+  khong_phu_de: "không có phụ đề (chưa chép được lời)"
+  giua_khung: "giữ khung giữa (không thấy mặt người)"
   mau_hook_can_canh: "đổi sang mẫu Hook cận cảnh (không đủ nguồn để so sánh)"
 status:
   done: "xong"

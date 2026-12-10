@@ -58,7 +58,8 @@ Kiểm ngày 05/12/2026 qua Hugging Face API (trọng số) và GitHub API (code
 | FLUX.1 [schnell] | Apache-2.0 | Được | |
 | Wan2.2 | Apache-2.0 | Được | |
 | YOLOv8 (ultralytics) | AGPL-3.0 | Rủi ro cao: dùng trong dịch vụ mạng thì phải công khai mã, hoặc mua giấy phép | Thay bằng MediaPipe |
-| MediaPipe | Apache-2.0 | Được | |
+| MediaPipe | Apache-2.0 | Được | Chưa cài; đang dùng YuNet |
+| YuNet (`face_detection_yunet_2023mar.onnx`, opencv_zoo) | MIT | Được | Dò mặt cho `reframe`, để sẵn ở `resource/xvai/`. Kiểm 10/12/2026 theo file LICENSE của model |
 | MuseTalk | MIT | Được | Các model phụ đi kèm cần kiểm khi làm |
 | LatentSync 1.6 | Code Apache-2.0, trọng số OpenRAIL++ | Được, kèm điều khoản cấm dùng sai mục đích | |
 | Demucs | MIT | Được | |

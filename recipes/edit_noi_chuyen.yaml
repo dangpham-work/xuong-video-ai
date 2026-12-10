@@ -1,0 +1,18 @@
+id: edit_noi_chuyen
+title: Tự động edit video nói chuyện
+description: Cắt khoảng lặng, zoom theo nhịp, khung dọc bám mặt và phụ đề cho video bạn quay nói trước camera
+inputs:
+  - {key: video, label: "Video quay nói chuyện", type: files, required: true}
+  - {key: title, label: "Tiêu đề 3 giây đầu (tùy chọn)", type: text, required: false}
+  - {key: zoom, label: "Zoom theo nhịp (punch-in)", type: checkbox, default: true}
+  - {key: captions, label: "Phụ đề chạy chữ theo lời nói", type: checkbox, default: true}
+  - {key: ai_label, label: "Gắn nhãn Video có sử dụng AI", type: checkbox, default: false}
+steps:
+  - {use: ingest, with: {files: "${inputs.video}"}}
+  - {use: silence_cut}
+  - {use: transcribe, when: "${inputs.captions}"}
+  - {use: reframe}
+  - use: plan_talking
+    with: {title: "${inputs.title}", zoom: "${inputs.zoom}", ai_label: "${inputs.ai_label}"}
+  - {use: render}
+  - {use: export, with: {ai_label: "${inputs.ai_label}"}}
