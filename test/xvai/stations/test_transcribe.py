@@ -151,6 +151,7 @@ def test_language_choice_sent_and_recorded(ctx, tmp_path, monkeypatch, chosen, s
     assert ctx.data["transcribe"]["language"] == recorded
 
 
+@pytest.mark.ffmpeg
 def test_long_video_is_transcribed_in_chunks_cut_at_silence(ctx, tmp_path, monkeypatch):
     """Một giờ livestream từng làm Whisper ăn hơn 4 GB RAM: chỉ đưa từng khúc, cắt ở chỗ im."""
     _ingest(ctx, tmp_path)

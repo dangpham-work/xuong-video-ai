@@ -55,6 +55,7 @@ def _add(shop, path, name="Giọng chị Lan", consent="true"):
                            files={"file": ("ghi am.m4a", fh, "audio/mp4")})
 
 
+@pytest.mark.ffmpeg
 def test_add_list_delete(shops, heard, tmp_path, db):
     r = _add(shops.a, _record(tmp_path / "s.mp3", 12))
     assert r.status_code == 201, r.text
@@ -68,6 +69,7 @@ def test_add_list_delete(shops, heard, tmp_path, db):
     assert not sample.exists() and db.query(Voice).count() == 0
 
 
+@pytest.mark.ffmpeg
 def test_rejects_without_consent(shops, heard, tmp_path, db):
     good = _record(tmp_path / "s.mp3")
     assert _add(shops.a, good, consent="false").status_code == 422
@@ -90,6 +92,7 @@ def test_rejects_without_consent(shops, heard, tmp_path, db):
 def test_consent_sentence(text, ok):
     assert voice_clone._is_consent(text) is ok
 
+@pytest.mark.ffmpeg
 def test_refuses_when_consent_cannot_be_checked(shops, monkeypatch, tmp_path, db):
     def missing(*a, **k):
         raise transcribe.ModelMissingError("không có model")
@@ -99,6 +102,7 @@ def test_refuses_when_consent_cannot_be_checked(shops, monkeypatch, tmp_path, db
     assert db.query(Voice).count() == 0
 
 
+@pytest.mark.ffmpeg
 def test_rejects_short_fake_and_playlist_files(shops, heard, tmp_path):
     assert "quá ngắn" in _add(shops.a, _record(tmp_path / "s.mp3", 1)).json()["detail"]
     secret = _record(tmp_path / "bi-mat.wav")
@@ -110,12 +114,14 @@ def test_rejects_short_fake_and_playlist_files(shops, heard, tmp_path):
         assert _add(shops.a, bad).status_code == 422
 
 
+@pytest.mark.ffmpeg
 def test_limit_per_workspace(shops, heard, tmp_path, monkeypatch):
     monkeypatch.setitem(voice_clone.settings(), "max_per_workspace", 1)
     path = _record(tmp_path / "s.mp3")
     assert [_add(shops.a, path).status_code for _ in range(2)] == [201, 409]
 
 
+@pytest.mark.ffmpeg
 def test_other_shop_cannot_see_delete_or_use(shops, heard, tmp_path, db):
     vid = _add(shops.a, _record(tmp_path / "s.mp3")).json()["id"]
     client, wid = shops.b
