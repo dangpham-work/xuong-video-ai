@@ -12,6 +12,7 @@ Logic nghiệp vụ nằm ở đây, bộ dựng chỉ đọc Timeline:
 from __future__ import annotations
 
 import math
+import os
 import random
 import shutil
 from pathlib import Path
@@ -40,6 +41,12 @@ def _shots(ctx: JobContext, media: list[dict]) -> list[dict]:
         return shots
     return [{"src": m["path"], "in": 0.0, "out": IMAGE_SHOT if m["kind"] == "image" else m["duration"],
              "kind": m["kind"], "crop_x": 0.5, "score": 0.0} for m in media]
+
+
+def music_dir(params: dict) -> Path:
+    """Thư mục nhạc nền. Production đặt `XVAI_MUSIC_DIR` trỏ tới nhạc có quyền dùng thương mại,
+    vì nhạc kèm repo gốc không rõ giấy phép (docs/xvai/hướng-dẫn-triển-khai.md)."""
+    return Path(params.get("music_dir") or os.environ.get("XVAI_MUSIC_DIR") or DEFAULT_MUSIC_DIR)
 
 
 def _songs(music_dir: Path) -> list[Path]:
@@ -174,7 +181,7 @@ def run_plan_sales(ctx: JobContext, params: dict) -> StationResult:
     shots = _shots(ctx, media)
     rooms = {m["path"]: (math.inf if m["kind"] == "image" else float(m["duration"])) for m in media}
     planner = _Planner(tpl, shots, rooms)
-    songs = _songs(Path(params.get("music_dir") or DEFAULT_MUSIC_DIR))
+    songs = _songs(music_dir(params))
     if not songs:
         notes.append("Không có bài nhạc nào trong thư mục nhạc, video không có nhạc nền")
     song_offset = random.Random(ctx.job_id).randrange(len(songs)) if songs else 0
