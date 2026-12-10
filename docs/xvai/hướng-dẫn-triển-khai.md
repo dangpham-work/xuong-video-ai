@@ -9,7 +9,7 @@ Viết ngày 10/12/2026. Dành cho Đăng: làm theo thứ tự từ trên xuố
 | Video bán hàng từ clip thật (`ban_hang_tu_clip`) | Đã nghiệm thu GĐ1 và GĐ2 (13/13 tiêu chí, Playwright 12/12) | **Được**, sau khi làm xong mục 1–6 |
 | Edit video nói chuyện (`edit_noi_chuyen`), cắt livestream (`cat_livestream`) | Chạy thật trên CPU với Whisper `small` (10/12/2026); Whisper `small` còn nghe sai vài từ | Bán thử được, sau khi Đăng xem video thật; nên có GPU để dùng `large-v3` |
 | Video từ ảnh (`anh_thanh_video`) | Chạy được trên CPU; ảnh giữ nền gốc, chuyển động là zoom chậm | Bán thử được; tách nền và chuyển động AI cần GPU |
-| Lồng tiếng Việt (`ban_dia_hoa_video`) | Test với LLM giả; chưa thử LLM và video thật | Chưa, cần khóa LLM và Đăng nghe thử |
+| Lồng tiếng Việt (`ban_dia_hoa_video`) | Lồng tiếng chạy thật với giọng VieNeu (nguồn tiếng Việt); bước dịch mới test với LLM giả | Chưa, cần khóa LLM và Đăng nghe thử |
 | Nhân vật ảo (`avatar_ban_hang`) | Không có GPU thì nhân vật **không nhép môi** | Chưa, nên ẩn tới khi có dịch vụ nhép môi |
 
 Ẩn một công thức: xóa file tương ứng trong `recipes/` trên máy chủ (giữ lại bản gốc trong Git).

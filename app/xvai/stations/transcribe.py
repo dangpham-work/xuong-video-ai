@@ -116,8 +116,7 @@ def run_transcribe(ctx: JobContext, params: dict) -> StationResult:
                                      "end": round(float(seg.end), 3), "text": text, "words": _words(seg)})
         except Exception as err:  # một clip lỗi không làm hỏng cả job
             notes.append(f"Không chép lời được «{item['original_name']}»: {str(err)[:200]}")
-    if language is None and detected:
-        ctx.data["transcribe"]["language"] = max(set(detected), key=detected.count)
+    ctx.data["transcribe"]["language"] = language or (max(set(detected), key=detected.count) if detected else None)
     log.info("chép lời {} đoạn từ {} clip", len(segments), len(targets))
     return StationResult(notes=notes)
 
