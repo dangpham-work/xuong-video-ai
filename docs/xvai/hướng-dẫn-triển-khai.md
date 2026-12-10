@@ -7,7 +7,12 @@ Viết ngày 10/12/2026. Dành cho Đăng: làm theo thứ tự từ trên xuố
 | Công thức | Trạng thái | Bán được chưa |
 | :--- | :--- | :--- |
 | Video bán hàng từ clip thật (`ban_hang_tu_clip`) | Đã nghiệm thu GĐ1 và GĐ2 (13/13 tiêu chí, Playwright 12/12) | **Được**, sau khi làm xong mục 1–6 |
-| Năm công thức còn lại | Đang làm (Kế hoạch 3), chạy được bản CPU, bản AI thật cần máy GPU | Bật dần khi qua nghiệm thu |
+| Edit video nói chuyện (`edit_noi_chuyen`), cắt livestream (`cat_livestream`) | Chạy thật trên CPU với Whisper `small` (10/12/2026); Whisper `small` còn nghe sai vài từ | Bán thử được, sau khi Đăng xem video thật; nên có GPU để dùng `large-v3` |
+| Video từ ảnh (`anh_thanh_video`) | Chạy được trên CPU; ảnh giữ nền gốc, chuyển động là zoom chậm | Bán thử được; tách nền và chuyển động AI cần GPU |
+| Lồng tiếng Việt (`ban_dia_hoa_video`) | Test với LLM giả; chưa thử LLM và video thật | Chưa, cần khóa LLM và Đăng nghe thử |
+| Nhân vật ảo (`avatar_ban_hang`) | Không có GPU thì nhân vật **không nhép môi** | Chưa, nên ẩn tới khi có dịch vụ nhép môi |
+
+Ẩn một công thức: xóa file tương ứng trong `recipes/` trên máy chủ (giữ lại bản gốc trong Git).
 
 Đề xuất: mở bán bản `ban_hang_tu_clip` trước cho 10–20 shop thử, thu phản hồi, rồi mới bật thêm công thức.
 
@@ -23,7 +28,8 @@ Viết ngày 10/12/2026. Dành cho Đăng: làm theo thứ tự từ trên xuố
 | 6 | **Email quản trị** (tài khoản Đăng tự đăng ký trên web) | Mở trang `/quan-tri` | | |
 | 7 | **Giấy tờ kinh doanh** | Thu tiền hợp pháp, xuất hóa đơn | Xem mục 7 | |
 | 8 | Nơi chép bản sao lưu ra khỏi máy chủ | Máy chủ hỏng vẫn còn dữ liệu ví và giao dịch | Ổ đám mây hoặc kho kiểu S3 | |
-| 9 | (Sau) Máy GPU hoặc khóa fal.ai | Bật bản AI thật cho 5 công thức mới | Xem mục 8 | |
+| 9 | **Nhạc nền có quyền dùng thương mại** (vài file mp3) | 29 bài kèm repo gốc lấy từ YouTube (README cũ của repo gốc ghi vậy), **không được dùng để bán** | Mua gói nhạc có giấy phép thương mại, hoặc nhạc CC0; chép vào `storage/nhac_ban_quyen/`. Để trống thì video không có nhạc | |
+| 10 | (Sau) Máy GPU hoặc khóa fal.ai | Bật bản AI thật cho 5 công thức mới | Xem mục 8 | |
 
 Không gửi khóa, mật khẩu hay số tài khoản vào chat với AI. Đăng tự gõ chúng vào file `.env` trên máy chủ.
 
@@ -36,8 +42,10 @@ Chạy trên máy chủ, với quyền `sudo`:
 curl -fsSL https://get.docker.com | sudo sh
 sudo usermod -aG docker $USER          # cho user hiện tại dùng docker không cần sudo; đăng nhập lại
 sudo ufw allow OpenSSH && sudo ufw allow 80 && sudo ufw allow 443 && sudo ufw enable   # tường lửa: chỉ mở SSH, HTTP, HTTPS
+sudo mkdir -p /opt/xvai && sudo chown $USER /opt/xvai    # tạo thư mục và giao cho user hiện tại
 git clone https://github.com/dangpham-work/xuong-video-ai.git /opt/xvai && cd /opt/xvai
 cp config.example.toml config.toml
+mkdir -p storage/nhac_ban_quyen        # chép nhạc có quyền dùng vào đây
 ```
 
 ## 3. Điền bí mật
@@ -67,6 +75,12 @@ docker compose -f compose.yaml -f compose.staging.yaml -f compose.production.yam
 - `--profile vieneu` bật giọng VieNeu chạy CPU (lần đầu build khoảng 10 phút, tải model khoảng 1 GB).
 - `-d` chạy nền; `--build` dựng image từ mã nguồn.
 
+Tải model chép lời (một lần, khoảng 480 MB, giấy phép MIT). Thiếu model thì ba công thức dùng lời gốc của video mất phụ đề hoặc báo lỗi:
+
+```bash
+docker compose exec worker-cpu python3 -c "from huggingface_hub import snapshot_download; snapshot_download('Systran/faster-whisper-small', local_dir='models/whisper-small')"
+```
+
 Kiểm: `docker compose ps` thấy mọi dịch vụ `running`/`healthy`; mở `https://<tên miền>` thấy trang đăng nhập có ổ khóa HTTPS.
 
 ## 5. Tài khoản quản trị và thử chuyển khoản thật
@@ -85,6 +99,8 @@ Kiểm: `docker compose ps` thấy mọi dịch vụ `running`/`healthy`; mở `
 | Thêm worker khi job xếp hàng lâu | `docker compose … up -d --scale worker-cpu=2` (mỗi worker cần khoảng 4 nhân) |
 | Cập nhật bản mới | `git pull && docker compose -f … -f … -f … --profile vieneu up -d --build` (migration tự chạy) |
 | Xem lỗi | `docker compose logs -f api worker-cpu`; trang `/quan-tri` |
+| Hoàn credit job lỗi quá 24 giờ, xóa file khách quá hạn | Tự chạy mỗi giờ (dịch vụ `cleanup`); kiểm bằng `docker compose logs cleanup` |
+| Lãi gộp theo job | Trang `/quan-tri`; đơn giá chi phí sửa ở `config/xvai/chi_phi.yaml` |
 | Video cũ tự xóa | Theo `config/xvai/luu_tru.yaml` (gói lẻ 7 ngày, gói tháng 30 ngày) |
 | Đổi giá gói nạp | `config/xvai/thanh_toan.yaml`; đổi giá credit mỗi video: `config/xvai/bang_gia.yaml` |
 
@@ -95,6 +111,8 @@ Các mục dưới đây là việc thường gặp khi bán dịch vụ số �
 - **Đăng ký kinh doanh** (hộ kinh doanh hoặc công ty) và **hóa đơn điện tử** cho khoản tiền khách nạp.
 - **Thông báo website thương mại điện tử** với Bộ Công Thương (online.gov.vn) nếu website bán dịch vụ có thu tiền.
 - **Chính sách bảo mật dữ liệu cá nhân** (Nghị định 13/2023/NĐ-CP) và **điều khoản sử dụng**: ghi rõ video lưu bao lâu, ai xem được, khách xóa dữ liệu thế nào. Cần hai trang này trên web trước khi mở bán.
+  Hai trang đã có bản nháp (`/dieu-khoan`, `/chinh-sach-bao-mat`); **Đăng điền tên đơn vị, mã số thuế, liên hệ ở `web/src/lib/legal.ts`** rồi nhờ luật sư đọc lại.
+- **Repo đang công khai** trên GitHub: ai cũng đọc được code và bảng giá. Cân nhắc chuyển lại riêng tư trước khi mở bán (khi đó CI tính vào hạn mức phút).
 - **Nội dung khách đăng**: điều khoản cấm dùng clip không có quyền; công thức bản địa hóa đã có ô xác nhận quyền.
 - **Nhãn AI**: luật sàn (TikTok, Shopee) về nội dung tạo bằng AI; nhãn đã có công tắc trong công thức.
 - **Giấy phép phần mềm**: các model và thư viện đã kiểm ở bảng giấy phép trong `bối-cảnh.md`; Edge TTS không dùng cho khách trả tiền (giọng mặc định đã là VieNeu).
@@ -106,4 +124,6 @@ Năm công thức mới gọi model nặng qua dịch vụ HTTP ngoài (`config/
 1. Thuê GPU theo giờ (RunPod; Đăng đã thử RTX 2000 Ada ngày 08/12/2026).
 2. Chạy máy chủ model (BiRefNet, Demucs, MuseTalk, Wan2.2) theo hợp đồng ở Kế hoạch 3, mục 2.
 3. Đặt `XVAI_SVC_<TÊN>_URL` và `XVAI_AI_TOKEN` trong `.env`, khởi động lại `api` và `worker-cpu`.
-4. Bộ bật/tắt pod theo hàng đợi cần `RUNPOD_API_KEY` (đặt trong `.env`).
+4. Muốn tự bật pod khi có job cần GPU và tự Stop sau 10 phút rảnh: đặt thêm `RUNPOD_API_KEY` và `XVAI_RUNPOD_POD_ID` trong `.env`. Code chỉ Stop, không Terminate. Mới test với API giả; lần đầu bật hãy ngồi xem trang RunPod để chắc pod có tắt. Bật tính năng này là cho phép máy chủ tự tiêu tiền GPU, nên đặt hạn mức chi ở RunPod trước.
+
+Phần chưa có: mã máy chủ model ở bước 2. Cần pod GPU để viết và thử.
