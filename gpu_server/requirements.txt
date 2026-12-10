@@ -1,0 +1,16 @@
+# Môi trường chính của máy chủ GPU (torch do setup.sh cài trước, theo bản CUDA của pod).
+fastapi
+uvicorn
+python-multipart
+pillow
+transformers
+diffusers>=0.35
+accelerate
+ftfy
+imageio
+imageio-ffmpeg
+einops
+kornia
+timm
+demucs
+soundfile

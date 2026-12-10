@@ -54,9 +54,10 @@ def _lock_path() -> Path:
 
 
 def _alive(url: str) -> bool:
-    """Dịch vụ đã nghe cổng: mọi trả lời dưới 500 đều tính (GET vào đường POST trả 405)."""
+    """Đúng máy chủ `gpu_server/` trả lời. Pod tắt thì proxy của RunPod vẫn trả trang lỗi,
+    nên phải xem đầu đề riêng chứ không chỉ xem mã trả lời."""
     try:
-        return requests.get(url, timeout=5).status_code < 500
+        return requests.get(url, timeout=5).headers.get("X-XVAI-GPU") == "1"
     except requests.RequestException:
         return False
 

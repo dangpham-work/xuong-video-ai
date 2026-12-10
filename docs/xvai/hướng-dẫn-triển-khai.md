@@ -123,8 +123,8 @@ Các mục dưới đây là việc thường gặp khi bán dịch vụ số �
 Năm công thức mới gọi model nặng qua dịch vụ HTTP ngoài (`config/xvai/dich_vu_ai.yaml`). Chưa có thì công thức vẫn ra video bằng phương án CPU. Khi muốn bật:
 
 1. Thuê GPU theo giờ (RunPod; Đăng đã thử RTX 2000 Ada ngày 08/12/2026).
-2. Chạy máy chủ model (BiRefNet, Demucs, MuseTalk, Wan2.2) theo hợp đồng ở Kế hoạch 3, mục 2.
+2. Cài máy chủ GPU theo [`gpu_server/README.md`](../../gpu_server/README.md); bắt đầu với `cutout` và `separate`.
 3. Đặt `XVAI_SVC_<TÊN>_URL` và `XVAI_AI_TOKEN` trong `.env`, khởi động lại `api` và `worker-cpu`.
 4. Muốn tự bật pod khi có job cần GPU và tự Stop sau 10 phút rảnh: đặt thêm `RUNPOD_API_KEY` và `XVAI_RUNPOD_POD_ID` trong `.env`. Code chỉ Stop, không Terminate. Mới test với API giả; lần đầu bật hãy ngồi xem trang RunPod để chắc pod có tắt. Bật tính năng này là cho phép máy chủ tự tiêu tiền GPU, nên đặt hạn mức chi ở RunPod trước.
 
-Phần chưa có: mã máy chủ model ở bước 2. Cần pod GPU để viết và thử.
+Máy chủ GPU mới test với model giả, chưa chạy trên GPU thật. Trước khi bán nhân vật ảo, phải làm rõ quyền thương mại của trọng số MuseTalk (bảng giấy phép trong `bối-cảnh.md`).
