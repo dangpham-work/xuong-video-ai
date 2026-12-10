@@ -5,12 +5,15 @@ import { useParams, useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
 import { collectInputs, RecipeField } from "@/components/RecipeField";
+import { useSession } from "@/components/Session";
 import { ErrorNote, PrimaryButton } from "@/components/ui";
 import { api, ApiError, type Estimate, type Recipe, type Voices } from "@/lib/api";
 
 export function RecipeForm() {
   const { wid, rid } = useParams<{ wid: string; rid: string }>();
   const router = useRouter();
+  const { me } = useSession();
+  const planActive = me.workspaces.find((w) => w.id === wid)?.plan_active ?? false;
   const formRef = useRef<HTMLFormElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [recipe, setRecipe] = useState<Recipe | null>(null);
@@ -92,7 +95,12 @@ export function RecipeForm() {
             </p>
           )}
           <ErrorNote>{error}</ErrorNote>
-          {estimate && !estimate.enough ? (
+          {!planActive ? (
+            <Link href={`/w/${wid}/vi`}
+              className="flex h-12 items-center justify-center rounded-md bg-tape px-5 font-bold text-ink">
+              Chọn gói để làm video
+            </Link>
+          ) : estimate && !estimate.enough ? (
             <Link href={`/w/${wid}/vi`}
               className="flex h-12 items-center justify-center rounded-md bg-tape px-5 font-bold text-ink">
               Nạp thêm credit

@@ -81,11 +81,15 @@ def main() -> int:
         print("Thiếu XVAI_TEST_DATABASE_URL (Postgres để chạy test)", file=sys.stderr)
         return 2
     db_url = _fresh_database(base)
+    # Thư ghi ra file để Playwright đọc link (web/e2e/helpers.ts dùng cùng đường dẫn).
+    mail_dir = Path(tempfile.gettempdir()) / f"xvai-e2e-mail-{args.port}"
+    shutil.rmtree(mail_dir, ignore_errors=True)
     os.environ.update({
         # Lớp chặn Origin của repo gốc (asgi.py) chỉ nhận cùng origin hoặc origin khai báo ở đây.
         "CORS_ALLOWED_ORIGINS": args.web_origin,
         "XVAI_DATABASE_URL": db_url, "XVAI_DEV": "1", "XVAI_SEPAY_API_KEY": "e2e-sepay-key",
         "XVAI_BANK_BIN": "970436", "XVAI_BANK_ACCOUNT": "0000000000", "XVAI_BANK_ACCOUNT_NAME": "XUONG VIDEO AI E2E",
+        "XVAI_PUBLIC_URL": args.web_origin, "XVAI_MAIL_DIR": str(mail_dir),
     })
     from alembic import command
 
