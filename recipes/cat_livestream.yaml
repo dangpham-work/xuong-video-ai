@@ -1,0 +1,17 @@
+id: cat_livestream
+title: Cắt livestream thành clip ngắn
+description: Tự chọn những đoạn chốt đơn hay nhất trong livestream hoặc video dài, cắt thành clip dọc có phụ đề và tiêu đề
+inputs:
+  - {key: video, label: "File livestream hoặc video dài", type: files, required: false}
+  - {key: video_links, label: "Hoặc link video (video bạn có quyền dùng)", type: textarea, required: false}
+  - {key: variants, label: "Số clip muốn cắt", type: number, default: 5, min: 1, max: 15}
+  - {key: cut_silence, label: "Cắt khoảng lặng trong clip", type: checkbox, default: true}
+  - {key: ai_label, label: "Gắn nhãn Video có sử dụng AI", type: checkbox, default: false}
+steps:
+  - {use: ingest, with: {files: "${inputs.video}", links: "${inputs.video_links}"}}
+  - {use: transcribe}
+  - {use: highlights, with: {count: "${inputs.variants}"}}
+  - {use: reframe}
+  - {use: plan_clips, with: {cut_silence: "${inputs.cut_silence}", ai_label: "${inputs.ai_label}"}}
+  - {use: render}
+  - {use: export, with: {ai_label: "${inputs.ai_label}"}}

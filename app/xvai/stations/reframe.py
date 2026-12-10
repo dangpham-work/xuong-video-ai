@@ -8,6 +8,7 @@ nếu đã có trạm `scenes` thì cập nhật luôn `crop_x` của từng c�
 
 from __future__ import annotations
 
+import math
 from pathlib import Path
 
 from loguru import logger
@@ -20,7 +21,8 @@ from app.xvai.source_plan import crop_at, crop_for_face
 MODEL_PATH = Path(__file__).resolve().parents[3] / "resource" / "xvai" / "face_detection_yunet_2023mar.onnx"
 
 
-def detect_faces(path: str, step: float, max_samples: int) -> list[tuple[float, float]]:
+def detect_faces(path: str, step: float, max_samples: int,
+                 ranges: list[tuple[float, float]] | None = None) -> list[tuple[float, float]]:
     """[(giây, tâm mặt lớn nhất theo tỉ lệ chiều ngang)]; không dò được thì []."""
     try:
         import cv2
@@ -34,9 +36,11 @@ def detect_faces(path: str, step: float, max_samples: int) -> list[tuple[float, 
     try:
         fps = cap.get(cv2.CAP_PROP_FPS) or 25.0
         duration = (cap.get(cv2.CAP_PROP_FRAME_COUNT) or 0) / fps
-        count = max(1, min(max_samples, int(duration / step) + 1))
-        for k in range(count):
-            t = k * duration / count
+        spans = ranges or [(0.0, duration)]
+        times = [a + k * step for a, b in spans for k in range(int((b - a) / step) + 1)]
+        if len(times) > max_samples:  # thưa ra đều để không vượt trần
+            times = times[:: math.ceil(len(times) / max_samples)]
+        for t in times:
             cap.set(cv2.CAP_PROP_POS_MSEC, t * 1000)
             ok, frame = cap.read()
             if not ok:
@@ -56,7 +60,7 @@ def detect_faces(path: str, step: float, max_samples: int) -> list[tuple[float, 
 
 def run_reframe(ctx: JobContext, params: dict) -> StationResult:
     step = float(params.get("step", 1.0))
-    max_samples = int(params.get("max_samples", 120))
+    max_samples = int(params.get("max_samples", 600))
     canvas = params.get("canvas") or {}
     out_w, out_h = int(canvas.get("width", 1080)), int(canvas.get("height", 1920))
     samples: dict[str, list[list[float]]] = {}
@@ -64,7 +68,9 @@ def run_reframe(ctx: JobContext, params: dict) -> StationResult:
     for item in current_media(ctx):
         if item.get("kind") != "video":
             continue
-        found = detect_faces(str(ctx.resolve(item["path"])), step, max_samples)
+        picked = [(h["start"], h["end"]) for h in (ctx.data.get("highlights") or {}).get("segments", [])
+                  if h["src"] == item["path"]]
+        found = detect_faces(str(ctx.resolve(item["path"])), step, max_samples, picked or None)
         faces_seen += len(found)
         samples[item["path"]] = [[t, crop_for_face(cx, item["width"], item["height"], out_w, out_h)]
                                  for t, cx in found]

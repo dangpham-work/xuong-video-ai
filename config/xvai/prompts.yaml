@@ -30,3 +30,11 @@ script_repair: |
   Câu trả lời trước không phải JSON hợp lệ hoặc sai cấu trúc ($error).
   Hãy trả lại DUY NHẤT một đối tượng JSON đúng các khóa hooks, body, cta, caption, hashtags,
   với đúng $variants hook, mỗi hook dưới 70 ký tự.
+
+# Trạm highlights (M9): đặt tiêu đề 3 giây đầu cho các đoạn cắt từ livestream.
+headline_user: |
+  Bạn đặt tiêu đề cho clip ngắn cắt từ livestream bán hàng. Với mỗi đoạn lời dưới đây, viết một
+  tiêu đề tiếng Việt gây tò mò, dưới $max_chars ký tự, không bịa thông tin ngoài lời đoạn, không
+  dùng dấu ngoặc kép, không hứa hẹn công dụng chữa bệnh.
+  $segments
+  Chỉ trả về JSON: {"headlines": ["tiêu đề đoạn 1", "tiêu đề đoạn 2", ...]} đủ $count tiêu đề, đúng thứ tự.

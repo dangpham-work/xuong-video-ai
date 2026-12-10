@@ -43,11 +43,13 @@ def captions_for_ranges(ctx: JobContext, src: str, ranges: list[tuple[float, flo
     offset = 0.0
     for a, b in ranges:
         for seg in segments:
-            words = [w for w in seg.get("words") or [] if w["start"] >= a - 1e-3 and w["end"] <= b + 1e-3]
+            # Từ thuộc đoạn chứa điểm giữa của nó; mốc kẹp trong đoạn (từ bị vết cắt chạm mép).
+            words = [w | {"start": max(a, w["start"]), "end": min(b, w["end"])}
+                     for w in seg.get("words") or [] if a <= (w["start"] + w["end"]) / 2 < b]
             if not words:
                 continue
             mapped = [{"w": w["w"], "start": round(w["start"] - a + offset, 3),
-                       "end": round(max(w["end"], w["start"] + 0.01) - a + offset, 3)} for w in words]
+                       "end": round(max(w["end"], min(b, w["start"] + 0.01)) - a + offset, 3)} for w in words]
             k = 0
             for text in wrap_line(" ".join(w["w"] for w in mapped)):
                 n = len(text.split())
