@@ -2,14 +2,17 @@
 
 Model nặng (tách nền, chuyển động, nhép môi, tách nhạc, xóa phụ đề cứng) chạy trên
 máy GPU riêng sau một hợp đồng HTTP chung: POST multipart `file`, `file2`, `params`
-(JSON) → 200 kèm nội dung file kết quả. Chưa đặt URL hoặc gọi lỗi thì ném
+(JSON) → 200 kèm nội dung file kết quả, hoặc 202 `{"job": id}` rồi `GET ?job=<id>` tới khi
+xong (cổng proxy của RunPod cắt kết nối quá 100 giây). Máy chủ: `gpu_server/`. Chưa đặt URL hoặc gọi lỗi thì ném
 `ServiceUnavailable`, để trạm dùng phương án dự phòng.
 """
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
+import time
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
@@ -20,6 +23,7 @@ import yaml
 from app.xvai import gpu_pod
 
 CONFIG_PATH = Path(__file__).resolve().parents[2] / "config" / "xvai" / "dich_vu_ai.yaml"
+POLL_SECONDS = 5.0
 SERVICES = ("cutout", "motion", "lipsync", "separate", "desub")
 
 
@@ -75,35 +79,70 @@ def call(name: str, src: str | Path, dst: str | Path, params: dict | None = None
 
 def _post(name: str, url: str, src: str | Path, dst: str | Path, params: dict | None,
           src2: str | Path | None) -> ServiceResult:
-    timeout = float(_conf(name).get("timeout") or 600)
-    headers = {}
+    deadline = time.monotonic() + float(_conf(name).get("timeout") or 600)
     token = os.environ.get("XVAI_AI_TOKEN", "").strip()
-    if token:
-        headers["Authorization"] = f"Bearer {token}"
+    headers = {"Authorization": f"Bearer {token}"} if token else {}
     dst = Path(dst)
     tmp = dst.with_name(dst.name + ".part")
     try:
-        with open(src, "rb") as f1, (open(src2, "rb") if src2 else open(os.devnull, "rb")) as f2:
-            files = {"file": (Path(src).name, f1)}
+        with contextlib.ExitStack() as files:
+            parts = {"file": (Path(src).name, files.enter_context(open(src, "rb")))}
             if src2:
-                files["file2"] = (Path(src2).name, f2)
-            data = {"params": json.dumps(params or {}, ensure_ascii=False)}
-            with requests.post(url, files=files, data=data, headers=headers, timeout=timeout, stream=True) as resp:
-                if resp.status_code != 200:
-                    raise ServiceUnavailable(f"dịch vụ {name} trả mã {resp.status_code}")
-                with open(tmp, "wb") as out:
-                    for chunk in resp.iter_content(1 << 20):
-                        out.write(chunk)
-                cost_usd = _float(resp.headers.get("X-Cost-USD"))
-                gpu_seconds = _float(resp.headers.get("X-GPU-Seconds"))
+                parts["file2"] = (Path(src2).name, files.enter_context(open(src2, "rb")))
+            resp = requests.post(url, files=parts, data={"params": json.dumps(params or {}, ensure_ascii=False)},
+                                 headers=headers, timeout=_left(deadline, name), stream=True)
+        if resp.status_code == 202:  # dịch vụ nhận việc, hỏi lại tới khi xong
+            resp = _wait(name, url, _job_id(name, resp), headers, deadline)
+        with resp:
+            if resp.status_code != 200:
+                raise ServiceUnavailable(f"dịch vụ {name} trả mã {resp.status_code}")
+            with open(tmp, "wb") as out:
+                for chunk in resp.iter_content(1 << 20):
+                    out.write(chunk)
+            cost_usd, gpu_seconds = _float(resp.headers.get("X-Cost-USD")), _float(resp.headers.get("X-GPU-Seconds"))
+        if tmp.stat().st_size == 0:
+            raise ServiceUnavailable(f"dịch vụ {name} trả file rỗng")
     except requests.RequestException as err:
         tmp.unlink(missing_ok=True)
-        raise ServiceUnavailable(f"không gọi được dịch vụ {name}: {str(err)[:200]}") from None
+        # Chỉ ghi loại lỗi: ghi chú này hiện cho khách, không để lộ địa chỉ máy chủ GPU.
+        raise ServiceUnavailable(f"không gọi được dịch vụ {name}: {type(err).__name__}") from None
     except ServiceUnavailable:
         tmp.unlink(missing_ok=True)
         raise
-    if tmp.stat().st_size == 0:
-        tmp.unlink(missing_ok=True)
-        raise ServiceUnavailable(f"dịch vụ {name} trả file rỗng")
     os.replace(tmp, dst)
     return ServiceResult(dst, cost_usd, gpu_seconds)
+
+
+def _left(deadline: float, name: str) -> float:
+    left = deadline - time.monotonic()
+    if left <= 0:
+        raise ServiceUnavailable(f"dịch vụ {name} quá giờ")
+    return left
+
+
+def _job_id(name: str, resp: requests.Response) -> str:
+    with resp:
+        try:
+            return str(resp.json()["job"])
+        except (ValueError, KeyError, TypeError):
+            raise ServiceUnavailable(f"dịch vụ {name} trả lời sai dạng") from None
+
+
+def _wait(name: str, url: str, job: str, headers: dict, deadline: float) -> requests.Response:
+    """Hỏi kết quả mỗi POLL_SECONDS; bỏ qua vài lần mất mạng liên tiếp."""
+    misses = 0
+    while True:
+        time.sleep(min(POLL_SECONDS, _left(deadline, name)))
+        try:
+            resp = requests.get(url, params={"job": job}, headers=headers, timeout=min(60, _left(deadline, name)),
+                                stream=True)
+        except requests.RequestException:
+            misses += 1
+            if misses >= 5:
+                raise
+            continue
+        if resp.status_code == 202 or (resp.status_code in (502, 503, 504, 524) and misses < 5):
+            misses = 0 if resp.status_code == 202 else misses + 1
+            resp.close()
+            continue
+        return resp

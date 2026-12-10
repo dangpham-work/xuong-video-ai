@@ -94,7 +94,7 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 
 - **CI sát trần thời gian (07/12/2026):** job `Python 3.11 tests` chạy 25–28 phút, `timeout-minutes: 30` trong `.github/workflows/ci.yml`; lần chạy của #25 commit `d2f7ca4` bị hủy ở 30 phút 19 giây dù mọi test đạt. Lặp lại lần hai ở #26 (`87041ae`, hủy ở 30 phút 3 giây, bước cuối). Đã nâng lên 45 phút trong #26 (commit riêng, Đăng có thể bỏ); tách job xvai riêng để sau.
 
-- **GĐ3, việc còn lại:** máy chủ model GPU (tách nền, chuyển động, nhép môi, tách nhạc, xóa chữ) chưa viết, cần pod; chạy thật bước dịch của `ban_dia_hoa_video` với LLM; Whisper `small` nghe sai vài từ tiếng Việt nên phụ đề cần `large-v3`; 5 giá mới trong `bang_gia.yaml` chờ Đăng chốt; nhân bản giọng chưa làm.
+- **GĐ3, việc còn lại:** máy chủ GPU đã viết (`gpu_server/`, T3.9) nhưng chưa chạy trên GPU thật; quyền thương mại của trọng số MuseTalk chưa rõ (HDTF); chạy thật bước dịch của `ban_dia_hoa_video` với LLM; Whisper `small` nghe sai vài từ tiếng Việt nên phụ đề cần `large-v3`; 5 giá mới trong `bang_gia.yaml` chờ Đăng chốt; nhân bản giọng chưa làm.
 - **Nhạc nền của repo gốc** lấy từ YouTube (README cũ), không dùng cho khách trả tiền; production đọc `XVAI_MUSIC_DIR`.
 
 ## Nhật ký
