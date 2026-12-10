@@ -1,0 +1,25 @@
+id: ban_dia_hoa_video
+title: Lồng tiếng Việt cho video nước ngoài
+description: Dịch lời, lồng giọng Việt khớp thời lượng và làm phụ đề mới cho video bạn có quyền dùng
+inputs:
+  - {key: video, label: "File video (tối đa 10 phút)", type: files, required: false}
+  - {key: video_links, label: "Hoặc link video", type: textarea, required: false}
+  - {key: rights, label: "Tôi sở hữu video này hoặc được chủ sở hữu cho phép dịch và đăng lại", type: checkbox, required: true, default: false}
+  - key: source_language
+    label: "Ngôn ngữ gốc"
+    type: select
+    options: ["auto", "zh", "en", "ko", "ja", "th", "vi"]
+    default: "auto"
+  - {key: voice, label: "Giọng đọc", type: text, default: "vieneu:Trúc Ly"}
+  - {key: remove_subtitle, label: "Xóa phụ đề cứng ở đáy khung (tốn thêm credit)", type: checkbox, default: false}
+  - {key: ai_label, label: "Gắn nhãn Video có sử dụng AI", type: checkbox, default: true}
+steps:
+  - {use: ingest, with: {files: "${inputs.video}", links: "${inputs.video_links}"}}
+  - {use: transcribe, with: {language: "${inputs.source_language}"}}
+  - {use: translate, with: {rights: "${inputs.rights}"}}
+  - {use: dub, with: {voice: "${inputs.voice}"}}
+  - {use: separate_audio}
+  - {use: desub, when: "${inputs.remove_subtitle}"}
+  - {use: plan_localize, with: {ai_label: "${inputs.ai_label}"}}
+  - {use: render}
+  - {use: export, with: {ai_label: "${inputs.ai_label}"}}
