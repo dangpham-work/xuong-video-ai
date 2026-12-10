@@ -96,6 +96,7 @@ Kiểm: `docker compose ps` thấy mọi dịch vụ `running`/`healthy`; mở `
 | Việc | Lệnh hoặc chỗ xem |
 | :--- | :--- |
 | Sao lưu database mỗi đêm | `crontab -e` thêm: `0 3 * * * cd /opt/xvai && ./scripts/xvai/backup_db.sh >> backups/backup.log 2>&1`, rồi chép `backups/` ra nơi khác |
+| Khôi phục từ bản sao lưu (vào database **trống**) | `zcat backups/<file>.sql.gz \| docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U xvai -d xvai` |
 | Thêm worker khi job xếp hàng lâu | `docker compose … up -d --scale worker-cpu=2` (mỗi worker cần khoảng 4 nhân) |
 | Cập nhật bản mới | `git pull && docker compose -f … -f … -f … --profile vieneu up -d --build` (migration tự chạy) |
 | Xem lỗi | `docker compose logs -f api worker-cpu`; trang `/quan-tri` |
