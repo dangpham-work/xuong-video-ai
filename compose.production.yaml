@@ -28,6 +28,10 @@ services:
       - web
     restart: unless-stopped
   api:
+    environment:
+      # Công thức chưa bán, ẩn khỏi khách (cách nhau dấu phẩy). Nhân vật ảo ẩn tới khi có nhép môi.
+      # Muốn bán hết: đặt XVAI_HIDDEN_RECIPES= (để trống) trong .env.
+      XVAI_HIDDEN_RECIPES: ${XVAI_HIDDEN_RECIPES-avatar_ban_hang}
     ports: !reset []   # Internet chỉ vào qua Caddy → web
   web:
     ports: !reset []

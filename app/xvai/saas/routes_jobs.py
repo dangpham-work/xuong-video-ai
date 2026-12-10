@@ -5,6 +5,7 @@ Dùng lại logic của API công thức GĐ1 (`app/xvai/api.py`), chỉ thêm p
 
 from __future__ import annotations
 
+import os
 import unicodedata
 import uuid
 
@@ -34,6 +35,17 @@ class EstimateRequest(BaseModel):
     inputs: dict = {}
 
 
+def _hidden() -> set[str]:
+    """Công thức chưa bán, ẩn khỏi khách: `XVAI_HIDDEN_RECIPES=ma_1,ma_2`. Job cũ vẫn xem và chạy tiếp được."""
+    return {x.strip() for x in os.environ.get("XVAI_HIDDEN_RECIPES", "").split(",") if x.strip()}
+
+
+def _recipe_on_sale(recipe_id: str):
+    if recipe_id in _hidden():
+        raise HTTPException(404, "Không có công thức này")
+    return xvai_api._recipe_or_404(recipe_id)
+
+
 def _settled(db: Session, job: Job) -> bool:
     kinds = set(db.scalars(select(CreditLedger.kind).where(CreditLedger.job_id == job.id)).all())
     return bool(kinds & {"capture", "release"})
@@ -61,18 +73,19 @@ def create_workspace(body: NewWorkspace, user: User = Depends(current_user), db:
 
 @router.get("/w/{wid}/recipes", summary="Danh sách công thức")
 def list_recipes(scope: WorkspaceScope = Depends(require_member)):
-    return xvai_api.list_recipes()
+    return {"recipes": [r for r in xvai_api.list_recipes()["recipes"] if r["id"] not in _hidden()]}
 
 
 @router.get("/w/{wid}/recipes/{recipe_id}", summary="Chi tiết công thức (ô nhập để sinh form)")
 def get_recipe(recipe_id: str, scope: WorkspaceScope = Depends(require_member)):
+    _recipe_on_sale(recipe_id)
     return xvai_api.get_recipe(recipe_id)
 
 
 @router.post("/w/{wid}/jobs", summary="Tạo job từ công thức")
 async def create_job(request: Request, scope: WorkspaceScope = Depends(require_member)):
     form = await request.form()
-    recipe = xvai_api._recipe_or_404(str(form.get("recipe_id") or ""))
+    recipe = _recipe_on_sale(str(form.get("recipe_id") or ""))
     job_id = uuid.uuid4()
     try:
         ctx = await xvai_api.create_job_from_form(form, recipe, scope.jobs_root, job_id=str(job_id))
@@ -115,7 +128,7 @@ def get_job(job_id: str, scope: WorkspaceScope = Depends(require_member)):
 
 @router.post("/w/{wid}/jobs/estimate", summary="Ước tính credit trước khi chạy")
 def estimate_job(body: EstimateRequest, scope: WorkspaceScope = Depends(require_member)):
-    xvai_api._recipe_or_404(body.recipe_id)
+    _recipe_on_sale(body.recipe_id)
     try:
         need = credit.estimate(body.recipe_id, body.inputs)
     except credit.PriceNotFound:
