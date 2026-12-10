@@ -1,0 +1,32 @@
+# Xưởng Video AI: lớp phủ production, chồng lên compose.yaml và compose.staging.yaml.
+#
+#   docker compose -f compose.yaml -f compose.staging.yaml -f compose.production.yaml \
+#     --profile vieneu up -d --build
+#
+# Thêm so với staging: Caddy tự xin chứng chỉ HTTPS (Let's Encrypt) cho XVAI_DOMAIN và
+# chuyển mọi yêu cầu về web (web tự chuyển /api/app/* sang api). Chỉ Caddy mở cổng ra
+# Internet (80, 443); các dịch vụ khác vẫn chỉ nghe trên 127.0.0.1 hoặc trong mạng compose.
+# Hướng dẫn đầy đủ: docs/xvai/hướng-dẫn-triển-khai.md
+
+services:
+  caddy:
+    image: caddy:2.10-alpine
+    container_name: xvai-caddy
+    command: ["caddy", "reverse-proxy", "--from", "${XVAI_DOMAIN:?Thiếu XVAI_DOMAIN}", "--to", "web:3000"]
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - web
+    restart: unless-stopped
+  api:
+    ports: !reset []   # Internet chỉ vào qua Caddy → web
+  web:
+    ports: !reset []
+
+volumes:
+  caddy-data:
+  caddy-config:

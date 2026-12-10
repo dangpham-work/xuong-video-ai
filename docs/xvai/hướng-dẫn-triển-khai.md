@@ -1,0 +1,109 @@
+# Hướng dẫn đưa Xưởng Video AI lên chạy thật để kinh doanh
+
+Viết ngày 10/12/2026. Dành cho Đăng: làm theo thứ tự từ trên xuống. Phần nào AI làm được thì đã có sẵn trong repo; tài liệu này chỉ liệt kê việc **Đăng phải tự làm** (thuê máy, mở tài khoản, giấy tờ, khóa bí mật).
+
+## 0. Bán được gì ngay hôm nay
+
+| Công thức | Trạng thái | Bán được chưa |
+| :--- | :--- | :--- |
+| Video bán hàng từ clip thật (`ban_hang_tu_clip`) | Đã nghiệm thu GĐ1 và GĐ2 (13/13 tiêu chí, Playwright 12/12) | **Được**, sau khi làm xong mục 1–6 |
+| Năm công thức còn lại | Đang làm (Kế hoạch 3), chạy được bản CPU, bản AI thật cần máy GPU | Bật dần khi qua nghiệm thu |
+
+Đề xuất: mở bán bản `ban_hang_tu_clip` trước cho 10–20 shop thử, thu phản hồi, rồi mới bật thêm công thức.
+
+## 1. Danh sách Đăng cần chuẩn bị (điền một lượt)
+
+| # | Thứ cần có | Vì sao | Gợi ý | Đăng điền |
+| :--- | :--- | :--- | :--- | :--- |
+| 1 | **Máy chủ (VPS)** Ubuntu 24.04, tối thiểu 4 vCPU, 8 GB RAM, 80 GB SSD; nên có 8 vCPU, 16 GB | Chạy web, API, worker dựng video, giọng VieNeu (CPU) | Nhà cung cấp ở Việt Nam để shop tải video nhanh. Một job 3 phiên bản tốn khoảng 3 phút 45 giây trên 4 nhân (đo 06/12/2026), tức khoảng 15 job/giờ cho mỗi worker | |
+| 2 | **Tên miền** (vd. `xuongvideo.vn`) và quyền sửa DNS | HTTPS, link gửi khách | Tạo bản ghi `A` trỏ về IP máy chủ | |
+| 3 | **Tài khoản ngân hàng nhận tiền** + mã BIN ngân hàng | Khách nạp credit qua VietQR | BIN tra ở napas.com.vn hoặc vietqr.io | |
+| 4 | **Tài khoản Sepay** nối với tài khoản ngân hàng ở dòng 3, tạo webhook | Tự cộng credit khi có tiền về | Webhook URL: `https://<tên miền>/api/app/webhooks/sepay`, kiểu xác thực "API Key" | |
+| 5 | **Khóa LLM** để viết kịch bản (không có thì dùng mẫu soạn sẵn, vẫn chạy) | Kịch bản tự nhiên hơn | Gemini, DeepSeek hoặc OpenAI; đặt trong `config.toml` trên máy chủ | |
+| 6 | **Email quản trị** (tài khoản Đăng tự đăng ký trên web) | Mở trang `/quan-tri` | | |
+| 7 | **Giấy tờ kinh doanh** | Thu tiền hợp pháp, xuất hóa đơn | Xem mục 7 | |
+| 8 | Nơi chép bản sao lưu ra khỏi máy chủ | Máy chủ hỏng vẫn còn dữ liệu ví và giao dịch | Ổ đám mây hoặc kho kiểu S3 | |
+| 9 | (Sau) Máy GPU hoặc khóa fal.ai | Bật bản AI thật cho 5 công thức mới | Xem mục 8 | |
+
+Không gửi khóa, mật khẩu hay số tài khoản vào chat với AI. Đăng tự gõ chúng vào file `.env` trên máy chủ.
+
+## 2. Cài máy chủ (khoảng 30 phút)
+
+Chạy trên máy chủ, với quyền `sudo`:
+
+```bash
+# Docker chính thức (script cài của Docker: thêm kho apt và cài docker-ce, compose plugin)
+curl -fsSL https://get.docker.com | sudo sh
+sudo usermod -aG docker $USER          # cho user hiện tại dùng docker không cần sudo; đăng nhập lại
+sudo ufw allow OpenSSH && sudo ufw allow 80 && sudo ufw allow 443 && sudo ufw enable   # tường lửa: chỉ mở SSH, HTTP, HTTPS
+git clone https://github.com/dangpham-work/xuong-video-ai.git /opt/xvai && cd /opt/xvai
+cp config.example.toml config.toml
+```
+
+## 3. Điền bí mật
+
+Tạo file `/opt/xvai/.env` (chỉ nằm trên máy chủ, đã có trong `.gitignore`):
+
+```bash
+XVAI_DOMAIN=xuongvideo.vn
+XVAI_PG_PASSWORD=<chuỗi ngẫu nhiên dài, tạo bằng: openssl rand -hex 24>
+XVAI_SEPAY_API_KEY=<khóa API webhook bạn đặt trong Sepay>
+XVAI_BANK_BIN=<mã BIN 6 số>
+XVAI_BANK_ACCOUNT=<số tài khoản>
+XVAI_BANK_ACCOUNT_NAME=<TÊN CHỦ TÀI KHOẢN, IN HOA KHÔNG DẤU>
+```
+
+Rồi `chmod 600 .env` (chỉ chủ file đọc được).
+
+Khóa LLM: mở `config.toml`, mục `[app]`, đặt `llm_provider = "gemini"` (hoặc nhà cung cấp khác) và khóa tương ứng (vd. `gemini_api_key = "…"`).
+
+## 4. Chạy
+
+```bash
+docker compose -f compose.yaml -f compose.staging.yaml -f compose.production.yaml --profile vieneu up -d --build
+```
+
+- `-f` chồng ba file: cấu hình gốc, lớp staging (bắt buộc đủ biến bí mật), lớp production (Caddy HTTPS, đóng cổng nội bộ).
+- `--profile vieneu` bật giọng VieNeu chạy CPU (lần đầu build khoảng 10 phút, tải model khoảng 1 GB).
+- `-d` chạy nền; `--build` dựng image từ mã nguồn.
+
+Kiểm: `docker compose ps` thấy mọi dịch vụ `running`/`healthy`; mở `https://<tên miền>` thấy trang đăng nhập có ổ khóa HTTPS.
+
+## 5. Tài khoản quản trị và thử chuyển khoản thật
+
+1. Đăng ký tài khoản của Đăng trên web.
+2. Cấp quyền quản trị: `docker compose exec api python -m app.xvai.saas.admin promote <email của Đăng>`.
+3. Vào trang Ví, chọn gói 50.000 đ, chuyển khoản đúng nội dung `XV…` hiện trên mã QR.
+4. Trong vòng vài giây, số dư phải tăng 50 credit; trang `/quan-tri` thấy giao dịch. Không tăng thì xem `docker compose logs api | grep sepay`.
+5. Tạo một video `ban_hang_tu_clip` bằng clip thật, tải về xem trên điện thoại.
+
+## 6. Vận hành hằng ngày
+
+| Việc | Lệnh hoặc chỗ xem |
+| :--- | :--- |
+| Sao lưu database mỗi đêm | `crontab -e` thêm: `0 3 * * * cd /opt/xvai && ./scripts/xvai/backup_db.sh >> backups/backup.log 2>&1`, rồi chép `backups/` ra nơi khác |
+| Thêm worker khi job xếp hàng lâu | `docker compose … up -d --scale worker-cpu=2` (mỗi worker cần khoảng 4 nhân) |
+| Cập nhật bản mới | `git pull && docker compose -f … -f … -f … --profile vieneu up -d --build` (migration tự chạy) |
+| Xem lỗi | `docker compose logs -f api worker-cpu`; trang `/quan-tri` |
+| Video cũ tự xóa | Theo `config/xvai/luu_tru.yaml` (gói lẻ 7 ngày, gói tháng 30 ngày) |
+| Đổi giá gói nạp | `config/xvai/thanh_toan.yaml`; đổi giá credit mỗi video: `config/xvai/bang_gia.yaml` |
+
+## 7. Giấy tờ và luật (Đăng tự kiểm, AI không thay được luật sư hay kế toán)
+
+Các mục dưới đây là việc thường gặp khi bán dịch vụ số ở Việt Nam. Trước khi thu tiền, Đăng nên hỏi một kế toán hoặc luật sư để chắc chắn:
+
+- **Đăng ký kinh doanh** (hộ kinh doanh hoặc công ty) và **hóa đơn điện tử** cho khoản tiền khách nạp.
+- **Thông báo website thương mại điện tử** với Bộ Công Thương (online.gov.vn) nếu website bán dịch vụ có thu tiền.
+- **Chính sách bảo mật dữ liệu cá nhân** (Nghị định 13/2023/NĐ-CP) và **điều khoản sử dụng**: ghi rõ video lưu bao lâu, ai xem được, khách xóa dữ liệu thế nào. Cần hai trang này trên web trước khi mở bán.
+- **Nội dung khách đăng**: điều khoản cấm dùng clip không có quyền; công thức bản địa hóa đã có ô xác nhận quyền.
+- **Nhãn AI**: luật sàn (TikTok, Shopee) về nội dung tạo bằng AI; nhãn đã có công tắc trong công thức.
+- **Giấy phép phần mềm**: các model và thư viện đã kiểm ở bảng giấy phép trong `bối-cảnh.md`; Edge TTS không dùng cho khách trả tiền (giọng mặc định đã là VieNeu).
+
+## 8. Bật AI thật cho 5 công thức mới (sau khi bán ổn)
+
+Năm công thức mới gọi model nặng qua dịch vụ HTTP ngoài (`config/xvai/dich_vu_ai.yaml`). Chưa có thì công thức vẫn ra video bằng phương án CPU. Khi muốn bật:
+
+1. Thuê GPU theo giờ (RunPod; Đăng đã thử RTX 2000 Ada ngày 08/12/2026).
+2. Chạy máy chủ model (BiRefNet, Demucs, MuseTalk, Wan2.2) theo hợp đồng ở Kế hoạch 3, mục 2.
+3. Đặt `XVAI_SVC_<TÊN>_URL` và `XVAI_AI_TOKEN` trong `.env`, khởi động lại `api` và `worker-cpu`.
+4. Bộ bật/tắt pod theo hàng đợi cần `RUNPOD_API_KEY` (đặt trong `.env`).

@@ -77,6 +77,7 @@ Kiểm ngày 05/12/2026 qua Hugging Face API (trọng số) và GitHub API (code
 | Font Be Vietnam Pro | SIL OFL 1.1 (theo Google Fonts) | Được | Chữ của web app; `next/font` tự lưu font cùng ứng dụng, trình duyệt người dùng không gọi Google |
 | psycopg 3.3.9 (`psycopg[binary]`) | LGPL-3.0-only | Được: dùng như thư viện, không sửa mã | Trình điều khiển Postgres (T2.1). Kiểm 08/12/2026 |
 | Postgres 16 (image `postgres:16-alpine`) | PostgreSQL License | Được | |
+| Caddy 2.10 (image `caddy:2.10-alpine`) | Apache-2.0 | Được | Reverse proxy HTTPS cho production (Kế hoạch 3) |
 | pyvi | MIT | Được | |
 | underthesea | Apache-2.0 | Được | |
 | Be Vietnam Pro (font, có sẵn trong `resource/fonts/` của repo gốc) | SIL OFL 1.1 | Được | Font phụ đề mặc định cho giọng tiếng Việt (T0.6) |

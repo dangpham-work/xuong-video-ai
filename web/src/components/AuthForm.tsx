@@ -47,6 +47,13 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
         {isRegister && <Field label="Tên shop" name="workspace_name" autoComplete="organization" placeholder="Shop của tôi" />}
         <ErrorNote>{error}</ErrorNote>
         <PrimaryButton type="submit" disabled={busy}>{isRegister ? "Tạo tài khoản" : "Đăng nhập"}</PrimaryButton>
+        {isRegister && (
+          <p className="text-sm text-ink-soft">
+            Khi tạo tài khoản, bạn đồng ý với{" "}
+            <Link className="underline underline-offset-4" href="/dieu-khoan">Điều khoản sử dụng</Link> và{" "}
+            <Link className="underline underline-offset-4" href="/chinh-sach-bao-mat">Chính sách bảo mật</Link>.
+          </p>
+        )}
       </form>
       <p className="text-sm text-ink-soft">
         {isRegister ? "Đã có tài khoản? " : "Chưa có tài khoản? "}
