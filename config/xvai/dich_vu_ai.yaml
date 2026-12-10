@@ -1,0 +1,9 @@
+# Dịch vụ AI cắm ngoài (Kế hoạch 3, mục 2). URL để trống = trạm dùng phương án dự phòng
+# chạy CPU. Đặt URL ở đây hoặc bằng biến môi trường XVAI_SVC_<TÊN>_URL (vd. XVAI_SVC_CUTOUT_URL).
+# Khóa gửi kèm (nếu có) lấy từ biến môi trường XVAI_AI_TOKEN, không ghi vào file này.
+services:
+  cutout: {url: "", timeout: 120}     # tách nền ảnh: BiRefNet (MIT)
+  motion: {url: "", timeout: 900}     # ảnh thành cảnh chuyển động 5 s: Wan2.2 (Apache-2.0) hoặc cổng fal.ai
+  lipsync: {url: "", timeout: 1800}   # nhép môi: MuseTalk (MIT) hoặc LatentSync 1.6
+  separate: {url: "", timeout: 900}   # tách giọng và nhạc nền: Demucs (MIT)
+  desub: {url: "", timeout: 3600}     # xóa phụ đề cứng: video-subtitle-remover chế độ STTN/LAMA
