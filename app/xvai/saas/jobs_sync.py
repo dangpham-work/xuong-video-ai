@@ -50,11 +50,16 @@ def sync_job(db: Session, job_dir: Path) -> None:
         return
     ctx = JobContext.load(Path(job_dir))
     outcome = outcome_of(ctx)
+    before = job.status
     if outcome == "done":
         credit.settle_job(db, job.id, "done", credit.actual(ctx, job.credits_held))
     elif outcome == "failed" and job.status != "done":
         job.status = "failed"
         db.flush()
+    if job.status != before:  # job tạo qua API có webhook_url: báo cho đối tác (T5.4)
+        from app.xvai.saas import webhooks
+
+        webhooks.enqueue_for(db, job, ctx)
 
 
 def on_job_finished(job_dir: Path) -> None:

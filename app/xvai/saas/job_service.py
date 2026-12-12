@@ -68,7 +68,8 @@ def recipe_on_sale(recipe_id: str):
 
 
 async def create(db: Session, workspace_id: uuid.UUID, user_id: uuid.UUID, form, jobs_root: Path,
-                 voices_dir: Path, limit: int | None = None) -> uuid.UUID:
+                 voices_dir: Path, limit: int | None = None,
+                 webhook_url: str | None = None) -> uuid.UUID:
     """Lưu file, kiểm ô nhập, ghi job, giữ credit rồi xếp hàng. Lỗi ở bước nào thì không để lại gì.
 
     `limit`: số job chờ hoặc chạy tối đa của shop (API đối tác); web để trống.
@@ -86,7 +87,8 @@ async def create(db: Session, workspace_id: uuid.UUID, user_id: uuid.UUID, form,
     try:
         if limit is not None:
             admit(db, workspace_id, limit)
-        db.add(Job(id=job_id, workspace_id=workspace_id, user_id=user_id, recipe_id=recipe.id))
+        db.add(Job(id=job_id, workspace_id=workspace_id, user_id=user_id, recipe_id=recipe.id,
+                   webhook_url=webhook_url))
         db.flush()
         credit.hold(db, workspace_id, job_id, credit.estimate(recipe.id, ctx.inputs))
         db.commit()
