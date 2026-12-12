@@ -131,7 +131,7 @@ export function ApiKeys() {
 
       {fresh && <NewKeyDialog name={fresh.name} secret={fresh.secret} onClose={() => setFresh(null)} />}
       {confirming && (
-        <div className="fixed inset-0 z-20 flex items-end justify-center bg-ink/50 p-4 sm:items-center">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-4 sm:items-center">
           <div role="dialog" aria-modal="true" aria-labelledby="thu-hoi" className="flex w-full max-w-md flex-col gap-4 rounded-xl bg-white p-6">
             <h2 id="thu-hoi" className="text-lg font-bold">Thu hồi khóa &quot;{confirming.name}&quot;?</h2>
             <p className="text-ink-soft">Mọi máy chủ đang dùng khóa này sẽ bị từ chối ngay. Việc này không hoàn tác được.</p>
@@ -153,7 +153,7 @@ function NewKeyDialog({ name, secret, onClose }: { name: string; secret: string;
     await navigator.clipboard.writeText(secret).then(() => setCopied(true), () => setCopied(false));
   }
   return (
-    <div className="fixed inset-0 z-20 flex items-end justify-center bg-ink/50 sm:items-center sm:p-4">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 sm:items-center sm:p-4">
       <div role="dialog" aria-modal="true" aria-labelledby="khoa-moi"
         className="flex w-full max-w-lg flex-col gap-4 rounded-t-2xl bg-white p-6 sm:rounded-xl">
         <h2 id="khoa-moi" className="text-lg font-bold">Đã tạo khóa &quot;{name}&quot;</h2>

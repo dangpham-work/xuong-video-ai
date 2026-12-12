@@ -173,7 +173,7 @@ export function Batch() {
         </ul>
       )}
 
-      <div className="sticky bottom-0 -mx-4 flex flex-col gap-2 border-t border-line bg-paper px-4 py-4">
+      <div className="sticky bottom-14 md:bottom-0 -mx-4 flex flex-col gap-2 border-t border-line bg-paper px-4 py-4">
         <p className="text-sm">
           <span className="font-bold">Đã chọn {items.length} trên {ready} sản phẩm có ảnh.</span>{" "}
           {estimate && items.length > 0 && (

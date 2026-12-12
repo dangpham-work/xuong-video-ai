@@ -94,3 +94,10 @@ export function promoteAdmin(email: string) {
 export async function skipReview(page: Page) {
   await page.getByLabel("Duyệt kịch bản trước khi dựng").uncheck();
 }
+
+/** Bấm một mục menu. Điện thoại: mục không nằm ở thanh dưới thì mở "Thêm" trước (T6.13). */
+export async function nav(page: Page, label: string) {
+  const link = page.getByRole("link", { name: label, exact: true });
+  if ((await link.count()) === 0) await page.getByRole("button", { name: "Thêm mục" }).click();
+  await link.click();
+}

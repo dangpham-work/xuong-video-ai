@@ -196,7 +196,7 @@ export function Webhooks() {
       )}
 
       {rotating && (
-        <div className="fixed inset-0 z-20 flex items-end justify-center bg-ink/50 p-4 sm:items-center">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-4 sm:items-center">
           <div role="dialog" aria-modal="true" aria-labelledby="doi-khoa" className="flex w-full max-w-md flex-col gap-4 rounded-xl bg-white p-6">
             <h2 id="doi-khoa" className="text-lg font-bold">Đổi khóa bí mật webhook?</h2>
             <p className="text-ink-soft">Khóa cũ hết hiệu lực ngay. Máy chủ của bạn sẽ báo sai chữ ký tới khi cập nhật khóa mới.</p>

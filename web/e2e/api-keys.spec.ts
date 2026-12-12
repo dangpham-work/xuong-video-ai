@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-import { buyPlan, newEmail, register, workspaceId } from "./helpers";
+import { buyPlan, newEmail, register, workspaceId, nav } from "./helpers";
 
 test("goi-khoi-dau-chua-tao-duoc-khoa", async ({ page }) => {
   await register(page, newEmail("api-khoi-dau"));
   await buyPlan(page, "tron_goi_khoi_dau");
-  await page.getByRole("link", { name: "API & MCP" }).click();
+  await nav(page, "API & MCP");
   await expect(page.getByText("API chỉ có ở gói Bán chạy")).toBeVisible();
   await expect(page.getByLabel("Tên khóa mới")).toHaveCount(0);
 });

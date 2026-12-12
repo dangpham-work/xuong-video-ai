@@ -113,7 +113,7 @@ export function Library() {
         ))}
       </ul>
       {picking && (
-        <div className="sticky bottom-0 -mx-4 flex flex-col gap-2 border-t border-line bg-paper px-4 py-4">
+        <div className="sticky bottom-14 md:bottom-0 -mx-4 flex flex-col gap-2 border-t border-line bg-paper px-4 py-4">
           <p className="text-sm">Đã chọn {picked.size} video.</p>
           {confirmDelete ? (
             <>

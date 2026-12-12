@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { STACK, newEmail, register } from "./helpers";
+import { STACK, newEmail, register, nav } from "./helpers";
 
 /** WAV im lặng 4 giây: API thử đã thay bước nghe câu đồng ý (bước đó có test riêng ở pytest). */
 function wav(seconds = 4): Buffer {
@@ -15,7 +15,7 @@ function wav(seconds = 4): Buffer {
 test("them-chon-va-xoa-giong-rieng", async ({ page }) => {
   test.skip(STACK, "stack thật đòi giọng người đọc câu đồng ý");
   await register(page, newEmail("giong"));
-  await page.getByRole("link", { name: "Giọng đọc" }).click();
+  await nav(page, "Giọng đọc");
   await expect(page.getByText("Tôi đồng ý cho Xưởng Video AI dùng giọng của tôi")).toBeVisible();
   await page.getByLabel("Tên giọng").fill("Giọng chị Lan");
   await page.getByLabel("File ghi âm").setInputFiles({ name: "ghi-am.wav", mimeType: "audio/wav", buffer: wav() });
@@ -41,7 +41,7 @@ test("them-chon-va-xoa-giong-rieng", async ({ page }) => {
 test("loc-giong-va-dung-giong-nay", async ({ page }) => {
   test.skip(STACK, "danh sách giọng phụ thuộc máy VieNeu thật");
   await register(page, newEmail("giongmacdinh"));
-  await page.getByRole("link", { name: "Giọng đọc" }).click();
+  await nav(page, "Giọng đọc");
   const builtin = page.getByRole("list", { name: "Giọng có sẵn" });
   await expect(builtin.getByText("Trúc Ly")).toBeVisible();
   await expect(builtin.getByText("Nữ, miền Bắc")).toBeVisible();
