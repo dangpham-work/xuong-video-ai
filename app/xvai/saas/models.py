@@ -218,6 +218,25 @@ class ApiKey(Base):
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class ApiCallLog(Base):
+    """Một lần gọi `/api/open/v1` đã xác thực (T5.2): chỉ dòng tóm tắt, không lưu thân request hay khóa.
+
+    `path` là mẫu đường dẫn (`/jobs/{job_id}`), không phải đường dẫn thật. Giữ `call_log_days` ngày.
+    """
+
+    __tablename__ = "api_call_logs"
+    __table_args__ = (Index("ix_api_call_logs_workspace", "workspace_id", "created_at"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    key_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("api_keys.id", ondelete="SET NULL"))
+    method: Mapped[str] = mapped_column(String(8), nullable=False)
+    path: Mapped[str] = mapped_column(String(128), nullable=False)
+    status: Mapped[int] = mapped_column(Integer, nullable=False)
+    duration_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = _now()
+
+
 class WebhookDelivery(Base):
     """Một lần báo job xong hoặc lỗi tới `webhook_url` của đối tác. Bảng có từ T5.1, bộ gửi làm ở T5.4."""
 

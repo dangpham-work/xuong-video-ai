@@ -13,3 +13,8 @@ concurrency: {running: 3, queued: 5}
 idempotency_hours: 24
 # Lịch gửi lại webhook, tính bằng phút (T5.4).
 webhook_retry_minutes: [1, 5, 30]
+# Nhật ký gọi API (T5.2): giữ chừng này ngày, trang Khóa API hiện chừng này dòng gần nhất.
+call_log_days: 30
+recent_calls_shown: 10
+# Số job mỗi trang của GET /jobs.
+jobs_page_size: 50

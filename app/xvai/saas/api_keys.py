@@ -127,7 +127,9 @@ def require_api_key(request: Request, db: Session = Depends(get_db)) -> ApiKeySc
     if row.last_used_at is None or now - row.last_used_at > timedelta(seconds=settings()["last_used_every_seconds"]):
         row.last_used_at = now
         db.commit()
-    return ApiKeyScope(workspace_id=row.workspace_id, key_id=row.id, db=db)
+    scope = ApiKeyScope(workspace_id=row.workspace_id, key_id=row.id, db=db)
+    request.state.api_key_scope = scope  # để nhật ký gọi (T5.2) biết shop nào gọi
+    return scope
 
 
 def webhook_secret(ws: Workspace) -> str:
