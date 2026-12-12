@@ -64,6 +64,17 @@ export type OwnVoice = VoiceOption & { id: string; created_at: string };
 export type Voices = { builtin: VoiceOption[]; own: OwnVoice[]; consent_text: string };
 export type LedgerRow = { kind: string; delta: number; job_id: string | null; note: string | null; created_at: string };
 
+export type ApiKeyRow = { id: string; name: string; hint: string; created_at: string; last_used_at: string | null; revoked_at: string | null };
+export type ApiKeyList = { keys: ApiKeyRow[]; allowed: boolean; reason: string | null; role: string; max_active: number;
+  concurrency: { running: number; queued: number }; recent_calls: ApiCall[]; calls_this_month: number };
+export type ApiCall = { method: string; path: string; status: number; duration_ms: number; created_at: string };
+export type WebhookDelivery = { id: string; event: string; job_id: string | null; url: string; status: "pending" | "succeeded" | "failed";
+  attempts: number; response_code: number | null; duration_ms: number | null; created_at: string;
+  payload: Record<string, unknown> | null; next_attempt_at: string | null };
+export type WebhookInfo = { secret_hint: string | null; rotated_at: string | null; retry_minutes: number[]; role: string;
+  deliveries: WebhookDelivery[] };
+export type RecipePrice = { id: string; title: string; base: number; per_extra_30s: number; example_3x30s: number };
+
 export const day = (iso: string) => new Date(iso).toLocaleDateString("vi-VN");
 export const errorText = (err: unknown) => (err instanceof ApiError ? err.message : "Có lỗi xảy ra, hãy thử lại");
 export const vnd = (n: number) => `${n.toLocaleString("vi-VN")} đ`;

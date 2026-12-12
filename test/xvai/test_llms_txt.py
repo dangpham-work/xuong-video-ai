@@ -34,3 +34,12 @@ def test_llms_txt_documents_the_error_codes_and_headers():
     assert not missing, f"llms.txt thiếu mã lỗi: {missing}"
     for word in ("Idempotency-Key", "X-Xvai-Signature", "webhook_url", "inputs", "openapi.json", "succeeded"):
         assert word in text
+
+
+def test_docs_page_lists_exactly_the_router_endpoints():
+    """Trang /api-docs (web/src/views/ApiDocs.tsx) cũng không được lệch khỏi router."""
+    tsx = (ROOT / "web/src/views/ApiDocs.tsx").read_text("utf-8")
+    block = tsx[tsx.index("const ENDPOINTS"):tsx.index("];", tsx.index("const ENDPOINTS"))]
+    listed = {(m, re.sub(r"\{[^}]+\}", "{}", p)) for m, p in re.findall(r'\["(GET|POST|DELETE)", "(/[^"]*)"', block)}
+    real = {(m, re.sub(r"\{[^}]+\}", "{}", p)) for m, p in router_endpoints()}
+    assert listed == real
