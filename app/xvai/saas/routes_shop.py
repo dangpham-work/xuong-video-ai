@@ -67,6 +67,21 @@ def put_shop(body: dict, scope: WorkspaceScope = Depends(require_member)):
     return _view(scope)
 
 
+@router.put("/w/{wid}/shop/default-voice", summary="Đặt giọng mặc định của shop (nút \"Dùng giọng này\")")
+def put_default_voice(body: dict, scope: WorkspaceScope = Depends(require_member)):
+    from app.xvai import voice_clone
+    from app.xvai.vi_text import to_nfc
+
+    choice = to_nfc(str(body.get("voice") or "")).strip()[:120]
+    if not choice:
+        raise HTTPException(422, "Chọn một giọng")
+    if error := voice_clone.choice_error(choice, scope.voices_dir):
+        raise HTTPException(422, error)
+    _profile(scope).default_voice = choice
+    scope.db.commit()
+    return _view(scope)
+
+
 @router.put("/w/{wid}/shop/logo", summary="Tải logo shop (PNG, JPG, WEBP)")
 def put_logo(
     file: UploadFile = File(...), scope: WorkspaceScope = Depends(require_member)

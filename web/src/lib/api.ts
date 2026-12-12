@@ -77,9 +77,27 @@ export type ProductList = {
   /** Ô của công thức tự điền từ sản phẩm (config/xvai/san_pham.yaml): khóa ô → thuộc tính sản phẩm. */
   fill: { text_fields: Record<string, "name" | "price" | "highlights">; image_fields: string[] };
 };
-export type VoiceOption = { value: string; name: string };
+export type VoiceOption = { value: string; name: string; gender?: "nu" | "nam" | null; region?: "bac" | "trung" | "nam" | null };
 export type OwnVoice = VoiceOption & { id: string; created_at: string };
-export type Voices = { builtin: VoiceOption[]; own: OwnVoice[]; consent_text: string };
+export type Voices = { builtin: VoiceOption[]; own: OwnVoice[]; consent_text: string; sample_text?: string };
+
+/** T6.8: nghe thử giọng, trả về URL tạm của file MP3 (gọi `URL.revokeObjectURL` khi xong). */
+export async function previewVoice(wid: string, voice: string, text: string, speed = 1): Promise<string> {
+  let res: Response;
+  try {
+    res = await fetch(`/api/app/w/${wid}/voices/preview`, {
+      method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ voice, text, speed }),
+    });
+  } catch {
+    throw new ApiError(0, "Không kết nối được máy chủ, hãy kiểm tra mạng");
+  }
+  if (!res.ok) {
+    const data = await res.json().catch(() => null);
+    throw new ApiError(res.status, typeof data?.detail === "string" ? data.detail : "Chưa nghe thử được, hãy thử lại");
+  }
+  return URL.createObjectURL(await res.blob());
+}
 export type LedgerRow = { kind: string; delta: number; job_id: string | null; note: string | null; created_at: string };
 
 export type ApiKeyRow = { id: string; name: string; hint: string; created_at: string; last_used_at: string | null; revoked_at: string | null };

@@ -20,9 +20,11 @@ function replaceOnce(text: string, hit: ScriptHit) {
  * Trình sửa kịch bản (Figma khung 06): câu mở đầu từng phiên bản, lời thân bài, câu kêu gọi, caption.
  * Cụm dễ bị sàn quét hiện ngay dưới câu, có nút Thay / Giữ nguyên. Dùng cho duyệt kịch bản (T6.1) và sửa nhanh (T6.2).
  */
-export function ScriptEditor({ view, busy, error, submitLabel, onSubmit, extra, price }: {
+export function ScriptEditor({ view, busy, error, submitLabel, onSubmit, extra, price, onListen }: {
   view: ScriptView; busy: boolean; error: string; submitLabel: string;
   onSubmit: (script: ScriptText, price?: string) => void; extra?: React.ReactNode; price?: string | null;
+  /** T6.8 (Figma khung 06): nghe thử cả bài bằng giọng đã chọn, đọc đúng chữ đang sửa. */
+  onListen?: (script: ScriptText) => Promise<void>;
 }) {
   const [s, setS] = useState<ScriptText>(view.script);
   const [kept, setKept] = useState<Set<string>>(new Set());
@@ -123,9 +125,20 @@ export function ScriptEditor({ view, busy, error, submitLabel, onSubmit, extra, 
 
       <div className="sticky bottom-0 -mx-4 flex flex-col gap-2 border-t border-line bg-paper px-4 py-4">
         <ErrorNote>{error}</ErrorNote>
+        {onListen && <ListenButton onListen={() => onListen(s)} />}
         {extra}
         <PrimaryButton type="submit" disabled={busy}>{busy ? "Đang lưu…" : submitLabel}</PrimaryButton>
       </div>
     </form>
+  );
+}
+
+function ListenButton({ onListen }: { onListen: () => Promise<void> }) {
+  const [state, setState] = useState<"" | "busy">("");
+  return (
+    <button type="button" disabled={state === "busy"} onClick={async () => { setState("busy"); try { await onListen(); } finally { setState(""); } }}
+      className="h-12 rounded-md border-[1.5px] border-ink px-5 font-bold disabled:opacity-50">
+      {state === "busy" ? "Đang đọc…" : "Nghe cả bài"}
+    </button>
   );
 }

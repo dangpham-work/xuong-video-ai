@@ -8,10 +8,12 @@ import unicodedata
 import uuid
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Response, UploadFile
+from pydantic import BaseModel
 from sqlalchemy import func, select
 
 from app.xvai import vieneu_tts, voice_clone
+from app.xvai.saas import voice_preview
 from app.xvai.saas.models import Voice, Workspace
 from app.xvai.saas.scope import WorkspaceScope, parse_uuid, require_member
 
@@ -27,8 +29,24 @@ def _view(v: Voice) -> dict:
 def list_voices(scope: WorkspaceScope = Depends(require_member)):
     rows = scope.db.scalars(select(Voice).where(Voice.workspace_id == scope.workspace_id)
                             .order_by(Voice.created_at)).all()
-    return {"builtin": [{"value": v, "name": v.removeprefix(vieneu_tts.PREFIX)} for v in vieneu_tts.get_voices()],
-            "own": [_view(v) for v in rows], "consent_text": voice_clone.settings()["consent_text"]}
+    return {"builtin": [voice_preview.describe(v) for v in vieneu_tts.get_voices()],
+            "own": [_view(v) for v in rows], "consent_text": voice_clone.settings()["consent_text"],
+            "sample_text": voice_preview.settings()["sample_text"]}
+
+
+class PreviewRequest(BaseModel):
+    voice: str
+    text: str
+    speed: float = 1.0
+
+
+@router.post("/w/{wid}/voices/preview", summary="Nghe thử giọng đọc một câu ngắn (MP3, không trừ credit)")
+def preview_voice(body: PreviewRequest, scope: WorkspaceScope = Depends(require_member)):
+    try:
+        audio = voice_preview.synthesize(str(scope.workspace_id), body.voice, body.text, body.speed, scope.voices_dir)
+    except voice_preview.PreviewError as err:
+        raise HTTPException(err.status, err.message) from None
+    return Response(audio, media_type="audio/mpeg", headers={"Cache-Control": "no-store"})
 
 
 @router.post("/w/{wid}/voices", status_code=201, summary="Thêm giọng riêng từ đoạn ghi âm có câu đồng ý")

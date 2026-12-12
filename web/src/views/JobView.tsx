@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Line } from "@/components/Line";
 import { ScriptEditor } from "@/components/ScriptEditor";
 import { ErrorNote, PrimaryButton, QuietButton } from "@/components/ui";
-import { api, errorText, type JobDetail, type Recipe, type ScriptText, type ScriptView, type Station, type Voices } from "@/lib/api";
+import { api, errorText, previewVoice, type JobDetail, type Recipe, type ScriptText, type ScriptView, type Station, type Voices } from "@/lib/api";
 import { stationName } from "@/lib/stations";
 
 type Outcome = "done" | "failed" | null;
@@ -124,6 +124,21 @@ export function JobView() {
 
   const restart = () => { setReview(null); setEditing(null); setOutcome(null); setRound((n) => n + 1); };
 
+  // T6.8: "Nghe cả bài" đọc lời đang sửa bằng giọng của job (không tạo job, không trừ credit).
+  async function listen(script: ScriptText) {
+    setError("");
+    const inputs = review?.inputs ?? job?.inputs ?? {};
+    const text = [script.hooks[0], ...script.body, script.cta].filter(Boolean).join(" ");
+    try {
+      const url = await previewVoice(wid, String(inputs.voice ?? "vieneu:Trúc Ly"), text, Number(inputs.voice_speed ?? 1) || 1);
+      const audio = new Audio(url);
+      await new Promise<void>((done) => { audio.onended = () => done(); audio.onerror = () => done(); audio.play().catch(() => done()); });
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(errorText(err));
+    }
+  }
+
   const approve = (script: ScriptText) => run(async () => {
     await api(`${base}/script`, { method: "PUT", body: JSON.stringify(script) });
     await api(`${base}/script/approve`, { method: "POST" });
@@ -172,7 +187,7 @@ export function JobView() {
             Sửa câu nào cũng được. Bấm “Dựng video” thì xưởng đọc giọng và dựng đúng lời này. Credit chỉ trừ khi video làm xong.
           </p>
           <ScriptEditor key={JSON.stringify(review.script)} view={review} busy={busy} error={error} submitLabel="Dựng video"
-            onSubmit={approve}
+            onSubmit={approve} onListen={listen}
             extra={review.rewrites_left > 0 && (
               <button type="button" onClick={rewrite} disabled={busy}
                 className="h-12 rounded-md border-[1.5px] border-ink px-5 font-bold disabled:opacity-50">

@@ -1,0 +1,12 @@
+# Thông tin giọng có sẵn cho trang Giọng đọc (Kế hoạch 6, T6.8; Figma khung 11).
+# Chỉ ghi điều đã kiểm: Trúc Ly (Bắc) và Thùy Dung (Nam) đã nghe ở T0.7. Giọng khác để trống,
+# trang web chỉ hiện ở mục "Tất cả". ĐĂNG ĐIỀN: giới tính và miền của các giọng còn lại sau khi nghe thử.
+voices:
+  "Trúc Ly": {gender: nu, region: bac}
+  "Thùy Dung": {gender: nu, region: nam}
+  "Ngọc Linh": {gender: null, region: null}
+  "Thái Sơn": {gender: null, region: null}
+sample_text: "Áo này giá 199k, mua 2 áo được freeship nha cả nhà!"
+preview:
+  max_chars: 600          # đủ đọc cả kịch bản 30 giây ở màn duyệt kịch bản
+  per_hour: 30            # số lần nghe thử mỗi shop mỗi giờ (mỗi lần tốn máy đọc giọng)
