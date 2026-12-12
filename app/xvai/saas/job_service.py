@@ -5,6 +5,7 @@ Hàm ở đây không biết HTTP: báo lỗi bằng exception riêng, mỗi rou
 
 from __future__ import annotations
 
+import json
 import os
 import uuid
 from pathlib import Path
@@ -19,7 +20,8 @@ from app.xvai.saas import credit, products, shop_profile
 from app.xvai.saas.models import Job, Workspace
 
 # Trạng thái công khai của API. Đổi trạng thái nội bộ thì chỉ sửa bảng này, API giữ nguyên.
-PUBLIC_STATUS = {"queued": "queued", "running": "running", "done": "succeeded", "failed": "failed"}
+PUBLIC_STATUS = {"queued": "queued", "running": "running", "review": "running", "done": "succeeded",
+                 "failed": "failed"}
 
 
 class RecipeNotFound(Exception):
@@ -67,15 +69,32 @@ def recipe_on_sale(recipe_id: str):
         raise RecipeNotFound(recipe_id) from None
 
 
+def _without_review(form):
+    from starlette.datastructures import FormData
+
+    try:
+        inputs = json.loads(str(form.get("inputs") or "{}"))
+    except ValueError:
+        return form  # để bước kiểm ô nhập báo lỗi như cũ
+    if not isinstance(inputs, dict):
+        return form
+    inputs["review_script"] = False
+    items = [(k, v) for k, v in form.multi_items() if k != "inputs"]
+    return FormData(items + [("inputs", json.dumps(inputs, ensure_ascii=False))])
+
+
 async def create(db: Session, workspace_id: uuid.UUID, user_id: uuid.UUID, form, jobs_root: Path,
                  voices_dir: Path, limit: int | None = None,
-                 webhook_url: str | None = None) -> uuid.UUID:
+                 webhook_url: str | None = None, allow_review: bool = True) -> uuid.UUID:
     """Lưu file, kiểm ô nhập, ghi job, giữ credit rồi xếp hàng. Lỗi ở bước nào thì không để lại gì.
 
     `limit`: số job chờ hoặc chạy tối đa của shop (API đối tác); web để trống.
+    `allow_review=False` (API đối tác, MCP): tắt duyệt kịch bản, vì không có người bấm duyệt (T6.1).
     Báo `RecipeNotFound`, `InvalidInput`, `ConcurrencyLimit`, `credit.InsufficientCredit`.
     """
     recipe = recipe_on_sale(str(form.get("recipe_id") or ""))
+    if not allow_review:
+        form = _without_review(form)
     job_id = uuid.uuid4()
     try:
         form = products.apply_to_form(db, workspace_id, form, recipe, jobs_root)  # T4.4: sản phẩm đã lưu

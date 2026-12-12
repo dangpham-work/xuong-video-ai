@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { execFileSync } from "node:child_process";
 
-import { JOB_TIMEOUT, STACK, buyPlan, fillSalesForm, mailLink, newEmail, register } from "./helpers";
+import { JOB_TIMEOUT, STACK, buyPlan, fillSalesForm, mailLink, newEmail, register, skipReview } from "./helpers";
 
 test.setTimeout(JOB_TIMEOUT + 60_000);
 
@@ -23,6 +23,7 @@ test("tao-job-tu-form-sinh-tu-yaml", async ({ page }) => {
   await expect(page.getByLabel("Số phiên bản hook muốn tạo")).toHaveValue("3");
   await expect(page.getByLabel("Tự động cắt khoảng lặng")).toBeChecked();
   await fillSalesForm(page);
+  await skipReview(page);
   await expect(page.getByText("Video này cần 5 credit")).toBeVisible();
   await page.getByRole("button", { name: "Tạo video" }).click();
   await expect(page).toHaveURL(/\/jobs\/[0-9a-f-]{36}$/);
@@ -33,6 +34,7 @@ test("thay-tien-do-tung-tram", async ({ page }) => {
   await buyPlan(page);
   await openSalesForm(page);
   await fillSalesForm(page);
+  await skipReview(page);
   await page.getByRole("button", { name: "Tạo video" }).click();
   const wid = page.url().match(/\/w\/([0-9a-f-]{36})/)![1];
   const recipe = await (await page.request.get(`/api/app/w/${wid}/recipes/ban_hang_tu_clip`)).json();
@@ -52,6 +54,7 @@ test("tai-video-ve-may", async ({ page }) => {
   await buyPlan(page);
   await openSalesForm(page);
   await fillSalesForm(page);
+  await skipReview(page);
   await page.getByRole("button", { name: "Tạo video" }).click();
   await expect(page.getByRole("heading", { name: "Video đã xong" })).toBeVisible({ timeout: JOB_TIMEOUT });
   const [download] = await Promise.all([
@@ -82,6 +85,7 @@ test("thieu-credit-thay-nut-nap-tien", async ({ page }) => {
   await page.goto(home);
   await openSalesForm(page);
   await fillSalesForm(page);
+  await skipReview(page);
   await page.getByLabel("Số phiên bản hook muốn tạo").fill("5");
   await expect(page.getByText("Video này cần 25 credit")).toBeVisible();
   await expect(page.getByRole("link", { name: "Nạp thêm credit" })).toBeVisible();

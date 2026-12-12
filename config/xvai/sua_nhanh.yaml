@@ -1,0 +1,4 @@
+# Sửa nhanh video đã xong (Kế hoạch 6, T6.2; Figma khung 08 "Mở trình sửa nhanh").
+# Dựng lại từ trạm đọc giọng, không trừ thêm credit; giới hạn số lần để máy dựng không bị dùng quá mức.
+max_edits: 2
+price_max: 80          # ký tự, khớp ô giá của sản phẩm

@@ -10,7 +10,7 @@ def test_recipe_loads_and_inputs_validate():
     r = load_recipe("ban_hang_tu_clip")
     load_builtin_stations()
     assert [s.use for s in r.steps] == ["ingest", "silence_cut", "scenes", "transcribe", "script", "compliance",
-                                        "tts", "caption", "plan_sales", "render", "export"]
+                                        "review", "tts", "caption", "plan_sales", "render", "export"]
     assert all(s.use in registered_stations() for s in r.steps)
     tpl = next(i for i in r.inputs if i.key == "template_style")
     assert len(tpl.options) == 5

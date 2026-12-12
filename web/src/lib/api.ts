@@ -45,10 +45,11 @@ export type RecipeInput = {
 export type Recipe = RecipeSummary & { inputs: RecipeInput[]; steps: { id: string; use: string }[] };
 export type Estimate = { credits: number; balance: number; enough: boolean };
 export type StationStatus = "pending" | "running" | "done" | "skipped" | "failed";
-export type Station = { status: StationStatus; error?: string | null };
+export type Station = { status: StationStatus; error?: string | null; notes?: string[]; started_at?: string | null; ended_at?: string | null; fallback?: string | null };
 export type JobDetail = {
   status: string; job_id: string; recipe_id: string; stations: Record<string, Station>;
   data: { export?: { files: string[] } } & Record<string, unknown>;
+  cancelled?: boolean; inputs?: Record<string, unknown>;
 };
 export type JobRow = { id: string; recipe_id: string; status: string; created_at: string };
 
@@ -90,3 +91,15 @@ export type RecipePrice = { id: string; title: string; base: number; per_extra_3
 export const day = (iso: string) => new Date(iso).toLocaleDateString("vi-VN");
 export const errorText = (err: unknown) => (err instanceof ApiError ? err.message : "Có lỗi xảy ra, hãy thử lại");
 export const vnd = (n: number) => `${n.toLocaleString("vi-VN")} đ`;
+
+/** T6.1: kịch bản chờ duyệt (Figma khung 06). */
+export type ScriptText = { hooks: string[]; body: string[]; cta: string; caption: string; hashtags: string[] };
+export type ScriptHit = { field: "hooks" | "body" | "cta" | "caption"; index: number | null; text: string; group: string;
+  label: string; replacement: string };
+export type ScriptView = {
+  waiting: boolean; script: ScriptText; max_hooks: number; rewrites_left: number; quick_edits_left?: number;
+  compliance: { score: number; hits: ScriptHit[]; per_hook: number[] };
+  spoken: { field: string; index: number | null; spoken: string }[];
+  limits: { hook: number; caption: number; body_lines: number };
+  inputs: Record<string, unknown>;
+};

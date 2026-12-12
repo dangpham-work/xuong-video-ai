@@ -13,10 +13,12 @@ import { api, ApiError, type Estimate, type ProductList, type Recipe, type ShopP
 const SHOP_DEFAULTS: Record<string, keyof ShopProfile> = { voice: "default_voice", template_style: "default_template" };
 
 function withShopDefaults(r: Recipe, shop: ShopProfile | null): Recipe {
-  if (!shop) return r;
   return {
     ...r,
     inputs: r.inputs.map((i) => {
+      // T6.1: trên web, mặc định duyệt lời trước khi dựng (API và CLI để tắt).
+      if (i.key === "review_script") return { ...i, default: true };
+      if (!shop) return i;
       const value = SHOP_DEFAULTS[i.key] ? shop[SHOP_DEFAULTS[i.key]] : null;
       if (typeof value !== "string" || !value) return i;
       if (i.type === "select" && !i.options?.includes(value)) return i;
@@ -81,6 +83,7 @@ export function RecipeForm() {
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [reviewChecked, setReviewChecked] = useState(true);
 
   useEffect(() => {
     let live = true;
@@ -107,6 +110,8 @@ export function RecipeForm() {
   }, [recipe, refreshEstimate]);
 
   function onChange() {
+    const box = formRef.current?.elements.namedItem("review_script");
+    setReviewChecked(box instanceof HTMLInputElement ? box.checked : false);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(refreshEstimate, 300);
   }
@@ -152,6 +157,7 @@ export function RecipeForm() {
   }
 
   if (!recipe) return error ? <ErrorNote>{error}</ErrorNote> : <p className="text-ink-soft">Đang tải…</p>;
+  const reviewOn = reviewChecked && recipe.inputs.some((i) => i.key === "review_script");
   return (
     <section className="flex flex-col gap-5">
       <div>
@@ -170,6 +176,7 @@ export function RecipeForm() {
               <span className="text-ink-soft">Số dư của shop: {estimate.balance.toLocaleString("vi-VN")} credit.</span>
             </p>
           )}
+          {reviewOn && <p className="text-sm text-ink-soft">Bạn sẽ duyệt lời trước khi dựng. Credit chỉ trừ khi video làm xong.</p>}
           <ErrorNote>{error}</ErrorNote>
           {!planActive ? (
             <Link href={`/w/${wid}/vi`}
@@ -182,7 +189,9 @@ export function RecipeForm() {
               Nạp thêm credit
             </Link>
           ) : (
-            <PrimaryButton type="submit" disabled={busy || !estimate}>{busy ? "Đang tải clip lên…" : "Tạo video"}</PrimaryButton>
+            <PrimaryButton type="submit" disabled={busy || !estimate}>
+              {busy ? "Đang tải clip lên…" : reviewOn ? "Viết kịch bản" : "Tạo video"}
+            </PrimaryButton>
           )}
         </div>
       </form>

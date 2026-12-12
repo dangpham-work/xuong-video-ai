@@ -144,3 +144,33 @@ def test_second_runner_on_same_job_is_refused(tmp_path, fake_stations):
             resume_job(ctx.job_dir, RECIPES)
     assert (ctx.job_dir / "job.json").read_text("utf-8") == before
     resume_job(ctx.job_dir, RECIPES)  # khóa đã nhả: chạy được
+
+
+# --- T6.1: trạm dừng chờ người (duyệt kịch bản) ---
+
+def test_paused_station_stops_run_without_failing(tmp_path, fake_stations, monkeypatch):
+    from app.xvai.pipeline import station as station_mod
+    from app.xvai.pipeline.station import StationPaused, StationResult
+
+    def gate(ctx, params):
+        if not ctx.data.get("gate", {}).get("ok"):
+            ctx.data["gate"] = {"waiting": True}
+            raise StationPaused("Chờ bạn duyệt kịch bản")
+        return StationResult()
+
+    station_mod._REGISTRY["gate"] = gate
+    r = recipe([{"use": "echo", "with": {"text": "a"}}, {"use": "gate"}, {"use": "upper", "with": {"text": "b"}}])
+    ctx = JobContext.create(tmp_path, {})
+    run_recipe(r, ctx)  # không ném lỗi
+    assert ctx.stations["echo"].status == "done"
+    assert ctx.stations["gate"].status == "pending"
+    assert ctx.stations["gate"].notes == ["Chờ bạn duyệt kịch bản"]
+    assert "upper" not in ctx.stations
+    assert job_json(ctx)["data"]["gate"] == {"waiting": True}
+
+    ctx.data["gate"] = {"ok": True}
+    ctx.save()
+    run_recipe(r, JobContext.load(ctx.job_dir))
+    again = JobContext.load(ctx.job_dir)
+    assert again.stations["gate"].status == "done" and again.stations["upper"].status == "done"
+    assert fake_stations["echo"] == 1  # trạm đã xong không chạy lại

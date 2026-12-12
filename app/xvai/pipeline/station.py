@@ -30,6 +30,16 @@ class StationError(Exception):
         self.message_vi = message_vi
 
 
+class StationPaused(Exception):
+    """Trạm cần người làm tiếp (vd. duyệt kịch bản): bộ chạy dừng, không tính là lỗi.
+
+    Trạm tự ghi vào `ctx.data` điều nó chờ; lần chạy sau gọi lại đúng trạm này."""
+
+    def __init__(self, message_vi: str):
+        super().__init__(message_vi)
+        self.message_vi = message_vi
+
+
 StationFunc = Callable[[JobContext, dict], StationResult]
 
 _REGISTRY: dict[str, StationFunc] = {}
