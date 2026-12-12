@@ -56,7 +56,7 @@ export function ApiKeys() {
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <p className="text-sm font-medium text-ink-mute">Nhà phát triển</p>
+        <p className="text-sm font-medium text-ink-mute">API &amp; MCP</p>
         <h1 className="text-2xl font-bold">Khóa API</h1>
         <p className="text-ink-soft">Dùng khóa để gọi Xưởng từ máy chủ của bạn hoặc từ trợ lý AI qua MCP. Credit trừ chung ví với web.</p>
       </div>

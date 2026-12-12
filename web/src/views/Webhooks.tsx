@@ -50,7 +50,7 @@ export function Webhooks() {
   return (
     <section className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <p className="text-sm font-medium text-ink-mute">Nhà phát triển</p>
+        <p className="text-sm font-medium text-ink-mute">API &amp; MCP</p>
         <h1 className="text-2xl font-bold">Webhook</h1>
         <p className="text-ink-soft">Đặt webhook_url khi tạo job qua API. Xưởng gửi POST tới địa chỉ đó khi job xong hoặc lỗi, kèm chữ ký để bạn biết chắc là Xưởng gửi.</p>
       </div>
