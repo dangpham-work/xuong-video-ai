@@ -10,7 +10,7 @@ Viết ngày 10/12/2026. Dành cho Đăng: làm theo thứ tự từ trên xuố
 | Edit video nói chuyện (`edit_noi_chuyen`), cắt livestream (`cat_livestream`) | Chạy thật trên CPU với Whisper `small` (10/12/2026); Whisper `small` còn nghe sai vài từ | Bán thử được, sau khi Đăng xem video thật; nên có GPU để dùng `large-v3` |
 | Video từ ảnh (`anh_thanh_video`) | Chạy được trên CPU; ảnh giữ nền gốc, chuyển động là zoom chậm | Bán thử được; tách nền và chuyển động AI cần GPU |
 | Lồng tiếng Việt (`ban_dia_hoa_video`) | Lồng tiếng chạy thật với giọng VieNeu (nguồn tiếng Việt); bước dịch mới test với LLM giả | Chưa, cần khóa LLM và Đăng nghe thử |
-| Nhân vật ảo (`avatar_ban_hang`) | Không có GPU thì nhân vật **không nhép môi** | Chưa, nên ẩn tới khi có dịch vụ nhép môi |
+| Nhân vật ảo (`avatar_ban_hang`) | Không có GPU thì nhân vật **không nhép môi** | Chưa. Bản production đã ẩn sẵn công thức này; muốn mở thì đặt `XVAI_HIDDEN_RECIPES=` (để trống) trong `.env`. Muốn chỉ bán một vài công thức thì liệt kê mã các công thức cần ẩn, cách nhau dấu phẩy |
 
 Ẩn một công thức: xóa file tương ứng trong `recipes/` trên máy chủ (giữ lại bản gốc trong Git).
 
@@ -20,7 +20,7 @@ Viết ngày 10/12/2026. Dành cho Đăng: làm theo thứ tự từ trên xuố
 
 | # | Thứ cần có | Vì sao | Gợi ý | Đăng điền |
 | :--- | :--- | :--- | :--- | :--- |
-| 1 | **Máy chủ (VPS)** Ubuntu 24.04, tối thiểu 4 vCPU, 8 GB RAM, 80 GB SSD; nên có 8 vCPU, 16 GB | Chạy web, API, worker dựng video, giọng VieNeu (CPU) | Nhà cung cấp ở Việt Nam để shop tải video nhanh. Một job 3 phiên bản tốn khoảng 3 phút 45 giây trên 4 nhân (đo 06/12/2026), tức khoảng 15 job/giờ cho mỗi worker | |
+| 1 | **Máy chủ (VPS)** Ubuntu 24.04, tối thiểu 4 vCPU, 8 GB RAM, 80 GB SSD; nên có 8 vCPU, 16 GB (ví dụ Bizfly Cloud VPS Gói 11: 8 vCPU, 16 GB, SSD 100 GB, 900.000 đ/tháng chưa VAT, [trang giá](https://bizflycloud.vn/cloud-vps) xem ngày 10/12/2026) | Chạy web, API, worker dựng video, giọng VieNeu (CPU) | Nhà cung cấp ở Việt Nam để shop tải video nhanh. Một job 3 phiên bản tốn khoảng 3 phút 45 giây trên 4 nhân (đo 06/12/2026), tức khoảng 15 job/giờ cho mỗi worker | |
 | 2 | **Tên miền** (vd. `xuongvideo.vn`) và quyền sửa DNS | HTTPS, link gửi khách | Tạo bản ghi `A` trỏ về IP máy chủ | |
 | 3 | **Tài khoản ngân hàng nhận tiền** + mã BIN ngân hàng | Khách nạp credit qua VietQR | BIN tra ở napas.com.vn hoặc vietqr.io | |
 | 4 | **Tài khoản Sepay** nối với tài khoản ngân hàng ở dòng 3, tạo webhook | Tự cộng credit khi có tiền về | Webhook URL: `https://<tên miền>/api/app/webhooks/sepay`, kiểu xác thực "API Key" | |
