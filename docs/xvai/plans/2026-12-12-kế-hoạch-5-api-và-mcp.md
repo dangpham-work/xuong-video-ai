@@ -1,6 +1,20 @@
 # Kế hoạch 5: API và MCP cho đối tác
 
-Ngày 12/12/2026. **Trạng thái:** Đăng đồng ý 7 đề xuất về phạm vi (mục 2) và giao làm T5.0. T5.0 đã vẽ xong. Theo mục tiêu "hoàn thiện giao diện" Đăng đặt, đã làm luôn T5.1 (#50) và T5.6 (#51), chưa merge. Còn T5.2–T5.5, T5.7, T5.8.
+Ngày 12/12/2026. **Trạng thái:** Đăng đồng ý 7 đề xuất về phạm vi (mục 2) và giao làm T5.0. T5.0–T5.6 đã có code, chưa merge (12/12/2026). PR xếp chồng: #49 → #50 (T5.1) → #52 (T5.2) → #53 (T5.3) → #54 (T5.4) → #55 (T5.5) → #51 (T5.6). Còn T5.7 (MCP, đợt 2), T5.8.
+
+**Khác kế hoạch (đã làm):**
+- Migration tách theo thẻ: 0005 khóa API + bảng `webhook_deliveries`, 0006 nhật ký gọi API, 0007 Idempotency-Key, 0008 `jobs.webhook_url` + thân đã gửi.
+- Khóa bí mật webhook suy ra bằng HMAC từ `XVAI_WEBHOOK_SECRET` (không lưu, không cần Fernet); đổi khóa là tăng phiên bản.
+- Thêm nhật ký gọi API (Đăng chọn giữ 30 ngày) và thẻ "Gọi gần đây"; thêm `GET /api/app/recipe-prices` công khai.
+- `GET /recipes/{id}` trả định nghĩa ô nhập của công thức, chưa đổi sang JSON Schema.
+- Prompt cho trợ lý AI nằm trong trang Tài liệu, không ở `api_doi_tac.yaml`.
+- Webhook gửi bằng dịch vụ compose mới `webhooks` (vòng 10 giây), không nằm trong worker.
+- Menu web đổi sang thanh ngang (Đăng yêu cầu), mục "API & MCP".
+
+**Việc phát sinh:**
+- Giới hạn 3 job chạy + 5 job chờ mới chặn lúc nhận job (tối đa 8 job chờ hoặc chạy); worker chưa giới hạn 3 job chạy cùng lúc cho từng shop.
+- Mỗi job chỉ gửi một `job.failed`: job lỗi, chạy tiếp rồi lại lỗi thì không gửi lần hai.
+- Figma: menu vẽ "Thư viện", "Giọng đọc" riêng; web giữ "Công cụ ▾ · Ví credit" (Đăng chọn giữ như web).
 
 ## 1. Mục tiêu
 
