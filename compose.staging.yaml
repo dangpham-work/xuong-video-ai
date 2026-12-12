@@ -21,6 +21,8 @@ x-staging-env: &staging-env
   XVAI_SMTP_USER: ${XVAI_SMTP_USER:?Thiếu XVAI_SMTP_USER}
   XVAI_SMTP_PASSWORD: ${XVAI_SMTP_PASSWORD:?Thiếu XVAI_SMTP_PASSWORD}
   XVAI_MAIL_FROM: ${XVAI_MAIL_FROM:?Thiếu XVAI_MAIL_FROM (vd. Xưởng Video AI <no-reply@tên-miền>)}
+  # Khóa gốc để suy ra khóa bí mật webhook của từng shop (T5.1). Đổi khóa này là mọi shop phải cập nhật khóa webhook.
+  XVAI_WEBHOOK_SECRET: ${XVAI_WEBHOOK_SECRET:?Thiếu XVAI_WEBHOOK_SECRET (tạo bằng openssl rand -hex 32)}
 
 services:
   migrate:
