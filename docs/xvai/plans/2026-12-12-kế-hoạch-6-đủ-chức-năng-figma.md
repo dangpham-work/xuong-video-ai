@@ -95,4 +95,17 @@ Mỗi thẻ: nhánh `feat/t6-<số>-<tên>`, test đỏ trước, PR xếp chồ
 
 | Thẻ | Nhánh | PR | Trạng thái |
 | :--- | :--- | :--- | :--- |
-| T6.1, T6.2, T6.3 | feat/t6-1-duyet-kich-ban | | 🔄 gộp một PR vì cùng sửa trang job và bộ chạy |
+| T6.1, T6.2, T6.3 | feat/t6-1-duyet-kich-ban | [#58](https://github.com/dangpham-work/xuong-video-ai/pull/58) | ✅ code xong, chưa merge; gộp một PR vì cùng sửa trang job và bộ chạy |
+| T6.4 | feat/t6-4-thu-vien | [#59](https://github.com/dangpham-work/xuong-video-ai/pull/59) | ✅ code xong, chưa merge; thư viện, Tổng quan, menu đủ mục |
+| T6.5 | feat/t6-5-video-xong | [#60](https://github.com/dangpham-work/xuong-video-ai/pull/60) | ✅ code xong, chưa merge; trang video đã xong, tải cả bộ, tạo bản mới |
+| T6.6 | feat/t6-6-mau-da-luu | [#61](https://github.com/dangpham-work/xuong-video-ai/pull/61) | ✅ code xong, chưa merge; mẫu đã lưu |
+| T6.7 | feat/t6-7-hang-loat | [#62](https://github.com/dangpham-work/xuong-video-ai/pull/62) | ✅ code xong, chưa merge; hàng loạt, nhập CSV/XLSX |
+| T6.8 | feat/t6-8-giong-doc | [#63](https://github.com/dangpham-work/xuong-video-ai/pull/63) | ✅ code xong, chưa merge; Đăng điền miền, giới tính giọng ở `giong_doc.yaml` |
+| T6.9 | feat/t6-9-thanh-vien | [#64](https://github.com/dangpham-work/xuong-video-ai/pull/64) | ✅ code xong, chưa merge; phân quyền, nhờ Đăng soát kỹ |
+| T6.10 | feat/t6-10-vi | [#65](https://github.com/dangpham-work/xuong-video-ai/pull/65) | ✅ code xong, chưa merge; Đăng điền người bán ở `vi.yaml`; không phải hóa đơn VAT |
+| T6.11 | feat/t6-11-quan-tri | [#66](https://github.com/dangpham-work/xuong-video-ai/pull/66) | ✅ code xong, chưa merge |
+| T6.12 | feat/t6-12-mcp | [#67](https://github.com/dangpham-work/xuong-video-ai/pull/67) | ✅ code xong, chưa merge; kèm sửa lỗi T6.1 ở API đối tác |
+| T6.13 | feat/t6-13-menu | [#68](https://github.com/dangpham-work/xuong-video-ai/pull/68) | ✅ code xong, chưa merge |
+
+Kiểm tra trên nhánh trên cùng (`feat/t6-13-menu`, gồm cả chồng), 12/12/2026: `uv run pytest -q test/xvai` 1055 passed, 6 skipped;
+ruff sạch; `npx tsc`, `npx eslint src e2e` sạch; Playwright 37 passed; `npm run build` đạt. Các PR xếp chồng #58 → #68 trên #57; merge theo thứ tự.

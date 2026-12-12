@@ -13,10 +13,11 @@ File này luôn được cập nhật: sửa mỗi khi xong một thẻ hoặc �
 | Đã xong | Giai đoạn 1 ✅ (13/13 tiêu chí, #27); Giai đoạn 0 (code đã merge, còn T0.4); Kế hoạch 1 (#11); T1.1–T1.12 (#24); gói trạm, hướng dẫn nvenc, timeout CI 45 phút (#26); toàn bộ test 4.467 đạt; tiêu chí 7 (link YouTube thật) và 9 (Đăng nghe) đạt |
 | Đang làm thêm | Giai đoạn 3 mở sớm theo yêu cầu của Đăng (10/12/2026): [Kế hoạch 3](plans/2026-12-10-kế-hoạch-3-đủ-6-công-thức.md), code đủ 6 công thức bản CPU; đưa lên bán theo [hướng dẫn triển khai](hướng-dẫn-triển-khai.md) |
 | Bán theo gói | [Kế hoạch 4](plans/2026-12-10-kế-hoạch-4-bán-theo-gói.md), Đăng duyệt 10/12/2026. Đợt 1 (T4.1 gói tháng, T4.2 email và dùng thử, T4.7 trang giới thiệu) xong code ([#46](https://github.com/dangpham-work/xuong-video-ai/pull/46)), chờ merge. Đợt 2: T4.3 hồ sơ shop xong code ([#56](https://github.com/dangpham-work/xuong-video-ai/pull/56), xếp trên #51); T4.4 danh sách sản phẩm xong code ([#57](https://github.com/dangpham-work/xuong-video-ai/pull/57), xếp trên #56); còn T4.6 |
+| Đủ chức năng Figma | [Kế hoạch 6](plans/2026-12-12-kế-hoạch-6-đủ-chức-năng-figma.md): code xong 13/13 thẻ T6.1–T6.13, PR xếp chồng [#58](https://github.com/dangpham-work/xuong-video-ai/pull/58) → [#68](https://github.com/dangpham-work/xuong-video-ai/pull/68), chưa merge. Test trên nhánh trên cùng: pytest `test/xvai` 1055 đạt, 6 bỏ qua; Playwright 37/37; `npm run build` đạt (12/12/2026). Cần Đăng: soát #64 (phân quyền), điền `giong_doc.yaml` và `vi.yaml` |
 | Thẻ đang làm | Code GĐ2 đủ 13/13 thẻ, đã merge (#29–#41); chờ các bước cần Đăng |
 | Việc tiếp theo | Đăng: máy chủ và tên miền để deploy staging (T2.13, điền `.env` theo `compose.staging.yaml`); chuyển khoản thật (T2.5 bước 6); đọc 10 kịch bản M7, xem 2 video M8; mở thử 10–20 shop; Terminate pod RunPod `drhxn9iv90610v`; T0.4 |
 | Kế hoạch | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) (đã duyệt); [Kế hoạch 1](plans/2026-12-06-kế-hoạch-1-trạm-và-bộ-dựng.md) (xong); [Kế hoạch 2](plans/2026-12-08-kế-hoạch-2-web-app-và-mvp.md) (đã duyệt) |
-| Cập nhật lần cuối | 10/12/2026 |
+| Cập nhật lần cuối | 12/12/2026 |
 
 ## Bản đồ giai đoạn
 
@@ -76,6 +77,8 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 
 ## Việc phát sinh
 
+- **12/12/2026 (Kế hoạch 6):** công thức `ban_hang_tu_clip` bắt buộc ô file `clips` kể cả khi có `video_links`. Vì vậy dán link ở trang Tổng quan vẫn phải thêm clip, và MCP chỉ tạo được job bằng công thức nhận link (vd. `cat_livestream`). Muốn cho phép chỉ dùng link thì cần đổi luật kiểm ô nhập (bắt buộc một trong hai ô), việc này Đăng quyết.
+- **12/12/2026:** `resource/fonts/UTM Kabel KT.ttf` của repo gốc chưa rõ giấy phép dùng thương mại; T6.9 không cho chọn phông này.
 - Repo gốc có code tích hợp riêng cho nhiều dịch vụ tài trợ (`aigei`, `loomloom`, `ofox`, `useapi`, `infistar`, `jalapeno`…). Giai đoạn 0 chỉ dọn link trong README và giao diện; quyết định giữ, ẩn hay xóa phần code ở Giai đoạn 2.
 - **Edge TTS hỏng với giọng tiếng Việt (05/12/2026, từ khoảng 10 giờ):** câu tiếng Việt ≥ khoảng 30 ký tự trả `NoAudioReceived` (cả HoaiMy và NamMinh, có hay không có dấu câu); câu rất ngắn và câu tiếng Anh vẫn đọc được. Lỗi phía dịch vụ, không do chuẩn hóa. Vì vậy kết luận "Edge từ chối số điện thoại viết thành chữ" ở T0.5 có thể sai nguyên nhân; quy tắc giữ nguyên chữ số điện thoại vẫn an toàn, nhưng nên thử lại khi Edge ổn. Chuỗi dự phòng đỡ được; VieNeu nên là giọng mặc định (chờ Đăng chốt).
 - Chế độ phụ đề từng từ (`word_by_word`) vẫn hiện chữ đọc ("một trăm chín mươi chín nghìn") vì không có ghép theo câu.
