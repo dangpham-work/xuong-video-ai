@@ -109,6 +109,20 @@
           ],
           "default": null,
           "title": "Accent Text"
+        },
+        "font": {
+          "anyOf": [
+            {
+              "maxLength": 64,
+              "pattern": "^[\\w ]+$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Font"
         }
       },
       "title": "Brand",
