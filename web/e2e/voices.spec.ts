@@ -28,9 +28,9 @@ test("them-chon-va-xoa-giong-rieng", async ({ page }) => {
 
   const wid = page.url().match(/\/w\/([0-9a-f-]{36})/)![1];
   await page.goto(`/w/${wid}/tao/ban_hang_tu_clip`);
-  await expect(page.getByLabel("Giọng đọc")).toHaveValue("vieneu:Trúc Ly");
-  await page.getByLabel("Giọng đọc").selectOption({ label: "Giọng chị Lan" });
-  await expect(page.getByLabel("Giọng đọc")).toHaveValue(/^rieng:/);
+  await expect(page.getByLabel("Giọng đọc", { exact: true })).toHaveValue("vieneu:Trúc Ly");
+  await page.getByLabel("Giọng đọc", { exact: true }).selectOption({ label: "Giọng chị Lan" });
+  await expect(page.getByLabel("Giọng đọc", { exact: true })).toHaveValue(/^rieng:/);
 
   await page.goto(`/w/${wid}/giong`);
   await page.getByRole("button", { name: "Xóa giọng Giọng chị Lan" }).click();
