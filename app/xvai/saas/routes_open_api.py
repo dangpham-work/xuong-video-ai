@@ -14,7 +14,7 @@ import uuid
 from datetime import datetime
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, HTTPException, Query, Request
+from fastapi import APIRouter, Depends, Header, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.openapi.utils import get_openapi
 from fastapi.responses import FileResponse, JSONResponse
@@ -25,7 +25,7 @@ from sqlalchemy import select, tuple_
 
 from app.xvai import api as xvai_api
 from app.xvai.pipeline.context import JOB_FILE, JobContext, UnsafePathError, job_busy
-from app.xvai.saas import api_keys, credit, job_service
+from app.xvai.saas import api_keys, credit, idempotency, job_service
 from app.xvai.saas.models import ApiCallLog, ApiKey, Job, Membership, Workspace
 from app.xvai.voice_clone import VOICES_DIR
 
@@ -180,21 +180,61 @@ def _job_owner(scope: api_keys.ApiKeyScope) -> uuid.UUID:
         Membership.workspace_id == scope.workspace_id, Membership.role == "owner").limit(1))
 
 
+def _limit() -> int:
+    c = api_keys.settings()["concurrency"]
+    return int(c["running"]) + int(c["queued"])
+
+
 @router.post("/jobs", status_code=202, summary="Tạo job (multipart: recipe_id, inputs, file hoặc URL)")
-async def create_job(request: Request, scope: api_keys.ApiKeyScope = Auth):
+async def create_job(request: Request, idempotency_key: str | None = Header(None),
+                     scope: api_keys.ApiKeyScope = Auth):
+    """Gửi kèm `Idempotency-Key` (tối đa 128 ký tự) để gửi lại an toàn: cùng khóa thì không tạo job thứ hai."""
     form = await request.form()
+    rid = None
+    if idempotency_key is not None:
+        try:
+            key = idempotency.check_key(idempotency_key)
+            got = idempotency.begin(scope.db, scope.workspace_id, key, await idempotency.request_hash(form))
+        except idempotency.BadKey:
+            raise HTTPException(422, {"code": "invalid_input", "message": "Idempotency-Key không hợp lệ.",
+                                      "fields": {"Idempotency-Key": "1–128 ký tự in được, không dấu cách."}}) from None
+        except idempotency.Conflict:
+            raise _fail(409, "idempotency_conflict",
+                        "Idempotency-Key này đã dùng cho một yêu cầu có nội dung khác.") from None
+        except idempotency.InProgress:
+            raise _fail(409, "idempotency_in_progress",
+                        "Yêu cầu đầu với Idempotency-Key này chưa xong, thử lại sau ít giây.") from None
+        if isinstance(got, idempotency.Replay):
+            return JSONResponse(got.body, status_code=got.status_code, headers={"Idempotent-Replayed": "true"})
+        rid = got
     try:
         job_id = await job_service.create(scope.db, scope.workspace_id, _job_owner(scope), form,
-                                          _root(scope), _root(scope) / VOICES_DIR)
-    except job_service.RecipeNotFound:
+                                          _root(scope), _root(scope) / VOICES_DIR, limit=_limit())
+    except BaseException as exc:
+        if rid is not None:
+            idempotency.abandon(scope.db, rid)
+        _raise_create_error(exc)
+        raise
+    body = {"job_id": str(job_id), "status": "queued"}
+    if rid is not None:
+        idempotency.finish(scope.db, rid, 202, body)
+    return JSONResponse(body, status_code=202)
+
+
+def _raise_create_error(exc: BaseException) -> None:
+    if isinstance(exc, job_service.RecipeNotFound):
         raise _fail(404, *NOT_FOUND_RECIPE) from None
-    except job_service.InvalidInput as err:
+    if isinstance(exc, job_service.InvalidInput):
         raise HTTPException(422, {"code": "invalid_input", "message": "Ô nhập chưa đúng, xem `fields`.",
-                                  "fields": err.fields}) from None
-    except credit.InsufficientCredit as err:
+                                  "fields": exc.fields}) from None
+    if isinstance(exc, job_service.ConcurrencyLimit):
+        c = api_keys.settings()["concurrency"]
+        raise _fail(429, "concurrency_limit",
+                    f"Shop đang có {exc.active} job chờ hoặc chạy (tối đa {c['running']} chạy, {c['queued']} chờ). "
+                    "Đợi bớt job rồi gửi lại; không bị trừ credit.") from None
+    if isinstance(exc, credit.InsufficientCredit):
         raise _fail(402, "insufficient_credits",
-                    f"Cần {err.needed} credit, số dư còn {err.balance}. Hãy nạp thêm.") from None
-    return {"job_id": str(job_id), "status": "queued"}
+                    f"Cần {exc.needed} credit, số dư còn {exc.balance}. Hãy nạp thêm.") from None
 
 
 def _encode_cursor(job: Job) -> str:

@@ -10,12 +10,13 @@ import uuid
 from pathlib import Path
 
 from fastapi import HTTPException
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.xvai import api as xvai_api
 from app.xvai import voice_clone
 from app.xvai.saas import credit
-from app.xvai.saas.models import Job
+from app.xvai.saas.models import Job, Workspace
 
 # Trạng thái công khai của API. Đổi trạng thái nội bộ thì chỉ sửa bảng này, API giữ nguyên.
 PUBLIC_STATUS = {"queued": "queued", "running": "running", "done": "succeeded", "failed": "failed"}
@@ -23,6 +24,27 @@ PUBLIC_STATUS = {"queued": "queued", "running": "running", "done": "succeeded", 
 
 class RecipeNotFound(Exception):
     pass
+
+
+class ConcurrencyLimit(Exception):
+    def __init__(self, active: int):
+        super().__init__("concurrency_limit")
+        self.active = active
+
+
+ACTIVE_STATUSES = ("queued", "running")
+
+
+def admit(db: Session, workspace_id: uuid.UUID, limit: int) -> None:
+    """Khóa dòng workspace rồi đếm job đang chờ hoặc chạy, để hai yêu cầu song song không cùng lọt qua.
+
+    Thứ tự khóa: workspace trước, ví sau (giống gia hạn gói), để không tự khóa chéo nhau.
+    """
+    db.execute(select(Workspace.id).where(Workspace.id == workspace_id).with_for_update())
+    active = db.scalar(select(func.count(Job.id)).where(Job.workspace_id == workspace_id,
+                                                        Job.status.in_(ACTIVE_STATUSES)))
+    if active >= limit:
+        raise ConcurrencyLimit(active)
 
 
 class InvalidInput(Exception):
@@ -46,10 +68,11 @@ def recipe_on_sale(recipe_id: str):
 
 
 async def create(db: Session, workspace_id: uuid.UUID, user_id: uuid.UUID, form, jobs_root: Path,
-                 voices_dir: Path) -> uuid.UUID:
+                 voices_dir: Path, limit: int | None = None) -> uuid.UUID:
     """Lưu file, kiểm ô nhập, ghi job, giữ credit rồi xếp hàng. Lỗi ở bước nào thì không để lại gì.
 
-    Báo `RecipeNotFound`, `InvalidInput`, `credit.InsufficientCredit`.
+    `limit`: số job chờ hoặc chạy tối đa của shop (API đối tác); web để trống.
+    Báo `RecipeNotFound`, `InvalidInput`, `ConcurrencyLimit`, `credit.InsufficientCredit`.
     """
     recipe = recipe_on_sale(str(form.get("recipe_id") or ""))
     job_id = uuid.uuid4()
@@ -61,6 +84,8 @@ async def create(db: Session, workspace_id: uuid.UUID, user_id: uuid.UUID, form,
         xvai_api._cleanup(ctx.job_dir)
         raise InvalidInput({"voice": error})
     try:
+        if limit is not None:
+            admit(db, workspace_id, limit)
         db.add(Job(id=job_id, workspace_id=workspace_id, user_id=user_id, recipe_id=recipe.id))
         db.flush()
         credit.hold(db, workspace_id, job_id, credit.estimate(recipe.id, ctx.inputs))
