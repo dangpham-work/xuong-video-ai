@@ -74,6 +74,12 @@ services:
     command: ["python3", "-m", "app.xvai.worker"]
     cpus: ${XVAI_WORKER_CPUS:-4}
 
+  # Gửi webhook cho API đối tác (GĐ5, T5.4): mỗi 10 giây gửi các lần đã tới giờ, kể cả lần gửi lại.
+  webhooks:
+    <<: *xvai-app
+    container_name: xvai-webhooks
+    command: ["python3", "-m", "app.xvai.saas.webhooks", "--every", "10"]
+
   # Web app cho shop (GĐ2, Next.js trong web/). Mở http://127.0.0.1:3000
   web:
     build:

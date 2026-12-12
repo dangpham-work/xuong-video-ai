@@ -142,6 +142,7 @@ class Job(Base):
     failure_kind: Mapped[str | None] = mapped_column(String(16))
     created_at: Mapped[datetime] = _now()
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    webhook_url: Mapped[str | None] = mapped_column(Text)  # job tạo qua API đối tác (T5.4)
 
 
 class Voice(Base):
@@ -258,7 +259,7 @@ class IdempotencyKey(Base):
 
 
 class WebhookDelivery(Base):
-    """Một lần báo job xong hoặc lỗi tới `webhook_url` của đối tác. Bảng có từ T5.1, bộ gửi làm ở T5.4."""
+    """Một lần báo job xong hoặc lỗi (hoặc sự kiện thử `ping`) tới `webhook_url` của đối tác (T5.1, T5.4)."""
 
     __tablename__ = "webhook_deliveries"
     __table_args__ = (
@@ -276,5 +277,6 @@ class WebhookDelivery(Base):
     response_code: Mapped[int | None] = mapped_column(Integer)
     duration_ms: Mapped[int | None] = mapped_column(Integer)
     next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    payload: Mapped[dict | None] = mapped_column(JSONB)  # thân đã gửi (T5.4); gửi lại dùng đúng thân này
     created_at: Mapped[datetime] = _now()
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

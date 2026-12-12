@@ -25,7 +25,7 @@ from sqlalchemy import select, tuple_
 
 from app.xvai import api as xvai_api
 from app.xvai.pipeline.context import JOB_FILE, JobContext, UnsafePathError, job_busy
-from app.xvai.saas import api_keys, credit, idempotency, job_service
+from app.xvai.saas import api_keys, credit, idempotency, job_service, webhooks
 from app.xvai.saas.models import ApiCallLog, ApiKey, Job, Membership, Workspace
 from app.xvai.voice_clone import VOICES_DIR
 
@@ -185,11 +185,18 @@ def _limit() -> int:
     return int(c["running"]) + int(c["queued"])
 
 
-@router.post("/jobs", status_code=202, summary="Tạo job (multipart: recipe_id, inputs, file hoặc URL)")
+@router.post("/jobs", status_code=202, summary="Tạo job (multipart: recipe_id, inputs, file hoặc URL, webhook_url)")
 async def create_job(request: Request, idempotency_key: str | None = Header(None),
                      scope: api_keys.ApiKeyScope = Auth):
     """Gửi kèm `Idempotency-Key` (tối đa 128 ký tự) để gửi lại an toàn: cùng khóa thì không tạo job thứ hai."""
     form = await request.form()
+    webhook_url = str(form.get("webhook_url") or "").strip() or None
+    if webhook_url:
+        try:
+            webhooks.check_url(webhook_url)
+        except webhooks.UnsafeUrl as bad:
+            raise HTTPException(422, {"code": "invalid_input", "message": "webhook_url không dùng được.",
+                                      "fields": {"webhook_url": str(bad)}}) from None
     rid = None
     if idempotency_key is not None:
         try:
@@ -209,7 +216,8 @@ async def create_job(request: Request, idempotency_key: str | None = Header(None
         rid = got
     try:
         job_id = await job_service.create(scope.db, scope.workspace_id, _job_owner(scope), form,
-                                          _root(scope), _root(scope) / VOICES_DIR, limit=_limit())
+                                          _root(scope), _root(scope) / VOICES_DIR, limit=_limit(),
+                                          webhook_url=webhook_url)
     except BaseException as exc:
         if rid is not None:
             idempotency.abandon(scope.db, rid)

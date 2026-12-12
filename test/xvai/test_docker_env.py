@@ -99,8 +99,9 @@ def test_compose_co_web_va_migrate():
     assert web["build"]["args"]["XVAI_API_URL"] == "http://api:8080"
     assert web["ports"][0]["host_ip"] == "127.0.0.1" and web["ports"][0]["target"] == 3000
     assert services["migrate"]["command"] == ["python3", "-m", "app.xvai.saas.db", "upgrade"]
-    for name in ("api", "worker-cpu"):
+    for name in ("api", "worker-cpu", "webhooks"):
         assert services[name]["depends_on"]["migrate"]["condition"] == "service_completed_successfully"
+    assert services["webhooks"]["command"] == ["python3", "-m", "app.xvai.saas.webhooks", "--every", "10"]
     assert services["api"]["environment"]["CORS_ALLOWED_ORIGINS"] == "http://127.0.0.1:3000"
     assert services["api"]["environment"]["XVAI_DEV"] == "1"  # máy mình chạy http: cookie không Secure
 
@@ -117,6 +118,8 @@ def test_compose_staging_bat_buoc_khoa_va_https():
     assert "xvai-local" not in api["XVAI_DATABASE_URL"]
     assert api["XVAI_PUBLIC_URL"] == "https://app.vidu.vn" and api["XVAI_SMTP_PORT"] == "587"
     assert api["XVAI_WEBHOOK_SECRET"].startswith("goc-webhook-thu-")
+    hooks = services["webhooks"]["environment"]  # bộ gửi webhook (T5.4) cần khóa gốc và địa chỉ công khai
+    assert hooks["XVAI_WEBHOOK_SECRET"].startswith("goc-webhook-thu-") and hooks["XVAI_PUBLIC_URL"] == "https://app.vidu.vn"
     assert "webui" not in services or services["webui"].get("profiles")  # Streamlit nội bộ không lên staging
     assert "ports" not in services["postgres"]  # database không mở cổng ra ngoài
 
