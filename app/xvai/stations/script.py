@@ -327,6 +327,8 @@ def run_script(ctx: JobContext, params: dict) -> StationResult:
     source = "llm" if script else "mau"
     if script is None:
         script = template_script(product, price, highlights, variants, category, seed, duration)
+    if shop_cta := _clean((ctx.data.get("shop") or {}).get("cta") or ""):
+        script.cta = shop_cta  # câu kêu gọi của shop (T4.3): đọc và hiện đúng câu shop đã chọn
     ctx.data["script"] = script.model_dump() | {"source": source}
     log.info("kịch bản từ {} ({} hook)", source, len(script.hooks))
     return StationResult(fallback=fallback, notes=notes)

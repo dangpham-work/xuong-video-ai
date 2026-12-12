@@ -164,8 +164,27 @@ def _event_text(item: TextItem, conf: dict, w: int) -> str:
     return prefix + "".join(parts)
 
 
+BRAND_STYLES = ("cta", "price")
+
+
+def ass_color(hex_color: str, alpha: str = "00") -> str:
+    """`#RRGGBB` → `&HAABBGGRR` của ASS."""
+    return f"&H{alpha}{hex_color[5:7]}{hex_color[3:5]}{hex_color[1:3]}".upper()
+
+
+def _branded(conf: dict, t: Timeline) -> dict:
+    """Hộp chữ câu kêu gọi và giá theo màu shop (T4.3). Không sửa bảng kiểu dùng chung (đã cache)."""
+    brand = t.brand
+    if brand is None or brand.accent is None:
+        return conf
+    styles = dict(conf["styles"])
+    for name in BRAND_STYLES:
+        styles[name] = styles[name] | {"color": ass_color(brand.accent_text), "outline_color": ass_color(brand.accent)}
+    return conf | {"styles": styles}
+
+
 def build_ass(t: Timeline, styles_path: Path = STYLES_PATH) -> str:
-    conf = load_styles(styles_path)
+    conf = _branded(load_styles(styles_path), t)
     w, h = t.canvas.width, t.canvas.height
     out = [
         "[Script Info]",

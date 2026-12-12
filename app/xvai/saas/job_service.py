@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.xvai import api as xvai_api
 from app.xvai import voice_clone
-from app.xvai.saas import credit
+from app.xvai.saas import credit, shop_profile
 from app.xvai.saas.models import Job, Workspace
 
 # Trạng thái công khai của API. Đổi trạng thái nội bộ thì chỉ sửa bảng này, API giữ nguyên.
@@ -85,6 +85,7 @@ async def create(db: Session, workspace_id: uuid.UUID, user_id: uuid.UUID, form,
         xvai_api._cleanup(ctx.job_dir)
         raise InvalidInput({"voice": error})
     try:
+        shop_profile.attach_to_job(db, workspace_id, ctx, jobs_root)  # T4.3: logo, màu, câu kêu gọi
         if limit is not None:
             admit(db, workspace_id, limit)
         db.add(Job(id=job_id, workspace_id=workspace_id, user_id=user_id, recipe_id=recipe.id,

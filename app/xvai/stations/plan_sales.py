@@ -24,6 +24,7 @@ from app.xvai.pipeline.context import JobContext
 from app.xvai.pipeline.media import current_media
 from app.xvai.pipeline.station import StationError, StationResult, station
 from app.xvai.pipeline.timeline import TimelineError, dump_timeline, load_timeline
+from app.xvai.stations import shop_brand
 from app.xvai.templates import SalesTemplate, TemplateError, load_template
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -178,6 +179,9 @@ def run_plan_sales(ctx: JobContext, params: dict) -> StationResult:
     price = str(params.get("price") or "").strip()
     ai_label = ai_label_on(ctx, params.get("ai_label", True))
 
+    brand, brand_notes = shop_brand.timeline_brand(ctx.data.get("shop"), ctx.job_dir)
+    notes += brand_notes
+
     shots = _shots(ctx, media)
     rooms = {m["path"]: (math.inf if m["kind"] == "image" else float(m["duration"])) for m in media}
     planner = _Planner(tpl, shots, rooms)
@@ -239,6 +243,7 @@ def run_plan_sales(ctx: JobContext, params: dict) -> StationResult:
             "audio": {"voice": v["voice"], "music": music, "source_volume": tpl.audio.source_volume,
                       "music_volume": tpl.audio.music_volume, "auto_ducking": True},
             "texts": _texts(tpl, script, k, timeline, cap_by_variant.get(k, []), total, price, ai_label, split_at),
+            **({"brand": brand} if brand else {}),
             "metadata": {"template": tpl.id, "variant": k, "hook": script["hooks"][k - 1], "music": song_name,
                          "source": "plan_sales", **({"ai_disclosure": ai_metadata()} if ai_label else {})},
         }
