@@ -7,12 +7,13 @@ import { CodeBlock, Method } from "@/components/CodeBlock";
 import { api, type RecipePrice } from "@/lib/api";
 
 // Hợp đồng API theo docs/xvai/plans/2026-12-12-kế-hoạch-5-api-và-mcp.md, mục 4. Giá đọc từ máy chủ.
+// test/xvai/test_llms_txt.py so ENDPOINTS với router /api/open/v1: thêm endpoint thì sửa cả ở đây và llms.txt.
 const ENDPOINTS: [string, string, string][] = [
   ["GET", "/balance", "Số dư credit, gói, hạn gói, giới hạn job cùng lúc"],
   ["GET", "/recipes", "Các công thức đang bán, kèm ô nhập và giá"],
-  ["GET", "/recipes/{id}", "Ô nhập của một công thức (JSON Schema)"],
+  ["GET", "/recipes/{id}", "Ô nhập của một công thức (kiểu, bắt buộc, mặc định) và giá"],
   ["POST", "/jobs/estimate", "Ước tính credit trước khi chạy"],
-  ["POST", "/jobs", "Tạo job (multipart), trả 202 kèm job_id"],
+  ["POST", "/jobs", "Tạo job (multipart: recipe_id, inputs JSON, file), trả 202 kèm job_id"],
   ["GET", "/jobs", "50 job gần nhất, phân trang bằng cursor"],
   ["GET", "/jobs/{id}", "Trạng thái, tiến độ từng trạm, link file khi xong"],
   ["POST", "/jobs/{id}/cancel", "Hủy job lỗi, hoàn 100% credit"],
@@ -23,20 +24,15 @@ const ERRORS: [string, string, string][] = [
   ["401", "invalid_api_key", "Thiếu khóa (missing_api_key), khóa sai hoặc đã thu hồi"],
   ["402", "insufficient_credits", "Số dư không đủ, hoặc gói đã hết hạn (plan_expired)"],
   ["403", "plan_not_allowed", "Gói hiện tại chưa có quyền dùng API"],
-  ["404", "job_not_found", "Không có job này, hoặc job thuộc shop khác"],
-  ["409", "idempotency_conflict", "Cùng Idempotency-Key nhưng nội dung khác lần trước"],
+  ["404", "job_not_found", "Không có job, công thức (recipe_not_found) hoặc file (file_not_found), hoặc thuộc shop khác"],
+  ["409", "idempotency_conflict", "Cùng Idempotency-Key nhưng nội dung khác lần trước; hủy job chưa lỗi (job_not_cancellable)"],
   ["422", "invalid_input", "Ô nhập sai, xem chi tiết trong fields"],
   ["429", "concurrency_limit", "Đã có 3 job đang chạy và 5 job đang chờ"],
 ];
 const TOC = [["tong-quan", "Tổng quan"], ["tro-ly-ai", "Dành cho trợ lý AI"], ["xac-thuc", "Xác thực"], ["endpoint", "Endpoint"],
   ["bat-dau", "Bắt đầu nhanh"], ["trang-thai", "Trạng thái job"], ["ma-loi", "Mã lỗi và hoàn credit"], ["webhook", "Webhook"], ["gia", "Giá credit"]];
 
-const PROMPT = `Đọc $XVAI_URL/llms.txt và
-$XVAI_URL/api/open/v1/openapi.json.
-Viết hàm tạo video bằng công thức ban_hang_tu_clip:
-gửi POST /jobs kèm Idempotency-Key, rồi hỏi
-GET /jobs/{id} mỗi 5 giây tới khi succeeded hoặc failed.
-Khóa API đọc từ biến môi trường XVAI_API_KEY.`;
+const PROMPT = `Đọc $XVAI_URL/llms.txt và $XVAI_URL/api/open/v1/openapi.json. Viết hàm tạo video bằng công thức ban_hang_tu_clip: gửi POST /jobs kèm Idempotency-Key (các ô nhập nằm trong ô form inputs dạng chuỗi JSON), rồi hỏi GET /jobs/{id} mỗi 5 giây tới khi succeeded hoặc failed. Khóa API đọc từ biến môi trường XVAI_API_KEY.`;
 const MCP = `{
   "mcpServers": {
     "xvai": {
@@ -52,24 +48,22 @@ curl -X POST $XVAI_URL/api/open/v1/jobs \\
   -H "Authorization: Bearer $XVAI_API_KEY" \\
   -H "Idempotency-Key: $(uuidgen)" \\
   -F recipe_id=ban_hang_tu_clip \\
-  -F product_name="Áo thun cotton co giãn" \\
-  -F highlights="Vải mát, không xù lông" \\
-  -F variants=3 -F duration=30 \\
+  -F 'inputs={"product_name":"Áo thun cotton co giãn","highlights":"Vải mát, không xù lông","variants":3,"duration":30}' \\
   -F clips=@clip-1.mp4 \\
   -F webhook_url=https://shop-cua-ban.vn/hooks/xvai
 
 # 2. Hỏi trạng thái
 curl $XVAI_URL/api/open/v1/jobs/$JOB_ID \\
   -H "Authorization: Bearer $XVAI_API_KEY"`,
-  Python: `import os, time, uuid, requests
+  Python: `import json, os, time, uuid, requests
 
 BASE = os.environ["XVAI_URL"] + "/api/open/v1"
 H = {"Authorization": "Bearer " + os.environ["XVAI_API_KEY"]}
 
 with open("clip-1.mp4", "rb") as clip:
     r = requests.post(f"{BASE}/jobs", headers={**H, "Idempotency-Key": str(uuid.uuid4())},
-                      data={"recipe_id": "ban_hang_tu_clip", "product_name": "Áo thun cotton",
-                            "highlights": "Vải mát", "variants": 3, "duration": 30},
+                      data={"recipe_id": "ban_hang_tu_clip", "inputs": json.dumps(
+                          {"product_name": "Áo thun cotton", "highlights": "Vải mát", "variants": 3, "duration": 30})},
                       files={"clips": clip})
 job_id = r.json()["job_id"]
 
@@ -84,8 +78,7 @@ const H = { Authorization: "Bearer " + process.env.XVAI_API_KEY };
 
 const form = new FormData();
 form.set("recipe_id", "ban_hang_tu_clip");
-form.set("product_name", "Áo thun cotton");
-form.set("highlights", "Vải mát");
+form.set("inputs", JSON.stringify({ product_name: "Áo thun cotton", highlights: "Vải mát", variants: 3, duration: 30 }));
 form.set("clips", new Blob([await readFile("clip-1.mp4")]), "clip-1.mp4");
 const { job_id } = await (await fetch(BASE + "/jobs", {
   method: "POST", headers: { ...H, "Idempotency-Key": randomUUID() }, body: form,
@@ -105,7 +98,7 @@ Content-Type: application/json
   "event": "job.succeeded",
   "job_id": "9f2c1e7a-...",
   "status": "succeeded",
-  "files": ["v1.mp4", "v2.mp4", "v3.mp4"],
+  "files": [{ "name": "v1.mp4", "url": "https://.../files/v1.mp4" }],
   "created_at": "2026-12-12T08:00:00Z"
 }`;
 
@@ -155,12 +148,8 @@ export function ApiDocs() {
         <main className="flex min-w-0 flex-1 flex-col gap-14">
           <section id="tong-quan" className="flex flex-col items-start gap-5">
             <span className="rounded bg-tape-wash px-2 py-1 text-xs font-bold text-tape-deep">API và MCP · v1</span>
-            {/* Gỡ dòng này khi /api/open/v1 (T5.2) và /mcp (T5.7) đã lên production. */}
-            <p role="note" className="rounded-md border-l-4 border-tape bg-white px-3 py-2 text-sm">
-              Bản xem trước: bạn đã tạo được khóa API và khóa bí mật webhook. Các endpoint bên dưới đang được mở dần.
-            </p>
             <h1 className="text-3xl font-bold leading-tight md:text-4xl">Đưa Xưởng Video AI vào hệ thống của bạn bằng một khóa API</h1>
-            <p className="max-w-2xl text-lg text-ink-soft">Một khóa dùng cho cả REST và MCP. Tạo video theo công thức, theo dõi từng trạm, tải MP4. Credit trừ chung ví với web, giá như trên web. Dành cho gói Bán chạy.</p>
+            <p className="max-w-2xl text-lg text-ink-soft">Gọi bằng REST với một khóa API. Tạo video theo công thức, theo dõi từng trạm, tải MP4. Credit trừ chung ví với web, giá như trên web. Dành cho gói Bán chạy.</p>
             <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
               <Link href="/dang-nhap" className="flex h-12 items-center justify-center rounded-md bg-tape px-6 font-bold">Lấy khóa API</Link>
               <button type="button" onClick={() => navigator.clipboard.writeText(PROMPT).then(() => setCopied(true))}
@@ -170,10 +159,13 @@ export function ApiDocs() {
 
           <section id="tro-ly-ai" aria-labelledby="tro-ly-ai-h" className="flex scroll-mt-6 flex-col gap-4 rounded-xl bg-ink p-5 text-paper md:p-8">
             <h2 id="tro-ly-ai-h" className="text-xl font-bold">Để trợ lý AI tự đấu nối</h2>
-            <p className="text-ink-mute">Dán prompt vào Claude Code, Cursor hoặc ChatGPT. Hoặc thêm máy chủ MCP để trợ lý gọi thẳng công cụ tạo video, không cần viết code.</p>
+            <p className="text-ink-mute">Dán prompt vào Claude Code, Cursor hoặc ChatGPT: trợ lý đọc <a href="/llms.txt" className="font-medium text-paper underline underline-offset-4">llms.txt</a> và <a href="/api/open/v1/openapi.json" className="font-medium text-paper underline underline-offset-4">openapi.json</a> rồi tự viết code gọi API.</p>
             <div className="grid gap-4 md:grid-cols-2">
               <CodeBlock title="Prompt cho trợ lý AI" code={PROMPT} wrap />
-              <CodeBlock title="Cấu hình MCP (JSON)" code={MCP} />
+              <div className="flex flex-col gap-2">
+                <CodeBlock title="Cấu hình MCP (JSON)" code={MCP} wrap />
+                <p className="text-sm text-ink-mute"><span className="rounded bg-tape px-1.5 py-0.5 text-xs font-bold text-ink">Sắp có</span> Máy chủ MCP đang làm. Khi mở, trợ lý gọi thẳng 4 công cụ dưới đây mà không cần viết code.</p>
+              </div>
             </div>
             <p className="flex flex-wrap items-center gap-2 text-sm text-ink-mute">
               4 công cụ:{["get_balance", "list_recipes", "create_video_job", "get_job"].map((t) =>
@@ -182,7 +174,7 @@ export function ApiDocs() {
           </section>
 
           <Section id="xac-thuc" title="Xác thực" lead="Gửi khóa trong đầu đề của mọi request. Khóa có dạng xv_live_ và 32 ký tự, chỉ hiện đủ một lần lúc tạo.">
-            <CodeBlock title="Đầu đề" code={"Authorization: Bearer xv_live_9fK2...\n# hoặc\nX-API-Key: xv_live_9fK2...\n\n# Với mọi POST, thêm khóa chống trùng:\nIdempotency-Key: 7c1e4a2b-0d3f-4c8e-9b61-2f5a8d0e3c47"} />
+            <CodeBlock title="Đầu đề" code={"Authorization: Bearer xv_live_9fK2...\n# hoặc\nX-API-Key: xv_live_9fK2...\n\n# Khi tạo job (POST /jobs), thêm khóa chống trùng:\nIdempotency-Key: 7c1e4a2b-0d3f-4c8e-9b61-2f5a8d0e3c47"} />
             <ul className={`${card} flex flex-col gap-2 p-5 text-sm`}>
               <li>• Chỉ đặt khóa ở máy chủ của bạn. Không đưa vào app, trình duyệt hay kho code.</li>
               <li>• Gửi lại cùng Idempotency-Key trong 24 giờ thì nhận lại đúng kết quả cũ, không bị trừ credit lần hai.</li>

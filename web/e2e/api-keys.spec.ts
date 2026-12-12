@@ -62,6 +62,12 @@ test("khoa-bi-mat-webhook-hien-va-doi", async ({ page }) => {
   await expect(box).not.toHaveText(first ?? "");
   await expect(page.getByText("Lần đổi gần nhất")).toBeVisible();
   await expect(page.getByText("Chưa có lần gửi nào")).toBeVisible();
+
+  // Gửi thử tới địa chỉ nội bộ: máy chủ chặn (SSRF), báo lỗi tiếng Việt, không ghi lần gửi.
+  await page.getByLabel("Địa chỉ nhận").fill("https://127.0.0.1/hook");
+  await page.getByRole("button", { name: "Gửi sự kiện thử" }).click();
+  await expect(page.getByText("Địa chỉ trỏ vào mạng nội bộ, không gửi được.")).toBeVisible();
+  await expect(page.getByText("Chưa có lần gửi nào")).toBeVisible();
 });
 
 test("tai-lieu-api-cong-khai-doc-gia-tu-may-chu", async ({ page }) => {
@@ -70,6 +76,11 @@ test("tai-lieu-api-cong-khai-doc-gia-tu-may-chu", async ({ page }) => {
   const prices = page.getByRole("list", { name: "Giá credit" });
   await expect(prices.getByText("ban_hang_tu_clip")).toBeVisible();
   await page.getByRole("tab", { name: "Python" }).click();
-  await expect(page.getByText("import os, time, uuid, requests")).toBeVisible();
+  await expect(page.getByText("import json, os, time, uuid, requests")).toBeVisible();
   await expect(page.getByRole("list", { name: "Endpoint" }).getByRole("listitem")).toHaveCount(10);
+  await expect(page.getByText("Bản xem trước")).toHaveCount(0);
+  // Hai tài liệu cho trợ lý AI mở được thật.
+  expect((await page.request.get("/llms.txt")).status()).toBe(200);
+  const spec = await page.request.get("/api/open/v1/openapi.json");
+  expect(Object.keys((await spec.json()).paths)).toContain("/api/open/v1/jobs");
 });

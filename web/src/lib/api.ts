@@ -69,7 +69,8 @@ export type ApiKeyList = { keys: ApiKeyRow[]; allowed: boolean; reason: string |
   concurrency: { running: number; queued: number }; recent_calls: ApiCall[]; calls_this_month: number };
 export type ApiCall = { method: string; path: string; status: number; duration_ms: number; created_at: string };
 export type WebhookDelivery = { id: string; event: string; job_id: string | null; url: string; status: "pending" | "succeeded" | "failed";
-  attempts: number; response_code: number | null; duration_ms: number | null; created_at: string };
+  attempts: number; response_code: number | null; duration_ms: number | null; created_at: string;
+  payload: Record<string, unknown> | null; next_attempt_at: string | null };
 export type WebhookInfo = { secret_hint: string | null; rotated_at: string | null; retry_minutes: number[]; role: string;
   deliveries: WebhookDelivery[] };
 export type RecipePrice = { id: string; title: string; base: number; per_extra_30s: number; example_3x30s: number };

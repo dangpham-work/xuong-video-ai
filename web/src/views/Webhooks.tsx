@@ -1,11 +1,11 @@
 "use client";
 
 import { useParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { DevTabs } from "@/components/DevTabs";
-import { ErrorNote, QuietButton } from "@/components/ui";
-import { api, errorText, type WebhookInfo } from "@/lib/api";
+import { ErrorNote, Field, PrimaryButton, QuietButton } from "@/components/ui";
+import { api, errorText, type WebhookDelivery, type WebhookInfo } from "@/lib/api";
 
 const STATUS: Record<string, [string, string]> = {
   succeeded: ["Thành công", "bg-done/10 text-done"], failed: ["Thất bại", "bg-fail/10 text-fail"], pending: ["Đang gửi lại", "bg-tape-wash text-tape-deep"],
@@ -42,6 +42,40 @@ export function Webhooks() {
       await load();
     } catch (err) {
       setError(errorText(err));
+    }
+  }
+
+  const [sent, setSent] = useState<WebhookDelivery | null>(null);
+  const [testError, setTestError] = useState("");
+  const [busy, setBusy] = useState("");
+
+  async function sendTest(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    setTestError("");
+    setSent(null);
+    setBusy("test");
+    try {
+      const url = String(new FormData(e.currentTarget).get("url") ?? "");
+      const r = await api<{ delivery: WebhookDelivery }>(`/w/${wid}/webhook/test`, { method: "POST", body: JSON.stringify({ url }) });
+      setSent(r.delivery);
+      await load();
+    } catch (err) {
+      setTestError(errorText(err));
+    } finally {
+      setBusy("");
+    }
+  }
+
+  async function resend(d: WebhookDelivery) {
+    setError("");
+    setBusy(d.id);
+    try {
+      await api(`/w/${wid}/webhook/deliveries/${d.id}/resend`, { method: "POST" });
+      await load();
+    } catch (err) {
+      setError(errorText(err));
+    } finally {
+      setBusy("");
     }
   }
 
@@ -95,6 +129,25 @@ export function Webhooks() {
         </div>
       )}
 
+      {info && owner && info.secret_hint !== null && (
+        <form onSubmit={sendTest} className="flex flex-col gap-3 rounded-md border border-line bg-white p-4">
+          <h2 className="font-bold">Gửi sự kiện thử</h2>
+          <p className="text-sm text-ink-soft">Xưởng gửi ngay một sự kiện <code className="font-mono">ping</code> có chữ ký thật, để bạn kiểm máy chủ nhận. Không gửi lại khi lỗi.</p>
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+            <div className="flex-1"><Field label="Địa chỉ nhận" name="url" type="url" placeholder="https://shop-cua-ban.vn/hooks/xvai" required /></div>
+            <PrimaryButton type="submit" disabled={busy === "test"}>{busy === "test" ? "Đang gửi…" : "Gửi sự kiện thử"}</PrimaryButton>
+          </div>
+          <ErrorNote>{testError}</ErrorNote>
+          {sent && (
+            <p role="status" className={`text-sm font-medium ${sent.status === "succeeded" ? "text-done" : "text-fail"}`}>
+              {sent.status === "succeeded"
+                ? `Máy chủ của bạn đã nhận (mã ${sent.response_code}, ${sent.duration_ms} ms).`
+                : sent.response_code ? `Máy chủ trả mã ${sent.response_code}, chưa phải 2xx.` : "Không kết nối được tới địa chỉ này trong 10 giây."}
+            </p>
+          )}
+        </form>
+      )}
+
       {info && (
         <div className="flex flex-col gap-3">
           <h2 className="font-bold">Lần gửi gần đây</h2>
@@ -106,7 +159,7 @@ export function Webhooks() {
           </div>
           {rows.length === 0 ? (
             <p className="rounded-md border border-dashed border-line px-4 py-8 text-center text-ink-soft">
-              Chưa có lần gửi nào. Tạo job qua API kèm webhook_url để nhận thông báo.
+              Chưa có lần gửi nào. Tạo job qua API kèm webhook_url, hoặc gửi sự kiện thử ở trên.
             </p>
           ) : (
             <ul aria-label="Lần gửi webhook" className="divide-y divide-line rounded-md border border-line bg-white">
@@ -120,8 +173,20 @@ export function Webhooks() {
                         {d.response_code ? `${d.response_code} · ` : ""}{label}{d.status === "pending" ? ` ${d.attempts}/${info.retry_minutes.length}` : ""}
                       </span>
                     </span>
-                    <span className="font-mono text-xs">{d.event} · {d.job_id?.slice(0, 8)}</span>
+                    <span className="font-mono text-xs">{d.event}{d.job_id ? ` · ${d.job_id.slice(0, 8)}` : ""}</span>
                     <span className="truncate text-sm text-ink-soft">{d.url}</span>
+                    <span className="flex flex-wrap items-center gap-3">
+                      {d.payload && (
+                        <details className="text-sm">
+                          <summary className="cursor-pointer font-medium text-ink-soft">Nội dung đã gửi</summary>
+                          <pre className="mt-1 overflow-x-auto rounded bg-paper p-2 font-mono text-xs">{JSON.stringify(d.payload, null, 2)}</pre>
+                        </details>
+                      )}
+                      {owner && d.status !== "pending" && (
+                        <button type="button" onClick={() => resend(d)} disabled={busy === d.id} aria-label={`Gửi lại ${d.event} lúc ${new Date(d.created_at).toLocaleString("vi-VN")}`}
+                          className="ml-auto h-9 rounded-md border-[1.5px] border-ink px-3 text-sm font-bold">{busy === d.id ? "Đang gửi…" : "Gửi lại"}</button>
+                      )}
+                    </span>
                   </li>
                 );
               })}
