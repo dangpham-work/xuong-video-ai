@@ -1,6 +1,7 @@
 """T3.12: công thức chưa bán thì khách không thấy, không tạo được job."""
 
 import json
+import uuid
 
 import pytest
 
@@ -8,13 +9,24 @@ import pytest
 @pytest.fixture
 def shop(app_client, monkeypatch, tmp_path):
     from app.xvai import api as xvai_api
-    from app.xvai.saas import routes_jobs
+    from app.xvai.saas import deps, routes_jobs
 
     monkeypatch.setattr(xvai_api, "JOBS_ROOT", tmp_path)
     c = app_client()
     c.app.include_router(routes_jobs.router)
     c.post("/api/app/auth/register", json={"email": "an-ct@vidu.vn", "password": "mat-khau-thu-123"})
-    c.base = "/api/app/w/" + c.get("/api/app/auth/me").json()["workspaces"][0]["id"]
+    wid = c.get("/api/app/auth/me").json()["workspaces"][0]["id"]
+    c.base = "/api/app/w/" + wid
+    # Shop có gói còn hạn, để bước kiểm gói (T4.1, trả 402) không che bước kiểm công thức ẩn.
+    from datetime import UTC, datetime, timedelta
+
+    from app.xvai.saas.models import Workspace
+    from app.xvai.saas.plans import settings
+
+    db = c.app.dependency_overrides[deps.get_db]()
+    ws = db.get(Workspace, uuid.UUID(wid))
+    ws.plan_id, ws.plan_expires_at = settings()["plans"][0]["id"], datetime.now(UTC) + timedelta(days=30)
+    db.flush()
     return c
 
 

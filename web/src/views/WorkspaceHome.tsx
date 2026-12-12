@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { PlanNotice } from "@/components/PlanNotice";
 import { useSession } from "@/components/Session";
 import { api, type JobRow } from "@/lib/api";
 import { jobStatusText } from "@/lib/stations";
@@ -31,9 +32,10 @@ export function WorkspaceHome() {
         <p className="shrink-0 text-right text-ink-soft">
           <span className="font-bold text-ink">{ws.balance.toLocaleString("vi-VN")}</span> credit
           <br />
-          <Link href={`/w/${wid}/vi`} className="text-sm font-medium text-ink underline underline-offset-4">Nạp thêm credit</Link>
+          <Link href={`/w/${wid}/vi`} className="text-sm font-medium text-ink underline underline-offset-4">{ws.plan_active ? "Nạp thêm credit" : "Xem gói"}</Link>
         </p>
       </div>
+      <PlanNotice ws={ws} />
       <Link href={`/w/${wid}/tao`}
         className="flex h-12 items-center justify-center rounded-md bg-tape px-5 font-bold text-ink active:bg-tape-deep">
         Tạo video

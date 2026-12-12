@@ -5,13 +5,13 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { useSession } from "@/components/Session";
 import { ErrorNote, PrimaryButton, QuietButton } from "@/components/ui";
-import { api, ApiError, vnd } from "@/lib/api";
+import { api, ApiError, vnd, type PlanList } from "@/lib/api";
 
 type AdminUser = { id: string; email: string; role: string; locked: boolean;
   workspaces: { id: string; name: string; balance: number }[] };
 type Overview = {
   failed_jobs: { id: string; workspace_id: string; workspace_name: string; recipe_id: string; created_at: string }[];
-  review_payments: { id: string; code: string; amount_vnd: number; content: string; created_at: string }[];
+  review_payments: { id: string; workspace_id: string | null; plan_id: string | null; code: string; amount_vnd: number; content: string; created_at: string }[];
 };
 
 type Costs = {
@@ -28,6 +28,7 @@ export function Admin() {
   const [overview, setOverview] = useState<Overview | null>(null);
   const [users, setUsers] = useState<AdminUser[] | null>(null);
   const [costs, setCosts] = useState<Costs | null>(null);
+  const [plans, setPlans] = useState<PlanList["plans"]>([]);
   const [error, setError] = useState("");
 
   const loadOverview = useCallback(() => api<Overview>("/admin/overview").then(setOverview), []);
@@ -35,6 +36,7 @@ export function Admin() {
     if (me.role !== "admin") return;
     let live = true;
     loadOverview().catch((e) => live && setError(msg(e)));
+    api<PlanList>("/plans").then((p) => live && setPlans(p.plans)).catch((e) => live && setError(msg(e)));
     api<Costs>("/admin/costs").then((c) => live && setCosts(c)).catch((e) => live && setError(msg(e)));
     return () => { live = false; };
   }, [me.role, loadOverview]);
@@ -106,7 +108,7 @@ export function Admin() {
         <h2 className="font-bold">Giao dịch chờ đối soát</h2>
         {overview?.review_payments.length === 0 && <p className="text-sm text-ink-soft">Không có giao dịch nào cần xử lý.</p>}
         <ul className="flex flex-col gap-3">
-          {overview?.review_payments.map((p) => <ReviewRow key={p.id} pay={p} onDone={loadOverview} onError={setError} />)}
+          {overview?.review_payments.map((p) => <ReviewRow key={p.id} pay={p} plans={plans} onDone={loadOverview} onError={setError} />)}
         </ul>
       </section>
 
@@ -171,15 +173,17 @@ function UserRow({ user, self, onChange, onError }: {
   );
 }
 
-function ReviewRow({ pay, onDone, onError }: {
-  pay: Overview["review_payments"][number]; onDone: () => Promise<void>; onError: (m: string) => void;
+function ReviewRow({ pay, plans, onDone, onError }: {
+  pay: Overview["review_payments"][number]; plans: PlanList["plans"]; onDone: () => Promise<void>; onError: (m: string) => void;
 }) {
   async function resolve(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const f = new FormData(e.currentTarget);
+    const planId = String(f.get("plan_id") ?? "");
     try {
       await api(`/admin/payments/${pay.id}/resolve`, { method: "POST",
-        body: JSON.stringify({ workspace_id: String(f.get("workspace_id")).trim(), credits: Number(f.get("credits")) }) });
+        body: JSON.stringify({ workspace_id: String(f.get("workspace_id")).trim(), 
+          ...(planId ? { plan_id: planId } : { credits: Number(f.get("credits")) }) }) });
       await onDone();
     } catch (err) { onError(msg(err)); }
   }
@@ -187,10 +191,14 @@ function ReviewRow({ pay, onDone, onError }: {
     <li className="flex flex-col gap-2 rounded-md bg-white p-4 text-sm">
       <p><span className="font-bold">{vnd(pay.amount_vnd)}</span> <span className="text-ink-soft">({pay.code})</span></p>
       {pay.content && <p className="break-all text-ink-soft">Nội dung: {pay.content}</p>}
-      <form onSubmit={resolve} className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_8rem_auto]">
-        <input name="workspace_id" required aria-label="Mã shop nhận credit" placeholder="Mã shop (workspace id)" className={`${box} col-span-2 sm:col-span-1`} />
-        <input name="credits" type="number" min={1} required aria-label="Credit cộng" placeholder="Credit" className={box} />
-        <button type="submit" className="h-11 rounded-md border-[1.5px] border-ink px-4 font-bold">Cộng credit</button>
+      <form onSubmit={resolve} className="grid grid-cols-2 gap-2 sm:grid-cols-[1fr_11rem_7rem_auto]">
+        <input name="workspace_id" required defaultValue={pay.workspace_id ?? ""} aria-label="Mã shop nhận credit" placeholder="Mã shop (workspace id)" className={`${box} col-span-2 sm:col-span-1`} />
+        <select name="plan_id" aria-label="Xử lý thành" key={plans.length} defaultValue={pay.plan_id ?? ""} className={`${box} col-span-2 sm:col-span-1`}>
+          <option value="">Nạp lẻ</option>
+          {plans.map((p) => <option key={p.id} value={p.id}>Mở {p.name}</option>)}
+        </select>
+        <input name="credits" type="number" min={1} aria-label="Credit cộng" placeholder="Credit" title="Chỉ dùng khi nạp lẻ; mở gói thì credit lấy theo gói" className={box} />
+        <button type="submit" className="h-11 rounded-md border-[1.5px] border-ink px-4 font-bold">Xử lý</button>
       </form>
     </li>
   );

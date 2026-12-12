@@ -1,8 +1,9 @@
 import { expect, test } from "@playwright/test";
 
-import { newEmail, promoteAdmin, register, sepayWebhook } from "./helpers";
+import { buyPlan, newEmail, promoteAdmin, register, sepayWebhook } from "./helpers";
 
 async function openTopup(page: import("@playwright/test").Page) {
+  await buyPlan(page); // nạp lẻ chỉ mở khi shop có gói
   await page.getByRole("link", { name: "Nạp thêm credit" }).click();
   await expect(page.getByRole("heading", { name: "Ví credit" })).toBeVisible();
   await page.getByRole("button", { name: /50\.000 đ/ }).click();
@@ -25,7 +26,7 @@ test("credit-tang-khi-webhook-ve", async ({ page }) => {
   const code = (await page.getByTestId("ma-nap").textContent())!;
   await sepayWebhook(page, code, 50000);
   await expect(page.getByText("Đã nhận 50 credit")).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByTestId("so-du")).toHaveText("50");
+  await expect(page.getByTestId("so-du")).toHaveText("290");
   await expect(page.getByRole("list", { name: "Lịch sử credit" }).getByText("+50")).toBeVisible();
 });
 

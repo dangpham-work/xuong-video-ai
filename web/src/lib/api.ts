@@ -33,8 +33,9 @@ export async function api<T>(path: string, init: RequestInit = {}): Promise<T> {
   return data as T;
 }
 
-export type Workspace = { id: string; name: string; plan: string; role: string; balance: number };
-export type Me = { id: string; email: string; role: string; workspaces: Workspace[] };
+export type Workspace = { id: string; name: string; plan: string; role: string; balance: number;
+  plan_id: string | null; plan_name: string | null; plan_active: boolean; plan_expires_at: string | null; plan_days_left: number };
+export type Me = { id: string; email: string; role: string; email_verified: boolean; workspaces: Workspace[] };
 
 export type RecipeSummary = { id: string; title: string; description: string };
 export type RecipeInput = {
@@ -52,8 +53,10 @@ export type JobDetail = {
 export type JobRow = { id: string; recipe_id: string; status: string; created_at: string };
 
 export type Package = { id: string; amount_vnd: number; credits: number };
+export type Plan = { id: string; name: string; amount_vnd: number; credits: number; own_ai_key: boolean };
+export type PlanList = { plans: Plan[]; plan_days: number; trial: { days: number; credits: number } };
 export type Topup = {
-  id: string; code: string; amount_vnd: number; credits: number; status: "pending" | "paid" | "expired" | "review";
+  id: string; kind: "topup" | "plan"; code: string; amount_vnd: number; credits: number; status: "pending" | "paid" | "expired" | "review";
   expires_at: string; qr_payload?: string; bank?: { bin: string; account: string; name: string };
 };
 export type VoiceOption = { value: string; name: string };
@@ -61,4 +64,6 @@ export type OwnVoice = VoiceOption & { id: string; created_at: string };
 export type Voices = { builtin: VoiceOption[]; own: OwnVoice[]; consent_text: string };
 export type LedgerRow = { kind: string; delta: number; job_id: string | null; note: string | null; created_at: string };
 
+export const day = (iso: string) => new Date(iso).toLocaleDateString("vi-VN");
+export const errorText = (err: unknown) => (err instanceof ApiError ? err.message : "Có lỗi xảy ra, hãy thử lại");
 export const vnd = (n: number) => `${n.toLocaleString("vi-VN")} đ`;

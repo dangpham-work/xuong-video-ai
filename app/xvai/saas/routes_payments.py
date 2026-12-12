@@ -10,13 +10,17 @@ from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.xvai.saas import payments
+from app.xvai.saas import payments, plans
 from app.xvai.saas.deps import get_db
 from app.xvai.saas.models import Payment
 from app.xvai.saas.scope import WorkspaceScope, parse_uuid, require_member
 from app.xvai.saas.vietqr import vietqr_payload
 
 router = APIRouter(prefix="/api/app", tags=["Xưởng: nạp credit"])
+
+
+class PlanOrderRequest(BaseModel):
+    plan_id: str
 
 
 class TopupRequest(BaseModel):
@@ -33,7 +37,7 @@ def _bank() -> dict:
 
 def _view(pay: Payment, bank: dict | None = None) -> dict:
     out = {"id": str(pay.id), "code": pay.code, "amount_vnd": pay.amount_vnd, "credits": pay.credits,
-           "status": pay.status, "expires_at": payments.expires_at(pay).isoformat()}
+           "kind": "plan" if pay.plan_id else "topup", "status": pay.status, "expires_at": payments.expires_at(pay).isoformat()}
     if bank:
         out["bank"] = bank
         out["qr_payload"] = vietqr_payload(bank["bin"], bank["account"], pay.amount_vnd, pay.code)
@@ -45,9 +49,29 @@ def list_packages():
     return {"packages": payments.settings()["packages"]}
 
 
+@router.get("/plans", summary="Các gói tháng đang bán và dùng thử (công khai)")
+def list_plans():
+    conf = plans.settings()
+    return {"plans": plans.selling(), "plan_days": conf["plan_days"],
+            "trial": {"days": conf["trial"]["days"], "credits": conf["trial"]["credits"]}}
+
+
+@router.post("/w/{wid}/plan-orders", status_code=201, summary="Mua hoặc gia hạn gói: mã và chuỗi VietQR")
+def create_plan_order(body: PlanOrderRequest, scope: WorkspaceScope = Depends(require_member)):
+    bank = _bank()
+    try:
+        pay = payments.create_plan_order(scope.db, scope.workspace_id, body.plan_id)
+    except plans.UnknownPlan:
+        raise HTTPException(422, "Không có gói này") from None
+    scope.db.commit()
+    return _view(pay, bank)
+
+
 @router.post("/w/{wid}/topups", status_code=201, summary="Tạo lệnh nạp: mã nạp và chuỗi VietQR")
 def create_topup(body: TopupRequest, scope: WorkspaceScope = Depends(require_member)):
     bank = _bank()
+    if not plans.is_active(scope.workspace):  # credit không dùng được khi chưa có gói: đừng nhận tiền
+        raise HTTPException(409, "Hãy mua hoặc gia hạn gói trước khi nạp thêm credit")
     try:
         pay = payments.create_topup(scope.db, scope.workspace_id, body.package_id)
     except payments.UnknownPackage:

@@ -12,6 +12,7 @@ File này luôn được cập nhật: sửa mỗi khi xong một thẻ hoặc �
 | Giai đoạn hiện tại | **Giai đoạn 2: Web app và MVP thương mại** ([Kế hoạch 2](plans/2026-12-08-kế-hoạch-2-web-app-và-mvp.md), Đăng duyệt 08/12/2026) |
 | Đã xong | Giai đoạn 1 ✅ (13/13 tiêu chí, #27); Giai đoạn 0 (code đã merge, còn T0.4); Kế hoạch 1 (#11); T1.1–T1.12 (#24); gói trạm, hướng dẫn nvenc, timeout CI 45 phút (#26); toàn bộ test 4.467 đạt; tiêu chí 7 (link YouTube thật) và 9 (Đăng nghe) đạt |
 | Đang làm thêm | Giai đoạn 3 mở sớm theo yêu cầu của Đăng (10/12/2026): [Kế hoạch 3](plans/2026-12-10-kế-hoạch-3-đủ-6-công-thức.md), code đủ 6 công thức bản CPU; đưa lên bán theo [hướng dẫn triển khai](hướng-dẫn-triển-khai.md) |
+| Bán theo gói | [Kế hoạch 4](plans/2026-12-10-kế-hoạch-4-bán-theo-gói.md), Đăng duyệt 10/12/2026. Đợt 1 (T4.1 gói tháng, T4.2 email và dùng thử, T4.7 trang giới thiệu) xong code ([#46](https://github.com/dangpham-work/xuong-video-ai/pull/46)), chờ merge; tiếp theo là đợt 2 |
 | Thẻ đang làm | Code GĐ2 đủ 13/13 thẻ, đã merge (#29–#41); chờ các bước cần Đăng |
 | Việc tiếp theo | Đăng: máy chủ và tên miền để deploy staging (T2.13, điền `.env` theo `compose.staging.yaml`); chuyển khoản thật (T2.5 bước 6); đọc 10 kịch bản M7, xem 2 video M8; mở thử 10–20 shop; Terminate pod RunPod `drhxn9iv90610v`; T0.4 |
 | Kế hoạch | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) (đã duyệt); [Kế hoạch 1](plans/2026-12-06-kế-hoạch-1-trạm-và-bộ-dựng.md) (xong); [Kế hoạch 2](plans/2026-12-08-kế-hoạch-2-web-app-và-mvp.md) (đã duyệt) |
@@ -95,6 +96,8 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 - **CI sát trần thời gian (07/12/2026):** job `Python 3.11 tests` chạy 25–28 phút, `timeout-minutes: 30` trong `.github/workflows/ci.yml`; lần chạy của #25 commit `d2f7ca4` bị hủy ở 30 phút 19 giây dù mọi test đạt. Lặp lại lần hai ở #26 (`87041ae`, hủy ở 30 phút 3 giây, bước cuối). Đã nâng lên 45 phút trong #26 (commit riêng, Đăng có thể bỏ); tách job xvai riêng để sau.
 
 - **GĐ3, việc còn lại:** máy chủ GPU đã viết (`gpu_server/`, T3.9) nhưng chưa chạy trên GPU thật; quyền thương mại của trọng số MuseTalk chưa rõ (HDTF); chạy thật bước dịch của `ban_dia_hoa_video` với LLM; Whisper `small` nghe sai vài từ tiếng Việt nên phụ đề cần `large-v3`; 5 giá mới trong `bang_gia.yaml` chờ Đăng chốt; nhân bản giọng chưa làm.
+- **T4.2, chống lạm dụng thư:** chưa giới hạn số lần đăng ký theo IP. Cần làm ở Caddy hoặc thêm CAPTCHA trước khi quảng cáo rộng.
+- **T4.7:** hình video ở trang giới thiệu là hình vẽ minh họa; thay bằng ảnh chụp video thật khi Đăng có video mẫu được phép dùng.
 - **Nhạc nền của repo gốc** lấy từ YouTube (README cũ), không dùng cho khách trả tiền; production đọc `XVAI_MUSIC_DIR`.
 
 ## Nhật ký

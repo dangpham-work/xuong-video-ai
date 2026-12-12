@@ -22,7 +22,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       const body = { email: form.get("email"), password: form.get("password"),
         ...(isRegister ? { workspace_name: form.get("workspace_name") } : {}) };
       const me = await api<Me>(`/auth/${isRegister ? "register" : "login"}`, { method: "POST", body: JSON.stringify(body) });
-      router.replace(`/w/${me.workspaces[0].id}`);
+      // Bấm mua từ trang giới thiệu (/dang-ky?mua=1) thì vào thẳng chỗ chọn gói.
+      const buying = new URLSearchParams(window.location.search).has("mua");
+      router.replace(`/w/${me.workspaces[0].id}${isRegister && buying ? "/vi" : ""}`);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Có lỗi xảy ra, hãy thử lại");
       setBusy(false);
@@ -55,6 +57,9 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
           </p>
         )}
       </form>
+      {!isRegister && (
+        <Link className="-mt-4 self-start text-sm font-medium underline underline-offset-4" href="/quen-mat-khau">Quên mật khẩu?</Link>
+      )}
       <p className="text-sm text-ink-soft">
         {isRegister ? "Đã có tài khoản? " : "Chưa có tài khoản? "}
         <Link className="font-medium text-ink underline underline-offset-4" href={isRegister ? "/dang-nhap" : "/dang-ky"}>

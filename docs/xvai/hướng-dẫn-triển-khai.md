@@ -29,7 +29,8 @@ Viết ngày 10/12/2026. Dành cho Đăng: làm theo thứ tự từ trên xuố
 | 7 | **Giấy tờ kinh doanh** | Thu tiền hợp pháp, xuất hóa đơn | Xem mục 7 | |
 | 8 | Nơi chép bản sao lưu ra khỏi máy chủ | Máy chủ hỏng vẫn còn dữ liệu ví và giao dịch | Ổ đám mây hoặc kho kiểu S3 | |
 | 9 | **Nhạc nền có quyền dùng thương mại** (vài file mp3) | 29 bài kèm repo gốc lấy từ YouTube (README cũ của repo gốc ghi vậy), **không được dùng để bán** | Mua gói nhạc có giấy phép thương mại, hoặc nhạc CC0; chép vào `storage/nhac_ban_quyen/`. Để trống thì video không có nhạc | |
-| 10 | (Sau) Máy GPU hoặc khóa fal.ai | Bật bản AI thật cho 5 công thức mới | Xem mục 8 | |
+| 10 | **Tài khoản gửi email (SMTP)** và địa chỉ gửi theo tên miền | Thư xác nhận email (mở dùng thử) và đặt lại mật khẩu. Thiếu thì web không khởi động | Dịch vụ gửi thư bất kỳ có SMTP cổng 587; thêm bản ghi SPF và DKIM theo hướng dẫn của họ để thư không vào hộp rác | |
+| 11 | (Sau) Máy GPU hoặc khóa fal.ai | Bật bản AI thật cho 5 công thức mới | Xem mục 8 | |
 
 Không gửi khóa, mật khẩu hay số tài khoản vào chat với AI. Đăng tự gõ chúng vào file `.env` trên máy chủ.
 
@@ -59,6 +60,11 @@ XVAI_SEPAY_API_KEY=<khóa API webhook bạn đặt trong Sepay>
 XVAI_BANK_BIN=<mã BIN 6 số>
 XVAI_BANK_ACCOUNT=<số tài khoản>
 XVAI_BANK_ACCOUNT_NAME=<TÊN CHỦ TÀI KHOẢN, IN HOA KHÔNG DẤU>
+XVAI_SMTP_HOST=<máy chủ SMTP>
+XVAI_SMTP_PORT=587
+XVAI_SMTP_USER=<tên đăng nhập SMTP>
+XVAI_SMTP_PASSWORD=<mật khẩu SMTP>
+XVAI_MAIL_FROM="Xưởng Video AI <no-reply@xuongvideo.vn>"
 ```
 
 Rồi `chmod 600 .env` (chỉ chủ file đọc được).
@@ -81,14 +87,14 @@ Tải model chép lời (một lần, khoảng 480 MB, giấy phép MIT). Thiế
 docker compose exec worker-cpu python3 -c "from huggingface_hub import snapshot_download; snapshot_download('Systran/faster-whisper-small', local_dir='models/whisper-small')"
 ```
 
-Kiểm: `docker compose ps` thấy mọi dịch vụ `running`/`healthy`; mở `https://<tên miền>` thấy trang đăng nhập có ổ khóa HTTPS.
+Kiểm: `docker compose ps` thấy mọi dịch vụ `running`/`healthy`; mở `https://<tên miền>` thấy trang giới thiệu có ổ khóa HTTPS và bảng giá.
 
 ## 5. Tài khoản quản trị và thử chuyển khoản thật
 
-1. Đăng ký tài khoản của Đăng trên web.
+1. Đăng ký tài khoản của Đăng trên web. Thư xác nhận phải tới trong vài phút; bấm link thì shop có gói dùng thử 15 credit. Không thấy thư thì xem hộp rác, rồi `docker compose logs api | grep "gửi được thư"`.
 2. Cấp quyền quản trị: `docker compose exec api python -m app.xvai.saas.admin promote <email của Đăng>`.
 3. Vào trang Ví, chọn gói 50.000 đ, chuyển khoản đúng nội dung `XV…` hiện trên mã QR.
-4. Trong vòng vài giây, số dư phải tăng 50 credit; trang `/quan-tri` thấy giao dịch. Không tăng thì xem `docker compose logs api | grep sepay`.
+4. Trong vòng vài giây, số dư phải tăng 50 credit (nạp lẻ chỉ mở khi shop có gói, gói dùng thử cũng được); trang `/quan-tri` thấy giao dịch. Không tăng thì xem `docker compose logs api | grep sepay`.
 5. Tạo một video `ban_hang_tu_clip` bằng clip thật, tải về xem trên điện thoại.
 
 ## 6. Vận hành hằng ngày
@@ -104,6 +110,8 @@ Kiểm: `docker compose ps` thấy mọi dịch vụ `running`/`healthy`; mở `
 | Hoàn credit job lỗi quá 24 giờ, xóa file khách quá hạn | Tự chạy mỗi giờ (dịch vụ `cleanup`); kiểm bằng `docker compose logs cleanup` |
 | Lãi gộp theo job | Trang `/quan-tri`; đơn giá chi phí sửa ở `config/xvai/chi_phi.yaml` |
 | Video cũ tự xóa | Theo `config/xvai/luu_tru.yaml` (gói lẻ 7 ngày, gói tháng 30 ngày) |
+| Đổi giá, credit, thời hạn gói tháng và dùng thử | `config/xvai/goi.yaml`; trang giới thiệu tự lấy giá mới sau khi khởi động lại `api` |
+| Khách chuyển thiếu tiền gói | Trang `/quan-tri`, mục đối soát: chọn "Mở <tên gói>" hoặc nạp lẻ |
 | Đổi giá gói nạp | `config/xvai/thanh_toan.yaml`; đổi giá credit mỗi video: `config/xvai/bang_gia.yaml` |
 
 ## 7. Giấy tờ và luật (Đăng tự kiểm, AI không thay được luật sư hay kế toán)

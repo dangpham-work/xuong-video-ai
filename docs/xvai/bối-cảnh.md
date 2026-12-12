@@ -32,6 +32,12 @@ Từ đề bài của Đăng (05/12/2026):
 - CI của repo riêng chỉ giữ Ubuntu Python 3.11; bỏ job Windows, lịch chạy của `security.yml`, tự đẩy image GHCR.
 - Bảng chọn model ở [phân-công.md](phân-công.md) mục 9.
 
+Đăng chốt ngày 10/12/2026 (Kế hoạch 4, cách bán):
+- Bán trên web theo gói tháng kèm credit, không làm bản cài máy. Giá ở `config/xvai/goi.yaml`.
+- Gói hết hạn: credit giữ nguyên, gia hạn thì dùng tiếp.
+- Có dùng thử miễn phí, mở khi khách xác nhận email.
+- Khách không rành kỹ thuật dùng khóa AI của Xưởng; khách có khóa riêng mua gói rẻ hơn (mở bán sau T4.5).
+
 Cách tổ chức repo (Claude đề xuất, Đăng duyệt cùng ngày):
 - Clone tại `~/VSCODE/xvai`, từ commit `0be6677` (v1.3.11, 02/12/2026) của repo gốc.
 - Tài liệu riêng của Xưởng đặt ở `docs/xvai/`, tách khỏi `docs/` của repo gốc để khi lấy bản vá từ `upstream` không bị đè.

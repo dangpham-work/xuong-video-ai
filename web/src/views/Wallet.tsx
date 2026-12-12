@@ -6,19 +6,21 @@ import { useCallback, useEffect, useState } from "react";
 
 import { useSession } from "@/components/Session";
 import { ErrorNote, QuietButton } from "@/components/ui";
-import { api, ApiError, vnd, type LedgerRow, type Package, type Topup } from "@/lib/api";
+import { api, day, errorText, vnd, type LedgerRow, type Package, type PlanList, type Topup } from "@/lib/api";
 
 const KIND: Record<string, string> = {
-  topup: "Nạp tiền", grant: "Quản trị viên điều chỉnh", hold: "Giữ cho video", capture: "Trừ cho video", release: "Hoàn credit",
+  topup: "Nạp tiền", grant: "Được tặng", hold: "Giữ cho video", capture: "Trừ cho video", release: "Hoàn credit",
 };
 const POLL_MS = 3000;
 
 export function Wallet() {
   const { wid } = useParams<{ wid: string }>();
-  const { reload } = useSession();
+  const { me, reload } = useSession();
+  const ws = me.workspaces.find((w) => w.id === wid);
   const [balance, setBalance] = useState<number | null>(null);
   const [ledger, setLedger] = useState<LedgerRow[]>([]);
   const [packages, setPackages] = useState<Package[]>([]);
+  const [offer, setOffer] = useState<PlanList | null>(null);
   const [topup, setTopup] = useState<Topup | null>(null);
   const [qr, setQr] = useState("");
   const [error, setError] = useState("");
@@ -29,6 +31,7 @@ export function Wallet() {
   useEffect(() => {
     let live = true;
     api<{ packages: Package[] }>("/topup-packages").then((r) => live && setPackages(r.packages));
+    api<PlanList>("/plans").then((r) => live && setOffer(r)).catch(() => live && setError("Không tải được bảng giá"));
     loadWallet().catch(() => live && setError("Không tải được ví"));
     return () => { live = false; };
   }, [loadWallet]);
@@ -47,14 +50,14 @@ export function Wallet() {
     return () => clearInterval(t);
   }, [topup, wid, loadWallet, reload]);
 
-  async function start(pkg: Package) {
+  async function start(path: "topups" | "plan-orders", body: object) {
     setError("");
     try {
-      const t = await api<Topup>(`/w/${wid}/topups`, { method: "POST", body: JSON.stringify({ package_id: pkg.id }) });
+      const t = await api<Topup>(`/w/${wid}/${path}`, { method: "POST", body: JSON.stringify(body) });
       setQr(t.qr_payload ? await QRCode.toDataURL(t.qr_payload, { margin: 1, width: 480, color: { dark: "#1D2733" } }) : "");
       setTopup(t);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Không tạo được lệnh nạp");
+      setError(errorText(err));
     }
   }
 
@@ -66,12 +69,33 @@ export function Wallet() {
       </div>
       <ErrorNote>{error}</ErrorNote>
 
-      {!topup && (
+      {!topup && offer && ws && (
         <div className="flex flex-col gap-3">
-          <h2 className="font-bold">Chọn gói nạp</h2>
+          <h2 className="font-bold">Gói của shop</h2>
+          <p data-testid="goi" className="text-sm text-ink-soft">
+            {ws.plan_active ? `${ws.plan_name}, dùng đến ${day(ws.plan_expires_at!)}. Mua thêm thì cộng dồn ngày.`
+              : ws.plan_id ? "Gói đã hết hạn. Gia hạn để làm video mới, credit còn lại giữ nguyên."
+                : "Chưa có gói. Mua gói để bắt đầu làm video."}
+          </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {offer.plans.map((p) => (
+              <button key={p.id} onClick={() => start("plan-orders", { plan_id: p.id })}
+                className={`flex flex-col gap-1 rounded-md border-[1.5px] bg-white px-4 py-4 text-left hover:border-ink ${p.id === ws.plan_id ? "border-ink" : "border-line"}`}>
+                <span className="font-bold">{p.name}</span>
+                <span className="text-xl font-bold">{vnd(p.amount_vnd)}</span>
+                <span className="text-sm text-ink-soft">{offer.plan_days} ngày, kèm {p.credits} credit</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {!topup && ws?.plan_active && (
+        <div className="flex flex-col gap-3">
+          <h2 className="font-bold">Nạp thêm credit</h2>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             {packages.map((p) => (
-              <button key={p.id} onClick={() => start(p)}
+              <button key={p.id} onClick={() => start("topups", { package_id: p.id })}
                 className="flex items-baseline justify-between rounded-md border-[1.5px] border-line bg-white px-4 py-4 text-left hover:border-ink sm:flex-col sm:gap-1">
                 <span className="text-lg font-bold">{vnd(p.amount_vnd)}</span>
                 <span className="text-ink-soft">{p.credits} credit</span>
@@ -84,11 +108,13 @@ export function Wallet() {
       {topup && (
         <div className="flex flex-col gap-4 rounded-md bg-white p-4">
           {topup.status === "paid" ? (
-            <p role="status" className="text-lg font-bold text-done">Đã nhận {topup.credits} credit</p>
+            <p role="status" className="text-lg font-bold text-done">
+              {topup.kind === "plan" ? `Đã mở gói, cộng ${topup.credits} credit` : `Đã nhận ${topup.credits} credit`}
+            </p>
           ) : topup.status === "pending" ? (
             <>
               <p className="text-sm text-ink-soft">
-                Quét mã bằng app ngân hàng. Giữ nguyên nội dung chuyển khoản để credit tự cộng.
+                Quét mã bằng app ngân hàng. Giữ nguyên nội dung chuyển khoản để {topup.kind === "plan" ? "gói tự mở" : "credit tự cộng"}.
               </p>
               {/* eslint-disable-next-line @next/next/no-img-element -- data URL sinh tại trình duyệt, không qua tối ưu ảnh */}
               {qr && <img src={qr} alt="Mã QR chuyển khoản" className="mx-auto w-full max-w-64" />}
@@ -105,11 +131,11 @@ export function Wallet() {
             </>
           ) : (
             <p className="text-fail">
-              {topup.status === "expired" ? "Lệnh nạp đã hết hạn, hãy tạo lệnh mới."
-                : "Giao dịch cần quản trị viên đối soát. Credit sẽ được cộng sau khi kiểm tra."}
+              {topup.status === "expired" ? "Mã chuyển khoản đã hết hạn, hãy tạo mã mới."
+                : "Giao dịch cần quản trị viên đối soát. Chúng tôi sẽ xử lý sau khi kiểm tra."}
             </p>
           )}
-          <QuietButton onClick={() => setTopup(null)}>{topup.status === "pending" ? "Chọn gói khác" : "Nạp thêm"}</QuietButton>
+          <QuietButton onClick={() => setTopup(null)}>{topup.status === "pending" ? "Chọn gói khác" : "Xong"}</QuietButton>
         </div>
       )}
 
