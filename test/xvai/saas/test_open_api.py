@@ -4,7 +4,6 @@ import json
 import uuid
 from datetime import UTC, datetime, timedelta
 
-import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 
@@ -16,31 +15,10 @@ INPUTS = {"product_name": "Áo thun", "highlights": "mát"}
 P = "/api/open/v1"
 
 
-@pytest.fixture
-def api(shops, db):
-    """Shop A có gói Bán chạy và một khóa API; `api.a` là TestClient đã gắn khóa."""
-    from app.xvai.saas import api_keys, routes_api_keys, routes_open_api
-    from app.xvai.saas.models import Membership
-
-    shops.app.include_router(routes_open_api.router)
-    shops.app.include_router(routes_api_keys.router)
-    for c in (shops.a, shops.b):
-        ws = db.get(Workspace, uuid.UUID(c.wid))
-        ws.plan_id = "tron_goi_ban_chay"
-        owner = db.scalar(select(Membership.user_id).where(Membership.workspace_id == ws.id))
-        _, secret = api_keys.create(db, ws, owner, "Máy chủ")
-        client = TestClient(shops.app)
-        client.headers["Authorization"] = f"Bearer {secret}"
-        client.wid, client.secret = c.wid, secret
-        setattr(shops, "key_a" if c is shops.a else "key_b", client)
-    db.flush()
-    return shops
-
-
-def post_job(c, inputs=INPUTS, **extra):
+def post_job(c, inputs=INPUTS, headers=None, **extra):
     return c.post(f"{P}/jobs", data={"recipe_id": "ban_hang_tu_clip",
                                      "inputs": json.dumps(inputs, ensure_ascii=False), **extra},
-                  files=[("clips", ("clip.mp4", b"\x00" * 10, "video/mp4"))])
+                  files=[("clips", ("clip.mp4", b"\x00" * 10, "video/mp4"))], headers=headers)
 
 
 def err(r):
