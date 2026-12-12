@@ -1,0 +1,78 @@
+# Xưởng Video AI: API đối tác
+
+> Tạo video bán hàng 9:16 tiếng Việt từ clip, ảnh sản phẩm hoặc link video, bằng một khóa API.
+> Tài liệu cho người: /api-docs. Đặc tả máy đọc: /api/open/v1/openapi.json (OpenAPI 3.1, không cần khóa).
+
+Mọi đường dẫn dưới đây nằm sau `<tên miền của Xưởng>/api/open/v1`. Thân trả về là JSON, chữ cho người đọc bằng tiếng Việt.
+
+## Xác thực
+
+- Gửi `Authorization: Bearer xv_live_...` (hoặc `X-API-Key: xv_live_...`) với mọi yêu cầu.
+- Chủ shop tạo khóa ở trang Khóa API trên web; khóa chỉ hiện một lần. Chỉ gói Bán chạy còn hạn mới dùng được API.
+- Credit trừ chung ví với web. Mỗi shop tối đa 3 job chạy và 5 job chờ.
+
+## Endpoint
+
+- GET /balance: số dư credit, gói, hạn gói, giới hạn job cùng lúc.
+- GET /recipes: công thức đang bán, kèm giá `credits.base` và `credits.per_extra_30s`.
+- GET /recipes/{recipe_id}: ô nhập của một công thức (`inputs`: key, type, required, default, min, max, options) và giá.
+- POST /jobs/estimate: JSON `{"recipe_id": "...", "inputs": {...}}`, trả `{credits, balance, enough}`.
+- POST /jobs: tạo job, `multipart/form-data`, trả 202 `{"job_id", "status": "queued"}`.
+- GET /jobs: job mới trước, 50 job một trang; trang sau gọi lại với `?cursor=<next_cursor>`.
+- GET /jobs/{job_id}: `status`, `stations` (tiến độ từng trạm), `files` (`name`, `url`) khi xong.
+- POST /jobs/{job_id}/cancel: hủy job đang lỗi, hoàn 100% credit.
+- GET /jobs/{job_id}/files/{name}: tải file đầu ra (MP4, ảnh bìa, báo cáo).
+- GET /openapi.json: đặc tả OpenAPI 3.1 của phần này.
+
+## Tạo job: POST /jobs
+
+Các ô của form:
+
+- `recipe_id`: mã công thức, ví dụ `ban_hang_tu_clip`.
+- `inputs`: **một chuỗi JSON** chứa các ô chữ và số của công thức, ví dụ `{"product_name": "Áo thun", "highlights": "Vải mát", "variants": 3, "duration": 30}`. Không đặt các ô này thành ô form riêng.
+- Ô kiểu file (ví dụ `clips`): gửi file thật, lặp lại tên ô cho nhiều file. Không gửi đường dẫn trong `inputs`.
+- `webhook_url` (tùy chọn): địa chỉ `https://` công khai để nhận báo khi job xong hoặc lỗi.
+- Đầu đề `Idempotency-Key` (nên có, tối đa 128 ký tự): gửi lại cùng khóa thì nhận lại kết quả cũ (đầu đề `Idempotent-Replayed: true`), không tạo job thứ hai, không trừ credit lần hai. Khóa nhớ 24 giờ, riêng từng shop.
+
+Ví dụ:
+
+```
+curl -X POST $XVAI_URL/api/open/v1/jobs \
+  -H "Authorization: Bearer $XVAI_API_KEY" \
+  -H "Idempotency-Key: don-hang-1042" \
+  -F recipe_id=ban_hang_tu_clip \
+  -F 'inputs={"product_name":"Áo thun cotton","highlights":"Vải mát","variants":3,"duration":30}' \
+  -F clips=@clip-1.mp4 \
+  -F webhook_url=https://shop-cua-ban.vn/hooks/xvai
+```
+
+## Trạng thái job
+
+`queued` → `running` → `succeeded` hoặc `failed`. Hỏi `GET /jobs/{job_id}` mỗi 5–10 giây, hoặc dùng webhook.
+Job `failed` vẫn giữ credit để chạy tiếp từ trạm lỗi trên web; gọi `/cancel` để hủy và nhận lại 100% credit. Job lỗi để quá 24 giờ thì tự hủy và hoàn credit.
+
+## Mã lỗi
+
+Thân lỗi luôn là `{"error": {"code": "...", "message": "...", "fields": {...}}}` (`fields` chỉ có khi ô nhập sai). Không lỗi nào bị trừ credit.
+
+- 401 `missing_api_key`: thiếu khóa. `invalid_api_key`: khóa sai hoặc đã thu hồi.
+- 402 `insufficient_credits`: không đủ credit. `plan_expired`: gói đã hết hạn.
+- 403 `plan_not_allowed`: gói hiện tại chưa có API.
+- 404 `job_not_found`, `recipe_not_found`, `file_not_found`: không có, hoặc thuộc shop khác.
+- 409 `idempotency_conflict`: cùng `Idempotency-Key` nhưng nội dung khác. `idempotency_in_progress`: yêu cầu đầu chưa xong, thử lại sau ít giây. `job_not_cancellable`: chỉ hủy được job đang lỗi.
+- 422 `invalid_input`: dữ liệu sai, xem `fields`.
+- 429 `concurrency_limit`: đã đủ 3 job chạy và 5 job chờ; đợi bớt rồi gửi lại.
+
+## Webhook
+
+Khi job có `webhook_url` sang `succeeded` hoặc `failed`, Xưởng gửi `POST` thân JSON:
+
+```
+{"event": "job.succeeded", "job_id": "...", "status": "succeeded",
+ "files": [{"name": "v1.mp4", "url": ".../api/open/v1/jobs/<job_id>/files/v1.mp4"}], "created_at": "..."}
+```
+
+- Đầu đề `X-Xvai-Signature: t=<unix>,v1=<hex>`, với `v1 = HMAC-SHA256(khóa bí mật webhook, "{t}." + thân thô)`. Khóa bí mật xem ở trang Webhook trên web.
+- Bên nhận nên: tính lại HMAC trên thân thô (chưa parse JSON), so sánh bằng hàm so sánh thời gian hằng, từ chối nếu `t` lệch quá 5 phút, và bỏ qua `job_id` + `event` đã xử lý.
+- Trả 2xx trong 10 giây. Không thì Xưởng gửi lại sau 1, 5, 30 phút, rồi ghi thất bại. Không đi theo redirect.
+- Tải file từ `files[].url` kèm khóa API như các endpoint khác.
