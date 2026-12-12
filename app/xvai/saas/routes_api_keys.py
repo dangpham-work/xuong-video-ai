@@ -11,11 +11,11 @@ from datetime import UTC, datetime
 
 from fastapi import APIRouter, Depends, HTTPException, Response
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.xvai.api import list_recipes
 from app.xvai.saas import api_keys, credit
-from app.xvai.saas.models import ApiKey, WebhookDelivery, Workspace
+from app.xvai.saas.models import ApiCallLog, ApiKey, WebhookDelivery, Workspace
 from app.xvai.saas.routes_jobs import _hidden
 from app.xvai.saas.scope import WorkspaceScope, parse_uuid, require_member
 
@@ -41,8 +41,16 @@ def list_keys(scope: WorkspaceScope = Depends(require_member)):
                             .order_by(ApiKey.created_at.desc())).all()
     reason = api_keys.blocked_reason(scope.workspace)
     cfg = api_keys.settings()
+    calls = scope.db.scalars(select(ApiCallLog).where(ApiCallLog.workspace_id == scope.workspace_id)
+                             .order_by(ApiCallLog.id.desc()).limit(int(cfg["recent_calls_shown"]))).all()
+    month_start = datetime.now(UTC).replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    month = scope.db.scalar(select(func.count(ApiCallLog.id)).where(
+        ApiCallLog.workspace_id == scope.workspace_id, ApiCallLog.created_at >= month_start))
     return {"keys": [api_keys.view(r) for r in rows], "allowed": reason is None, "reason": reason,
-            "role": scope.role, "max_active": cfg["max_active_keys"], "concurrency": cfg["concurrency"]}
+            "role": scope.role, "max_active": cfg["max_active_keys"], "concurrency": cfg["concurrency"],
+            "recent_calls": [{"method": c.method, "path": c.path, "status": c.status, "duration_ms": c.duration_ms,
+                              "created_at": c.created_at.isoformat()} for c in calls],
+            "calls_this_month": month}
 
 
 @router.post("/w/{wid}/api-keys", status_code=201, summary="Tạo khóa API (khóa chỉ trả về một lần)")
