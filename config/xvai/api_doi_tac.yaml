@@ -1,0 +1,15 @@
+# API và MCP cho đối tác (Kế hoạch 5). Đăng đồng ý các con số ngày 12/12/2026.
+# Gói được tạo và dùng khóa API (id trong goi.yaml). Gói hết hạn thì khóa tạm ngừng, không bị xóa.
+allowed_plans: [tron_goi_ban_chay, tu_khoa_ban_chay]
+allowed_plans_label: "Bán chạy"
+# Số khóa còn hiệu lực tối đa của một shop.
+max_active_keys: 5
+key_prefix: "xv_live_"
+# Ghi lần dùng gần nhất tối đa một lần mỗi chừng này giây, để mỗi request không phải ghi database.
+last_used_every_seconds: 60
+# Giới hạn job cùng lúc của mỗi shop (dùng ở T5.3).
+concurrency: {running: 3, queued: 5}
+# Giữ kết quả theo Idempotency-Key trong chừng này giờ (T5.3).
+idempotency_hours: 24
+# Lịch gửi lại webhook, tính bằng phút (T5.4).
+webhook_retry_minutes: [1, 5, 30]

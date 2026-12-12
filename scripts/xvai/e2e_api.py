@@ -90,6 +90,7 @@ def main() -> int:
         "XVAI_DATABASE_URL": db_url, "XVAI_DEV": "1", "XVAI_SEPAY_API_KEY": "e2e-sepay-key",
         "XVAI_BANK_BIN": "970436", "XVAI_BANK_ACCOUNT": "0000000000", "XVAI_BANK_ACCOUNT_NAME": "XUONG VIDEO AI E2E",
         "XVAI_PUBLIC_URL": args.web_origin, "XVAI_MAIL_DIR": str(mail_dir),
+        "XVAI_WEBHOOK_SECRET": "khoa-goc-webhook-chi-dung-cho-e2e-0123456789",
     })
     from alembic import command
 
