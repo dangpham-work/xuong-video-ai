@@ -78,6 +78,9 @@ def test_search_filter_and_expiring(shops, db):
     b, b_dir = new_job(shops, "Son lì số 5")
     finish(db, a_dir)
     finish(db, b_dir)
+    # Trong test hai job chung một transaction nên trùng created_at: đặt rõ để thứ tự "mới trước" là chắc.
+    db.get(Job, uuid.UUID(a)).created_at = datetime.now(UTC) - timedelta(minutes=1)
+    db.flush()
     assert [j["id"] for j in jobs(shops.a, q="son li")] == []  # có dấu khác không dấu: tìm theo chữ gõ
     assert [j["id"] for j in jobs(shops.a, q="SON LÌ")] == [b]
     assert [j["id"] for j in jobs(shops.a, recipe="ban_hang_tu_clip")] == [b, a]
