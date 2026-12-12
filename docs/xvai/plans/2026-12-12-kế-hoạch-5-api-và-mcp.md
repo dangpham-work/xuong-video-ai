@@ -1,6 +1,6 @@
 # Kế hoạch 5: API và MCP cho đối tác
 
-Ngày 12/12/2026. **Trạng thái:** Đăng đồng ý 7 đề xuất về phạm vi (mục 2) và giao làm T5.0. T5.0 đã vẽ xong, chờ Đăng xem ảnh. Chưa có code.
+Ngày 12/12/2026. **Trạng thái:** Đăng đồng ý 7 đề xuất về phạm vi (mục 2) và giao làm T5.0. T5.0 đã vẽ xong. Theo mục tiêu "hoàn thiện giao diện" Đăng đặt, đã làm luôn T5.1 (#50) và T5.6 (#51), chưa merge. Còn T5.2–T5.5, T5.7, T5.8.
 
 ## 1. Mục tiêu
 
