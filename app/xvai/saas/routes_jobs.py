@@ -6,10 +6,11 @@ Dùng lại logic của API công thức GĐ1 (`app/xvai/api.py`), chỉ thêm p
 from __future__ import annotations
 
 import unicodedata
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
+from starlette.background import BackgroundTask
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -125,8 +126,22 @@ def delete_job(job_id: str, scope: WorkspaceScope = Depends(require_member)):
 def get_job(job_id: str, scope: WorkspaceScope = Depends(require_member)):
     job = scope.get_job(job_id)
     ctx = scope.load_context(job)
+    expires = job.created_at + timedelta(days=library.keep_days(scope.workspace))
     return {"status": job.status, **xvai_api._public(ctx.to_dict(), ctx.job_dir),
-            "cancelled": (ctx.job_dir / CANCEL_FILE).exists()}
+            "cancelled": (ctx.job_dir / CANCEL_FILE).exists(), "created_at": job.created_at.isoformat(),
+            "expires_at": expires.isoformat()}
+
+
+@router.get("/w/{wid}/jobs/{job_id}/archive", summary="Tải cả bộ: video, ảnh bìa, phụ đề, caption, báo cáo (zip)")
+def get_archive(job_id: str, scope: WorkspaceScope = Depends(require_member)):
+    job = scope.get_job(job_id)
+    ctx = scope.load_context(job)
+    path = library.build_archive(ctx)
+    if path is None:
+        raise HTTPException(404, "Video này không còn file để tải")
+    name = library.archive_name(ctx)
+    return FileResponse(path, media_type="application/zip", filename=name,
+                        background=BackgroundTask(path.unlink, missing_ok=True))
 
 
 @router.post("/w/{wid}/jobs/estimate", summary="Ước tính credit trước khi chạy")

@@ -8,7 +8,7 @@ import { collectInputs, RecipeField } from "@/components/RecipeField";
 import { useSession } from "@/components/Session";
 import { ErrorNote, PrimaryButton } from "@/components/ui";
 import { takePendingFiles } from "@/lib/pending";
-import { api, ApiError, type Estimate, type ProductList, type Recipe, type ShopProfile, type Voices } from "@/lib/api";
+import { api, ApiError, type Estimate, type JobDetail, type ProductList, type Recipe, type ShopProfile, type Voices } from "@/lib/api";
 
 /** Ô nhập nhận giá trị mặc định từ hồ sơ shop (T4.3). Vẫn sửa được trên form. */
 const SHOP_DEFAULTS: Record<string, keyof ShopProfile> = { voice: "default_voice", template_style: "default_template" };
@@ -76,6 +76,7 @@ export function RecipeForm() {
   const planActive = me.workspaces.find((w) => w.id === wid)?.plan_active ?? false;
   const formRef = useRef<HTMLFormElement>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const onChangeRef = useRef<(() => void) | null>(null);
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [voices, setVoices] = useState<Voices | null>(null);
   const [products, setProducts] = useState<ProductList | null>(null);
@@ -85,6 +86,7 @@ export function RecipeForm() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [reviewChecked, setReviewChecked] = useState(true);
+  const [sourceJob, setSourceJob] = useState<{ id: string; files: number } | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -105,6 +107,23 @@ export function RecipeForm() {
     const link = params.get("link");
     const links = form.elements.namedItem("video_links");
     if (link && links instanceof HTMLTextAreaElement && !links.value) links.value = link;
+    const from = params.get("tu-job"); // T6.5: "Tạo bản mới từ video này"
+    if (from) {
+      api<JobDetail>(`/w/${wid}/jobs/${from}`).then((j) => {
+        const inputs = j.inputs ?? {};
+        for (const i of recipe.inputs) {
+          const el = form.elements.namedItem(i.key);
+          const value = inputs[i.key];
+          if (value == null || i.type === "files") continue;
+          if (el instanceof HTMLInputElement && i.type === "checkbox") el.checked = Boolean(value);
+          else if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) el.value = String(value);
+        }
+        const count = recipe.inputs.filter((i) => i.type === "files")
+          .reduce((n, i) => n + (Array.isArray(inputs[i.key]) ? (inputs[i.key] as unknown[]).length : 0), 0);
+        setSourceJob({ id: from, files: count });
+        onChangeRef.current?.();
+      }).catch(() => setError("Không đọc được video cũ, hãy điền lại"));
+    }
     const files = params.get("tu") === "trang-chu" ? takePendingFiles() : [];
     const field = recipe.inputs.find((i) => i.type === "files");
     const input = field && form.elements.namedItem(field.key);
@@ -113,7 +132,7 @@ export function RecipeForm() {
       files.forEach((f) => dt.items.add(f));
       input.files = dt.files;
     }
-  }, [recipe]);
+  }, [recipe, wid]);
 
   const refreshEstimate = useCallback(() => {
     if (!recipe || !formRef.current) return;
@@ -135,6 +154,8 @@ export function RecipeForm() {
     timer.current = setTimeout(refreshEstimate, 300);
   }
 
+  useEffect(() => { onChangeRef.current = onChange; });
+
   function chooseProduct(id: string) {
     setProductId(id);
     const product = products?.products.find((p) => p.id === id);
@@ -154,6 +175,7 @@ export function RecipeForm() {
     const body = new FormData();
     body.set("recipe_id", recipe.id);
     if (productId) body.set("product_id", productId);
+    if (sourceJob) body.set("source_job", sourceJob.id);
     body.set("inputs", JSON.stringify(collectInputs(form, recipe.inputs)));
     for (const i of recipe.inputs.filter((x) => x.type === "files")) {
       const el = form.elements.namedItem(i.key) as HTMLInputElement | null;
@@ -165,6 +187,7 @@ export function RecipeForm() {
     try {
       const { job_id } = await api<{ job_id: string }>(`/w/${wid}/jobs`, { method: "POST", body });
       router.push(`/w/${wid}/jobs/${job_id}`);
+      setBusy(false); // Next giữ trạng thái trang khi quay lại form: không để nút kẹt ở "Đang tải"
     } catch (err) {
       setBusy(false);
       const fieldErrors = (err as ApiError).data && ((err as ApiError).data as { errors?: unknown }).errors;
@@ -186,6 +209,11 @@ export function RecipeForm() {
       <form ref={formRef} onSubmit={submit} onChange={onChange} className="flex flex-col gap-4" noValidate>
         {products && recipe.inputs.some((i) => i.key in products.fill.text_fields) && (
           <ProductPicker wid={wid} recipe={recipe} list={products} chosen={productId} onChoose={chooseProduct} />
+        )}
+        {sourceJob && sourceJob.files > 0 && (
+          <p className="rounded-md bg-tape-wash p-3 text-sm">
+            Đã điền theo video cũ. Ô file để trống thì xưởng dùng lại {sourceJob.files} clip của video đó.
+          </p>
         )}
         {recipe.inputs.map((i) => <RecipeField key={i.key} input={i} error={errors[i.key]} voices={voices} />)}
         <div className="sticky bottom-0 -mx-4 flex flex-col gap-3 border-t border-line bg-paper px-4 py-4">

@@ -74,3 +74,27 @@ test("huy-video-dang-dung", async ({ page }) => {
   await page.getByRole("button", { name: "Hủy và hoàn credit" }).click(); // xác nhận
   await expect(page.getByRole("heading", { name: "Đã hủy, credit đã hoàn" })).toBeVisible({ timeout: JOB_TIMEOUT });
 });
+
+test("trang-video-xong-tai-ca-bo-va-tao-ban-moi", async ({ page }) => {
+  await register(page, newEmail("xong"));
+  await buyPlan(page);
+  await page.getByRole("link", { name: "Tạo video" }).click();
+  await page.getByRole("link", { name: /Video bán hàng từ clip thật/ }).click();
+  await fillSalesForm(page);
+  await page.getByLabel("Số phiên bản hook muốn tạo").fill("2");
+  await skipReview(page);
+  await page.getByRole("button", { name: "Tạo video" }).click();
+  await expect(page.getByRole("heading", { name: "Video đã xong" })).toBeVisible({ timeout: JOB_TIMEOUT });
+  await expect(page.getByText(/Lưu đến \d+\/\d+\/\d{4}/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Caption và hashtag" })).toContainText("#thoitrang");
+  await expect(page.getByRole("region", { name: "File kèm theo" })).toContainText("subtitles_v1.ass");
+  const [zip] = await Promise.all([page.waitForEvent("download"), page.getByRole("link", { name: "Tải cả 2 video" }).click()]);
+  expect(zip.suggestedFilename()).toBe("xuong-video-ao-thun-cotton.zip");
+
+  await page.getByRole("link", { name: "Tạo bản mới từ video này" }).click();
+  await expect(page.getByLabel("Tên sản phẩm")).toHaveValue("Áo thun cotton");
+  await expect(page.getByText("xưởng dùng lại 1 clip của video đó")).toBeVisible();
+  await skipReview(page);
+  await page.getByRole("button", { name: "Tạo video" }).click();
+  await expect(page.getByRole("heading", { name: "Video đã xong" })).toBeVisible({ timeout: JOB_TIMEOUT });
+});

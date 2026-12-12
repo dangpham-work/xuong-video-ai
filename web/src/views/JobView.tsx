@@ -40,6 +40,24 @@ function JobLog({ steps, stations }: { steps: string[]; stations: Record<string,
   );
 }
 
+/** Caption và hashtag có nút chép (Figma khung 08). */
+function CaptionBox({ caption, tags }: { caption: string; tags: string[] }) {
+  const [copied, setCopied] = useState(false);
+  const text = `${caption}\n${tags.join(" ")}`.trim();
+  return (
+    <section aria-label="Caption và hashtag" className="flex flex-col gap-2 rounded-md bg-white p-4">
+      <div className="flex items-center justify-between">
+        <h2 className="font-bold">Caption và hashtag</h2>
+        <QuietButton onClick={() => navigator.clipboard.writeText(text).then(() => setCopied(true))}>
+          {copied ? "Đã chép" : "Sao chép"}
+        </QuietButton>
+      </div>
+      <p>{caption}</p>
+      <p className="text-sm text-ink-soft">{tags.join(" ")}</p>
+    </section>
+  );
+}
+
 export function JobView() {
   const { wid, jid } = useParams<{ wid: string; jid: string }>();
   const base = `/w/${wid}/jobs/${jid}`;
@@ -131,6 +149,11 @@ export function JobView() {
   const cancelled = Boolean(job?.cancelled);
   const running = !cancelled && !review && outcome === null;
 
+  const script = job?.data.script as ScriptText | undefined;
+  const covers = files.filter((f) => /^v\d+\.jpg$/.test(f));
+  const subs = files.filter((f) => f.endsWith(".ass"));
+  const product = String(job?.inputs?.product_name ?? "");
+
   const title = cancelled ? "Đã hủy, credit đã hoàn" : review ? "Duyệt kịch bản" : editing ? "Sửa nhanh"
     : outcome === "done" ? "Video đã xong" : outcome === "failed" ? "Có trạm bị lỗi" : "Đang dựng video";
 
@@ -173,6 +196,21 @@ export function JobView() {
 
       {!editing && outcome === "done" && videos.length > 0 && (
         <>
+          <p className="-mt-4 text-ink-soft">
+            {product && `${product}. `}{job?.expires_at && `Lưu đến ${new Date(job.expires_at).toLocaleDateString("vi-VN")}, tải về trước ngày này.`}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <a href={`/api/app${base}/archive`} download
+              className="flex h-12 flex-1 items-center justify-center rounded-md bg-tape px-5 font-bold text-ink active:bg-tape-deep">
+              Tải cả {videos.length} video
+            </a>
+            {job && (
+              <Link href={`/w/${wid}/tao/${job.recipe_id}?tu-job=${jid}`}
+                className="flex h-12 flex-1 items-center justify-center rounded-md border-[1.5px] border-ink px-5 font-bold">
+                Tạo bản mới từ video này
+              </Link>
+            )}
+          </div>
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {videos.map((v, i) => (
               <li key={v} className="flex flex-col gap-2">
@@ -186,6 +224,15 @@ export function JobView() {
               </li>
             ))}
           </ul>
+          {script?.caption && <CaptionBox caption={script.caption} tags={script.hashtags ?? []} />}
+          <section aria-label="File kèm theo" className="flex flex-col gap-2">
+            <h2 className="font-bold">File kèm theo</h2>
+            <ul className="flex flex-col gap-1 text-sm">
+              {covers.length > 0 && <li>Ảnh bìa: {covers.map((f) => <a key={f} href={fileUrl(f)} download={f} className="mr-3 underline">{f}</a>)}</li>}
+              {subs.length > 0 && <li>Phụ đề ASS: {subs.map((f) => <a key={f} href={fileUrl(f)} download={f} className="mr-3 underline">{f}</a>)}</li>}
+              {files.includes("bao_cao.md") && <li>Báo cáo từ khóa, thời lượng: <a href={fileUrl("bao_cao.md")} download className="underline">bao_cao.md</a></li>}
+            </ul>
+          </section>
           {"script" in (job?.data ?? {}) && (
             <div className="flex flex-col gap-2 rounded-md bg-white p-4">
               <h2 className="font-bold">Cần sửa nhỏ?</h2>

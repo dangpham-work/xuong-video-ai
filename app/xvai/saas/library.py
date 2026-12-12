@@ -70,3 +70,41 @@ def matches(r: dict, q: str, recipe: str, expiring: bool) -> bool:
 
 def remove_files(job_dir: Path) -> None:
     shutil.rmtree(job_dir, ignore_errors=True)
+
+
+# Tải cả bộ (T6.5): file khách dùng được; bỏ file nội bộ của bộ dựng (timeline, metadata).
+ARCHIVE_SKIP = ("timeline_", "metadata.json")
+
+
+def archive_files(ctx: JobContext) -> list[Path]:
+    out = ctx.job_dir / "output"
+    if not out.is_dir():
+        return []
+    return sorted(p for p in out.iterdir() if p.is_file() and not p.name.startswith(".")
+                  and not p.name.startswith(ARCHIVE_SKIP))
+
+
+def build_archive(ctx: JobContext) -> Path | None:
+    """Zip ra file tạm (không nén lại MP4 vì đã nén sẵn). Không có file thì None."""
+    import tempfile
+    import zipfile
+
+    files = archive_files(ctx)
+    if not any(p.suffix == ".mp4" for p in files):
+        return None
+    fd, tmp = tempfile.mkstemp(suffix=".zip")
+    with open(fd, "wb") as fh, zipfile.ZipFile(fh, "w", zipfile.ZIP_STORED) as zf:
+        for p in files:
+            zf.write(p, arcname=p.name)
+    return Path(tmp)
+
+
+def archive_name(ctx: JobContext) -> str:
+    """Tên file chỉ chữ ASCII (tên sản phẩm bỏ dấu), để mọi trình duyệt và máy giải nén đọc đúng."""
+    import re
+    import unicodedata
+
+    title = str(ctx.inputs.get("product_name") or "video").replace("đ", "d").replace("Đ", "D")
+    plain = unicodedata.normalize("NFKD", title).encode("ascii", "ignore").decode().lower()
+    slug = re.sub(r"[^a-z0-9]+", "-", plain).strip("-")[:60] or "video"
+    return f"xuong-video-{slug}.zip"

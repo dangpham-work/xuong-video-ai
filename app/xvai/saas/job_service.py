@@ -5,6 +5,7 @@ Hàm ở đây không biết HTTP: báo lỗi bằng exception riêng, mỗi rou
 
 from __future__ import annotations
 
+import io
 import json
 import os
 import uuid
@@ -16,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from app.xvai import api as xvai_api
 from app.xvai import voice_clone
+from app.xvai.pipeline.context import JobContext
 from app.xvai.saas import credit, products, shop_profile
 from app.xvai.saas.models import Job, Workspace
 
@@ -69,6 +71,41 @@ def recipe_on_sale(recipe_id: str):
         raise RecipeNotFound(recipe_id) from None
 
 
+SOURCE_GONE = "Clip gốc của video cũ đã được xóa theo hạn lưu file. Hãy tải lại clip."
+SOURCE_NOT_FOUND = "Không có video gốc này trong shop"
+
+
+def reuse_source(db: Session, workspace_id: uuid.UUID, form, recipe, jobs_root: Path):
+    """Form có `source_job`: ô file khách để trống thì chép file đã tải lên của job cũ (cùng workspace)."""
+    from starlette.datastructures import FormData, UploadFile
+
+    raw = str(form.get("source_job") or "").strip()
+    items = [(k, v) for k, v in form.multi_items() if k != "source_job"]
+    if not raw:
+        return form
+    try:
+        source = db.scalar(select(Job).where(Job.id == uuid.UUID(raw), Job.workspace_id == workspace_id,
+                                             Job.deleted_at.is_(None)))
+    except ValueError:
+        source = None
+    if source is None:
+        raise InvalidInput({"source_job": SOURCE_NOT_FOUND})
+    src_dir = jobs_root / str(source.id)
+    try:
+        old = JobContext.load(src_dir).inputs
+    except (FileNotFoundError, ValueError):
+        raise InvalidInput({"source_job": SOURCE_GONE}) from None
+    for field in (i.key for i in recipe.inputs if i.type == "files"):
+        if any(hasattr(v, "read") for v in form.getlist(field)):
+            continue  # khách đã chọn file mới
+        paths = [src_dir / str(p) for p in old.get(field) or []]
+        paths = [p for p in paths if p.resolve().is_relative_to(src_dir.resolve()) and p.is_file()]
+        if old.get(field) and not paths:
+            raise InvalidInput({"source_job": SOURCE_GONE})
+        items += [(field, UploadFile(io.BytesIO(p.read_bytes()), filename=p.name)) for p in paths]
+    return FormData(items)
+
+
 def _without_review(form):
     from starlette.datastructures import FormData
 
@@ -93,6 +130,7 @@ async def create(db: Session, workspace_id: uuid.UUID, user_id: uuid.UUID, form,
     Báo `RecipeNotFound`, `InvalidInput`, `ConcurrencyLimit`, `credit.InsufficientCredit`.
     """
     recipe = recipe_on_sale(str(form.get("recipe_id") or ""))
+    form = reuse_source(db, workspace_id, form, recipe, jobs_root)  # T6.5: "Tạo bản mới từ video này"
     if not allow_review:
         form = _without_review(form)
     job_id = uuid.uuid4()
