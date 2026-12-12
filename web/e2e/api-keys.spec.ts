@@ -84,3 +84,23 @@ test("tai-lieu-api-cong-khai-doc-gia-tu-may-chu", async ({ page }) => {
   const spec = await page.request.get("/api/open/v1/openapi.json");
   expect(Object.keys((await spec.json()).paths)).toContain("/api/open/v1/jobs");
 });
+
+test("may-chu-mcp-qua-web", async ({ page }) => {
+  await register(page, newEmail("mcp"));
+  await buyPlan(page, "tron_goi_ban_chay");
+  const wid = workspaceId(page);
+  const made = await page.request.post(`/api/app/w/${wid}/api-keys`, { data: { name: "Trợ lý" } });
+  expect(made.status()).toBe(201);
+  const secret = (await made.json()).secret as string;
+  const call = (body: object) => page.request.post("/mcp", {
+    headers: { Authorization: `Bearer ${secret}`, Accept: "application/json, text/event-stream" }, data: body });
+
+  const init = await call({ jsonrpc: "2.0", id: 1, method: "initialize", params: { protocolVersion: "2025-06-18" } });
+  expect((await init.json()).result.serverInfo.name).toBe("xuong-video-ai");
+  const list = await (await call({ jsonrpc: "2.0", id: 2, method: "tools/list" })).json();
+  expect(list.result.tools.map((t: { name: string }) => t.name)).toEqual(["get_balance", "list_recipes", "create_video_job", "get_job"]);
+  const bal = await (await call({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "get_balance", arguments: {} } })).json();
+  expect(bal.result.structuredContent.plan_id).toBe("tron_goi_ban_chay");
+  const noKey = await page.request.post("/mcp", { data: { jsonrpc: "2.0", id: 4, method: "tools/list" } });
+  expect(noKey.status()).toBe(401);
+});

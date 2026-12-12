@@ -106,8 +106,12 @@ def reuse_source(db: Session, workspace_id: uuid.UUID, form, recipe, jobs_root: 
     return FormData(items)
 
 
-def _without_review(form):
+def _without_review(form, recipe):
+    """API đối tác và MCP: tắt duyệt kịch bản để job không treo chờ người. Công thức không có ô này thì giữ nguyên."""
     from starlette.datastructures import FormData
+
+    if not any(i.key == "review_script" for i in recipe.inputs):
+        return form
 
     try:
         inputs = json.loads(str(form.get("inputs") or "{}"))
@@ -132,7 +136,7 @@ async def create(db: Session, workspace_id: uuid.UUID, user_id: uuid.UUID, form,
     recipe = recipe_on_sale(str(form.get("recipe_id") or ""))
     form = reuse_source(db, workspace_id, form, recipe, jobs_root)  # T6.5: "Tạo bản mới từ video này"
     if not allow_review:
-        form = _without_review(form)
+        form = _without_review(form, recipe)
     job_id = uuid.uuid4()
     try:
         form = products.apply_to_form(db, workspace_id, form, recipe, jobs_root)  # T4.4: sản phẩm đã lưu

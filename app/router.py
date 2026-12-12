@@ -25,6 +25,7 @@ from app.xvai.saas import routes_templates as xvai_templates
 from app.xvai.saas import routes_batch as xvai_batch
 from app.xvai.saas import routes_members as xvai_members
 from app.xvai.saas import routes_wallet as xvai_wallet
+from app.xvai.saas import routes_mcp as xvai_mcp
 from app.xvai.saas import routes_shop as xvai_shop
 from app.xvai.saas import routes_voices as xvai_voices
 
@@ -47,6 +48,7 @@ root_api_router.include_router(xvai_templates.router)  # Xưởng KH6: mẫu đ�
 root_api_router.include_router(xvai_batch.router)  # Xưởng KH6: hàng loạt
 root_api_router.include_router(xvai_members.router)  # Xưởng KH6: thành viên
 root_api_router.include_router(xvai_wallet.router)  # Xưởng KH6: báo cáo ví
+root_api_router.include_router(xvai_mcp.router)  # Xưởng KH6: máy chủ MCP
 root_api_router.include_router(xvai_payments.router)  # Xưởng GĐ2: nạp credit VietQR
 root_api_router.include_router(xvai_api_keys.router)  # Xưởng GĐ5: khóa API, webhook
 root_api_router.include_router(xvai_open_api.router)  # Xưởng GĐ5: API đối tác /api/open/v1

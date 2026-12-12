@@ -211,3 +211,10 @@ def test_web_job_route_still_works(api, db):
     r = web_post(api.a)
     assert r.status_code == 200 and set(r.json()) == {"job_id"}
     assert credit.balance_of(db, uuid.UUID(api.a.wid)) == 985
+
+
+def test_recipe_without_review_input_accepted(api):
+    """Công thức không có ô review_script (vd. cat_livestream) vẫn tạo được qua API (lỗi tìm ra ở T6.12)."""
+    r = api.key_a.post("/api/open/v1/jobs", data={"recipe_id": "cat_livestream",
+                                                   "inputs": '{"video_links": "https://example.com/v.mp4"}'})
+    assert r.status_code == 202, r.text
