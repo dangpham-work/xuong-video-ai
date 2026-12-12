@@ -14,6 +14,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
     func,
     text,
 )
@@ -141,6 +142,7 @@ class Job(Base):
     failure_kind: Mapped[str | None] = mapped_column(String(16))
     created_at: Mapped[datetime] = _now()
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    webhook_url: Mapped[str | None] = mapped_column(Text)  # job tạo qua API đối tác (T5.4)
 
 
 class Voice(Base):
@@ -237,8 +239,27 @@ class ApiCallLog(Base):
     created_at: Mapped[datetime] = _now()
 
 
+class IdempotencyKey(Base):
+    """Kết quả của `POST /jobs` theo `Idempotency-Key` (T5.3): gửi lại cùng khóa thì trả lại kết quả cũ.
+
+    `status_code` rỗng là yêu cầu đầu đang chạy. Chỉ nhớ kết quả thành công; lỗi thì xóa dòng để gửi lại được.
+    """
+
+    __tablename__ = "idempotency_keys"
+    __table_args__ = (UniqueConstraint("workspace_id", "key", name="uq_idempotency_workspace_key"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    key: Mapped[str] = mapped_column(String(128), nullable=False)
+    request_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    status_code: Mapped[int | None] = mapped_column(Integer)
+    response: Mapped[dict | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = _now()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class WebhookDelivery(Base):
-    """Một lần báo job xong hoặc lỗi tới `webhook_url` của đối tác. Bảng có từ T5.1, bộ gửi làm ở T5.4."""
+    """Một lần báo job xong hoặc lỗi (hoặc sự kiện thử `ping`) tới `webhook_url` của đối tác (T5.1, T5.4)."""
 
     __tablename__ = "webhook_deliveries"
     __table_args__ = (
@@ -256,5 +277,6 @@ class WebhookDelivery(Base):
     response_code: Mapped[int | None] = mapped_column(Integer)
     duration_ms: Mapped[int | None] = mapped_column(Integer)
     next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    payload: Mapped[dict | None] = mapped_column(JSONB)  # thân đã gửi (T5.4); gửi lại dùng đúng thân này
     created_at: Mapped[datetime] = _now()
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

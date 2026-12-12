@@ -14,7 +14,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select
 
 from app.xvai.api import list_recipes
-from app.xvai.saas import api_keys, credit
+from app.xvai.saas import api_keys, credit, webhooks
 from app.xvai.saas.models import ApiCallLog, ApiKey, WebhookDelivery, Workspace
 from app.xvai.saas.routes_jobs import _hidden
 from app.xvai.saas.scope import WorkspaceScope, parse_uuid, require_member
@@ -22,6 +22,7 @@ from app.xvai.saas.scope import WorkspaceScope, parse_uuid, require_member
 router = APIRouter(prefix="/api/app", tags=["Xưởng: nhà phát triển"])
 
 NOT_FOUND_KEY = "Không có khóa này"
+NOT_FOUND_DELIVERY = "Không có lần gửi này"
 OWNER_ONLY = "Chỉ chủ shop mới làm được việc này"
 NO_ROOT = "Máy chủ chưa cấu hình khóa gốc cho webhook (XVAI_WEBHOOK_SECRET)"
 
@@ -101,9 +102,54 @@ def webhook_info(scope: WorkspaceScope = Depends(require_member)):
         hint = None
     return {"secret_hint": hint, "rotated_at": ws.webhook_rotated_at.isoformat() if ws.webhook_rotated_at else None,
             "retry_minutes": api_keys.settings()["webhook_retry_minutes"], "role": scope.role,
-            "deliveries": [{"id": str(d.id), "event": d.event, "job_id": str(d.job_id) if d.job_id else None,
-                            "url": d.url, "status": d.status, "attempts": d.attempts, "response_code": d.response_code,
-                            "duration_ms": d.duration_ms, "created_at": d.created_at.isoformat()} for d in rows]}
+            "deliveries": [_delivery(d) for d in rows]}
+
+
+def _delivery(d: WebhookDelivery) -> dict:
+    return {"id": str(d.id), "event": d.event, "job_id": str(d.job_id) if d.job_id else None, "url": d.url,
+            "status": d.status, "attempts": d.attempts, "response_code": d.response_code,
+            "duration_ms": d.duration_ms, "payload": d.payload,
+            "next_attempt_at": d.next_attempt_at.isoformat() if d.next_attempt_at else None,
+            "created_at": d.created_at.isoformat()}
+
+
+class TestEvent(BaseModel):
+    url: str
+
+
+def _send_now(scope: WorkspaceScope, row: WebhookDelivery) -> dict:
+    try:
+        webhooks.send(scope.db, row, retry=False)
+    except api_keys.WebhookNotConfigured:
+        scope.db.rollback()
+        raise HTTPException(503, NO_ROOT) from None
+    scope.db.commit()
+    return {"delivery": _delivery(row)}
+
+
+@router.post("/w/{wid}/webhook/test", summary="Gửi sự kiện thử `ping` tới một địa chỉ (gửi ngay, không gửi lại)")
+def send_test(body: TestEvent, scope: WorkspaceScope = Depends(require_member)):
+    _owner(scope)
+    url = body.url.strip()
+    try:
+        webhooks.check_url(url)
+    except webhooks.UnsafeUrl as bad:
+        raise HTTPException(422, str(bad)) from None
+    payload = {"event": "ping", "job_id": None, "status": None, "files": [],
+               "created_at": datetime.now(UTC).isoformat()}
+    return _send_now(scope, webhooks.new_delivery(scope.db, scope.workspace_id, url, "ping", payload))
+
+
+@router.post("/w/{wid}/webhook/deliveries/{delivery_id}/resend", summary="Gửi lại một lần gửi (đúng thân cũ, gửi ngay)")
+def resend(delivery_id: str, scope: WorkspaceScope = Depends(require_member)):
+    did = parse_uuid(delivery_id, NOT_FOUND_DELIVERY)
+    old = scope.db.scalar(select(WebhookDelivery).where(WebhookDelivery.id == did,
+                                                        WebhookDelivery.workspace_id == scope.workspace_id))
+    if old is None:
+        raise HTTPException(404, NOT_FOUND_DELIVERY)
+    _owner(scope)
+    row = webhooks.new_delivery(scope.db, scope.workspace_id, old.url, old.event, old.payload or {}, old.job_id)
+    return _send_now(scope, row)
 
 
 @router.post("/w/{wid}/webhook/reveal", summary="Xem khóa bí mật webhook đầy đủ")
