@@ -10,6 +10,7 @@ from __future__ import annotations
 import json
 import unicodedata
 from datetime import UTC, datetime, timedelta
+from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from loguru import logger
@@ -106,6 +107,67 @@ def costs(days: int = Query(30, ge=1, le=365), admin: User = Depends(require_adm
         jobs.append({"id": str(job.id), "workspace_name": name, "recipe_id": job.recipe_id, "status": job.status,
                      "gpu_seconds": cost.get("gpu_seconds") or 0, "created_at": job.created_at.isoformat(), **item})
     return {"days": days, "job_count": len(jobs), "total": total, "jobs": jobs[:LIMIT]}
+
+
+BUSINESS_RANGES = (1, 7, 30)
+VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
+
+
+@router.get("/business", summary="Kinh doanh: doanh thu, chi phí, lãi gộp, video lỗi, theo ngày và theo shop")
+def business(days: int = Query(7), admin: User = Depends(require_admin), db: Session = Depends(get_db)):
+    """Doanh thu tính như /costs (credit đã trừ của job xong × giá credit), gắn vào ngày tạo job.
+    `cash_in_vnd`: tiền khách chuyển khoản trong kỳ (gói và nạp lẻ), để đối chiếu dòng tiền."""
+    if days not in BUSINESS_RANGES:
+        raise HTTPException(422, "Chỉ xem được hôm nay, 7 ngày hoặc 30 ngày")
+    rate, usd_vnd = credit.price_table()["vnd_per_credit"], load_prices()["usd_to_vnd"]
+    first = datetime.now(VN_TZ).date() - timedelta(days=days - 1)
+    since = datetime.combine(first, datetime.min.time(), VN_TZ)
+    spent = (select(CreditLedger.job_id, (-func.sum(CreditLedger.delta)).label("credits"))
+             .where(CreditLedger.job_id.is_not(None)).group_by(CreditLedger.job_id).subquery())
+    rows = db.execute(select(Job, Workspace.name, spent.c.credits).join(Workspace, Workspace.id == Job.workspace_id)
+                      .outerjoin(spent, spent.c.job_id == Job.id)
+                      .where(Job.created_at >= since, Job.status.in_(("done", "failed")))).all()
+    zero = {"revenue_vnd": 0, "cost_vnd": 0, "margin_vnd": 0}
+    series = {(first + timedelta(days=i)).isoformat(): dict(zero) for i in range(days)}
+    shops: dict[str, dict] = {}
+    total = {**zero, "done_jobs": 0, "failed_jobs": 0}
+    for job, name, credits in rows:
+        revenue = int(credits or 0) * rate if job.status == "done" else 0
+        cost_vnd = round(float(_job_cost(job.workspace_id, job.id).get("usd") or 0) * usd_vnd)
+        item = {"revenue_vnd": revenue, "cost_vnd": cost_vnd, "margin_vnd": revenue - cost_vnd}
+        day_key = job.created_at.astimezone(VN_TZ).date().isoformat()
+        shop = shops.setdefault(str(job.workspace_id), {"workspace_id": str(job.workspace_id), "name": name,
+                                                        "jobs": 0, **zero})
+        shop["jobs"] += 1
+        for key, value in item.items():
+            total[key] += value
+            shop[key] += value
+            if day_key in series:
+                series[day_key][key] += value
+        total["done_jobs" if job.status == "done" else "failed_jobs"] += 1
+    cash = db.scalar(select(func.coalesce(func.sum(Payment.amount_vnd), 0))
+                     .where(Payment.status == "paid", Payment.paid_at >= since))
+    return {"days": days, "total": {**total, "cash_in_vnd": int(cash)},
+            "series": [{"date": d, **v} for d, v in series.items()],
+            "shops": sorted(shops.values(), key=lambda x: x["margin_vnd"], reverse=True)[:LIMIT]}
+
+
+@router.get("/gpu", summary="Trạng thái máy GPU (RunPod)")
+def gpu_status(admin: User = Depends(require_admin)):
+    from app.xvai import gpu_pod
+
+    return gpu_pod.status_view()
+
+
+@router.post("/gpu/stop", summary="Tắt máy GPU ngay (chỉ Stop, không xóa ổ đĩa)")
+def gpu_stop(admin: User = Depends(require_admin)):
+    from app.xvai import gpu_pod
+
+    try:
+        gpu_pod.stop_now()
+    except gpu_pod.PodError as err:
+        raise HTTPException(409, str(err)) from None
+    return gpu_pod.status_view()
 
 
 @router.get("/users", summary="Tìm tài khoản theo email")
