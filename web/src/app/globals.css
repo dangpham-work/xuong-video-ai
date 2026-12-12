@@ -4,9 +4,12 @@
 @theme {
   --color-paper: #f5f6f3;
   --color-ink: #1d2733;
+  --color-ink-2: #2b3746;
   --color-ink-soft: #5b6672;
+  --color-ink-mute: #a9b3be;
   --color-tape: #f2b705;
   --color-tape-deep: #c99400;
+  --color-tape-wash: #fdf1c7;
   --color-done: #2e8b57;
   --color-fail: #c2362b;
   --color-line: #d9ddd6;
@@ -28,6 +31,9 @@ body {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* Băng chuyền đứng yên: điểm nhận diện ở trang giới thiệu và khung thanh toán. */
+.belt-still { background: repeating-linear-gradient(-45deg, var(--color-tape) 0 12px, #ffd84d 12px 24px); }
 
 /* Trạm đang chạy: sọc băng keo trôi như băng chuyền (chuyển động duy nhất của ứng dụng). */
 .belt {

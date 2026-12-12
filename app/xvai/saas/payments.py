@@ -24,7 +24,7 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from app.xvai.saas import credit
+from app.xvai.saas import credit, plans
 from app.xvai.saas.models import Payment
 
 CONFIG_PATH = Path(__file__).resolve().parents[3] / "config" / "xvai" / "thanh_toan.yaml"
@@ -54,10 +54,26 @@ def _new_code() -> str:
 
 
 def create_topup(db: Session, workspace_id: uuid.UUID, package_id: str) -> Payment:
-    p = package(package_id)
+    return _create(db, workspace_id, package(package_id))
+
+
+def create_plan_order(db: Session, workspace_id: uuid.UUID, plan_id: str) -> Payment:
+    """Đơn mua hoặc gia hạn gói. Giá và credit chốt lúc tạo đơn, đổi bảng giá sau đó không ảnh hưởng."""
+    return _create(db, workspace_id, plans.get(plan_id, selling_only=True), plan_id)
+
+
+def apply_paid(db: Session, pay: Payment) -> None:
+    """Giao cho khách thứ họ đã trả tiền: mở gói kèm credit, hoặc chỉ cộng credit nạp lẻ."""
+    if pay.plan_id:
+        plans.activate(db, pay.workspace_id, pay.plan_id, pay.credits, pay.id)
+    else:
+        credit.topup(db, pay.workspace_id, pay.credits, payment_id=pay.id)
+
+
+def _create(db: Session, workspace_id: uuid.UUID, p: dict, plan_id: str | None = None) -> Payment:
     for _ in range(5):
         pay = Payment(workspace_id=workspace_id, code=_new_code(), amount_vnd=int(p["amount_vnd"]),
-                      credits=int(p["credits"]))
+                      credits=int(p["credits"]), plan_id=plan_id)
         try:
             with db.begin_nested():
                 db.add(pay)
@@ -108,7 +124,7 @@ def handle_webhook(db: Session, payload: dict) -> Result:
                 return _review(db, tx_id, amount, payload, pay)
             pay.status, pay.provider_tx_id, pay.raw, pay.paid_at = "paid", tx_id, payload, datetime.now(UTC)
             db.flush()
-            credit.topup(db, pay.workspace_id, pay.credits, payment_id=pay.id)
+            apply_paid(db, pay)
             return "credited"
     except IntegrityError:  # cùng giao dịch tới song song: lần sau là trùng
         return "duplicate"

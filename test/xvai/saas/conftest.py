@@ -159,10 +159,15 @@ def shops(db, monkeypatch, tmp_path):
         return c
 
     def funded(email):
-        """Shop có sẵn 1.000 credit, để test cô lập không vướng 402 (test credit tự nạp riêng)."""
+        """Shop có gói còn hạn và 1.000 credit, để test cô lập không vướng 402 (test credit tự nạp riêng)."""
+        from datetime import UTC, datetime, timedelta
+
         from app.xvai.saas import credit
+        from app.xvai.saas.models import Workspace
 
         c = login(email)
+        ws = db.get(Workspace, uuid.UUID(c.wid))
+        ws.plan_id, ws.plan_expires_at = "tron_goi_khoi_dau", datetime.now(UTC) + timedelta(days=30)
         credit.topup(db, uuid.UUID(c.wid), 1000, payment_id=None)
         return c
 

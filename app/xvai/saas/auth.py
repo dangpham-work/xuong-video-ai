@@ -18,10 +18,10 @@ from pathlib import Path
 import yaml
 from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError
-from sqlalchemy import select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from app.xvai.saas.models import User, UserSession
+from app.xvai.saas.models import EmailToken, User, UserSession
 
 CONFIG_PATH = Path(__file__).resolve().parents[3] / "config" / "xvai" / "bao_mat.yaml"
 _hasher = PasswordHasher()  # argon2id, thông số mặc định của argon2-cffi (RFC 9106, bộ ít bộ nhớ)
@@ -76,6 +76,38 @@ def revoke_session(db: Session, token: str | None) -> None:
         db.flush()
 
 
+def revoke_all_sessions(db: Session, user: User) -> None:
+    db.execute(update(UserSession).where(UserSession.user_id == user.id, UserSession.revoked_at.is_(None))
+               .values(revoked_at=datetime.now(UTC)))
+
+
+def new_email_token(db: Session, user: User, purpose: str) -> str | None:
+    """Mã dùng một lần cho link trong thư; None nếu tài khoản đã nhận đủ số thư cho phép trong một giờ."""
+    conf, now = settings(), datetime.now(UTC)
+    db.execute(select(User.id).where(User.id == user.id).with_for_update())  # hai yêu cầu song song không vượt mức
+    recent = db.scalar(select(func.count()).select_from(EmailToken).where(
+        EmailToken.user_id == user.id, EmailToken.purpose == purpose, EmailToken.created_at > now - timedelta(hours=1)))
+    if recent >= int(conf["mail_max_per_hour"]):
+        return None
+    life = timedelta(hours=conf["verify_link_hours"]) if purpose == "verify" else timedelta(minutes=conf["reset_link_minutes"])
+    token = secrets.token_urlsafe(32)
+    db.add(EmailToken(id=_digest(token), user_id=user.id, purpose=purpose, expires_at=now + life))
+    db.flush()
+    return token
+
+
+def use_email_token(db: Session, token: str, purpose: str) -> User | None:
+    """Đổi mã lấy user và hủy mọi mã cùng loại của user đó. Sai, đã dùng, quá hạn thì None."""
+    now = datetime.now(UTC)
+    row = db.scalar(select(EmailToken).where(EmailToken.id == _digest(token), EmailToken.purpose == purpose)
+                    .with_for_update())
+    if row is None or row.used_at is not None or row.expires_at <= now:
+        return None
+    db.execute(update(EmailToken).where(EmailToken.user_id == row.user_id, EmailToken.purpose == purpose,
+                                        EmailToken.used_at.is_(None)).values(used_at=now))
+    return db.get(User, row.user_id)
+
+
 class LoginLimiter:
     """Đếm lần đăng nhập sai theo (email, IP) trong một cửa sổ trượt.
 
@@ -108,6 +140,12 @@ class LoginLimiter:
     def clear(self, key: str) -> None:
         with self._lock:
             self._fails.pop(key, None)
+
+    def clear_email(self, email: str) -> None:
+        """Bỏ tạm khóa của một email trên mọi IP (sau khi đặt lại mật khẩu)."""
+        with self._lock:
+            for key in [k for k in self._fails if k.startswith(f"{email}|")]:
+                self._fails.pop(key, None)
 
     def reset(self) -> None:
         with self._lock:

@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { execFileSync } from "node:child_process";
 
-import { JOB_TIMEOUT, STACK, fillSalesForm, newEmail, register, topUp } from "./helpers";
+import { JOB_TIMEOUT, STACK, buyPlan, fillSalesForm, mailLink, newEmail, register } from "./helpers";
 
 test.setTimeout(JOB_TIMEOUT + 60_000);
 
@@ -14,8 +14,7 @@ async function openSalesForm(page: import("@playwright/test").Page) {
 
 test("tao-job-tu-form-sinh-tu-yaml", async ({ page }) => {
   await register(page, newEmail("job"));
-  await topUp(page);
-  await page.reload();
+  await buyPlan(page);
   await openSalesForm(page);
   // Form sinh từ inputs của công thức: đủ 6 kiểu ô.
   await expect(page.getByLabel("Clip hoặc ảnh sản phẩm")).toHaveAttribute("type", "file");
@@ -31,8 +30,7 @@ test("tao-job-tu-form-sinh-tu-yaml", async ({ page }) => {
 
 test("thay-tien-do-tung-tram", async ({ page }) => {
   await register(page, newEmail("sse"));
-  await topUp(page);
-  await page.reload();
+  await buyPlan(page);
   await openSalesForm(page);
   await fillSalesForm(page);
   await page.getByRole("button", { name: "Tạo video" }).click();
@@ -51,8 +49,7 @@ test("thay-tien-do-tung-tram", async ({ page }) => {
 
 test("tai-video-ve-may", async ({ page }) => {
   await register(page, newEmail("dl"));
-  await topUp(page);
-  await page.reload();
+  await buyPlan(page);
   await openSalesForm(page);
   await fillSalesForm(page);
   await page.getByRole("button", { name: "Tạo video" }).click();
@@ -70,16 +67,23 @@ test("tai-video-ve-may", async ({ page }) => {
     expect(info).toContain("video,1080,1920");
     expect(info).toContain("audio");
   }
-  // Trừ đúng 5 credit sau khi xong (50 nạp vào).
+  // Trừ đúng 5 credit sau khi xong (gói kèm 240).
   await page.goto(page.url().replace(/\/jobs\/.*$/, ""));
-  await expect(page.getByText("45 credit")).toBeVisible();
+  await expect(page.getByText("235 credit")).toBeVisible();
 });
 
 test("thieu-credit-thay-nut-nap-tien", async ({ page }) => {
-  await register(page, newEmail("no"));
+  const email = newEmail("no");
+  await register(page, email);
+  const home = page.url();
+  await page.goto(await mailLink(email, "/xac-nhan-email")); // dùng thử: 15 credit
+  await page.getByRole("button", { name: "Xác nhận email" }).click();
+  await expect(page.getByRole("status")).toContainText("Gói dùng thử của shop đã mở");
+  await page.goto(home);
   await openSalesForm(page);
   await fillSalesForm(page);
-  await expect(page.getByText("Video này cần 5 credit")).toBeVisible();
+  await page.getByLabel("Số phiên bản hook muốn tạo").fill("5");
+  await expect(page.getByText("Video này cần 25 credit")).toBeVisible();
   await expect(page.getByRole("link", { name: "Nạp thêm credit" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Tạo video" })).toHaveCount(0);
 });

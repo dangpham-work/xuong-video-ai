@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { execFileSync } from "node:child_process";
 
@@ -24,14 +26,28 @@ export function workspaceId(page: Page): string {
   return m[1];
 }
 
-/** Nạp credit như thật: tạo lệnh nạp rồi gọi webhook Sepay giả (khóa thử của e2e_api.py). */
-export async function topUp(page: Page, packageId = "goi_50k"): Promise<{ code: string; amount: number }> {
-  const wid = workspaceId(page);
-  const res = await page.request.post(`/api/app/w/${wid}/topups`, { data: { package_id: packageId } });
+/** Mua gói như thật: tạo đơn rồi gọi webhook Sepay giả. Gói Khởi đầu kèm 240 credit. */
+export async function buyPlan(page: Page, planId = "tron_goi_khoi_dau") {
+  const res = await page.request.post(`/api/app/w/${workspaceId(page)}/plan-orders`, { data: { plan_id: planId } });
   expect(res.status()).toBe(201);
-  const topup = await res.json();
-  await sepayWebhook(page, topup.code, topup.amount_vnd);
-  return { code: topup.code, amount: topup.amount_vnd };
+  const order = await res.json();
+  await sepayWebhook(page, order.code, order.amount_vnd);
+  await page.reload();
+}
+
+/** Link trong thư mới nhất gửi tới `email` (API thử ghi thư ra file thay vì gửi). */
+export async function mailLink(email: string, pathname: string): Promise<string> {
+  const dir = STACK ? path.join(process.env.XVAI_E2E_COMPOSE_DIR ?? path.join(__dirname, "../.."), "storage/thu_thu")
+    : path.join(os.tmpdir(), "xvai-e2e-mail-8090");
+  let found = "";
+  await expect(() => {
+    const mails = fs.readdirSync(dir).map((f) => path.join(dir, f))
+      .sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs)
+      .map((f) => fs.readFileSync(f, "utf-8")).filter((m) => m.startsWith(`${email}\n`));
+    found = mails.map((m) => m.match(new RegExp(`${pathname}#ma=[\\w-]+`))?.[0]).find(Boolean) ?? "";
+    expect(found).not.toBe("");
+  }).toPass({ timeout: 10_000 });
+  return found;
 }
 
 export async function sepayWebhook(page: Page, code: string, amount: number) {

@@ -12,6 +12,11 @@ export default function Page() {
           "Xưởng Video AI tạo video 9:16 tiếng Việt từ clip, ảnh và thông tin sản phẩm bạn cung cấp.",
           "Kịch bản, giọng đọc và phụ đề do máy tạo ra; bạn tự xem lại trước khi đăng.",
         ] },
+        { title: "Gói và dùng thử", items: [
+          "Mỗi gói dùng cho một shop trong 30 ngày, tính từ lúc hệ thống nhận được tiền. Gói không tự gia hạn và không tự trừ tiền.",
+          "Gia hạn khi gói còn hạn thì số ngày được cộng dồn. Gói hết hạn thì không tạo được video mới; credit còn lại giữ nguyên và dùng tiếp khi gia hạn.",
+          "Mỗi hộp thư được dùng thử một lần sau khi xác nhận email.",
+        ] },
         { title: "Credit và thanh toán", items: [
           "Credit nạp qua chuyển khoản VietQR, được cộng tự động khi hệ thống nhận đúng nội dung chuyển khoản.",
           "Mỗi job tạm giữ credit theo bảng giá hiện trên form. Job lỗi do hệ thống được hoàn credit; job bị hủy hoặc quá hạn không chạy tiếp cũng được hoàn.",
