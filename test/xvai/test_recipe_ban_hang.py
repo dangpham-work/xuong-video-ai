@@ -47,7 +47,7 @@ def test_recipe_runs_end_to_end_minimal(media, tmp_path, monkeypatch):
     }, root=tmp_path / "jobs")
     assert {k: v.status for k, v in ctx.stations.items()} == {
         "ingest": "done", "silence_cut": "skipped", "scenes": "done", "transcribe": "skipped", "script": "done",
-        "compliance": "done",
+        "compliance": "done", "review": "skipped",
         "tts": "done", "caption": "done", "plan_sales": "done", "render": "done", "export": "done"}
     out = ctx.job_dir / "output"
     for k in (1, 2, 3):
