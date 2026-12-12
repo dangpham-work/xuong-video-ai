@@ -5,6 +5,7 @@ import QRCode from "qrcode";
 import { useCallback, useEffect, useState } from "react";
 
 import { useSession } from "@/components/Session";
+import { Receipts, UsageChart } from "@/components/WalletReports";
 import { ErrorNote, QuietButton } from "@/components/ui";
 import { api, day, errorText, vnd, type LedgerRow, type Package, type PlanList, type Topup } from "@/lib/api";
 
@@ -139,6 +140,8 @@ export function Wallet() {
         </div>
       )}
 
+      <UsageChart wid={wid} refresh={ledger.length} />
+      <Receipts wid={wid} refresh={ledger.length} />
       <div className="flex flex-col gap-2">
         <h2 className="font-bold">Lịch sử</h2>
         {ledger.length === 0 && <p className="text-sm text-ink-soft">Chưa có giao dịch nào.</p>}
