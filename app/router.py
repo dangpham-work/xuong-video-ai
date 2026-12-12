@@ -19,6 +19,7 @@ from app.xvai.saas import routes_events as xvai_events
 from app.xvai.saas import routes_jobs as xvai_jobs
 from app.xvai.saas import routes_open_api as xvai_open_api
 from app.xvai.saas import routes_payments as xvai_payments
+from app.xvai.saas import routes_products as xvai_products
 from app.xvai.saas import routes_shop as xvai_shop
 from app.xvai.saas import routes_voices as xvai_voices
 
@@ -35,6 +36,7 @@ root_api_router.include_router(xvai_events.router)  # Xưởng GĐ2: tiến đ�
 root_api_router.include_router(xvai_admin.router)  # Xưởng GĐ2: quản trị
 root_api_router.include_router(xvai_voices.router)  # Xưởng GĐ3: giọng riêng
 root_api_router.include_router(xvai_shop.router)  # Xưởng KH4: hồ sơ shop
+root_api_router.include_router(xvai_products.router)  # Xưởng KH4: sản phẩm
 root_api_router.include_router(xvai_payments.router)  # Xưởng GĐ2: nạp credit VietQR
 root_api_router.include_router(xvai_api_keys.router)  # Xưởng GĐ5: khóa API, webhook
 root_api_router.include_router(xvai_open_api.router)  # Xưởng GĐ5: API đối tác /api/open/v1

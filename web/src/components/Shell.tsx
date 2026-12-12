@@ -82,7 +82,7 @@ function AppNav({ wid }: { wid: string }) {
     <Link key={href} href={href} aria-current={active ? "page" : undefined}
       className={`border-b-2 py-1.5 ${active ? "border-tape font-bold text-tape" : "border-transparent font-medium hover:text-tape"}`}>{label}</Link>
   );
-  const inTools = path.startsWith(`${base}/tao`) || path.startsWith(`${base}/giong`) || path.startsWith(`${base}/shop`);
+  const inTools = path.startsWith(`${base}/tao`) || path.startsWith(`${base}/giong`) || path.startsWith(`${base}/shop`) || path.startsWith(`${base}/san-pham`);
   return (
     <nav aria-label="Ứng dụng" className="order-last flex w-full flex-wrap items-center gap-x-5 text-sm md:order-none md:w-auto">
       {link(base, "Tổng quan", path === base)}
@@ -94,6 +94,7 @@ function AppNav({ wid }: { wid: string }) {
           <Link href={`${base}/tao`} className="rounded px-3 py-2 hover:bg-tape-wash">Chọn loại video</Link>
           <Link href={`${base}/giong`} className="rounded px-3 py-2 hover:bg-tape-wash">Giọng đọc của shop</Link>
           <Link href={`${base}/shop`} className="rounded px-3 py-2 hover:bg-tape-wash">Hồ sơ shop</Link>
+          <Link href={`${base}/san-pham`} className="rounded px-3 py-2 hover:bg-tape-wash">Sản phẩm</Link>
         </div>
       </details>
       {link(`${base}/vi`, "Ví credit", path === `${base}/vi`)}

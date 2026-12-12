@@ -125,6 +125,24 @@ class ShopProfile(Base):
                                                  onupdate=func.now(), nullable=False)
 
 
+class Product(Base):
+    """Sản phẩm của shop (T4.4). Ảnh là file trong `products/<id>/` của workspace, `images` giữ tên theo thứ tự."""
+
+    __tablename__ = "products"
+    __table_args__ = (CheckConstraint("jsonb_typeof(images) = 'array'", name="ck_products_images"),
+                      Index("ix_products_workspace", "workspace_id", "created_at"))
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    price: Mapped[str | None] = mapped_column(String(80))
+    highlights: Mapped[str | None] = mapped_column(Text)
+    images: Mapped[list] = mapped_column(JSONB, nullable=False, default=list, server_default=text("'[]'::jsonb"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(),
+                                                 onupdate=func.now(), nullable=False)
+
+
 class Membership(Base):
     __tablename__ = "memberships"
     __table_args__ = (CheckConstraint(_in("role", ("owner", "member")), name="ck_memberships_role"),)
