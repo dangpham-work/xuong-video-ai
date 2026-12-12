@@ -89,7 +89,8 @@ def test_second_shop_has_no_trial(mail, db):
     c.app.include_router(routes_jobs.router)
     c.app.dependency_overrides[deps.get_db] = lambda: db
     assert c.post("/api/app/workspaces", json={"name": "Shop hai"}).status_code == 201
-    second = c.get("/api/app/auth/me").json()["workspaces"][1]
+    # Chọn theo tên: trong test mọi thứ chung một transaction nên hai shop trùng created_at, thứ tự không chắc.
+    second = next(w for w in c.get("/api/app/auth/me").json()["workspaces"] if w["name"] == "Shop hai")
     assert second["plan_active"] is False and second["balance"] == 0
 
 
