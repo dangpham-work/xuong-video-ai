@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { collectInputs, RecipeField } from "@/components/RecipeField";
 import { useSession } from "@/components/Session";
 import { ErrorNote, PrimaryButton } from "@/components/ui";
+import { takePendingFiles } from "@/lib/pending";
 import { api, ApiError, type Estimate, type ProductList, type Recipe, type ShopProfile, type Voices } from "@/lib/api";
 
 /** Ô nhập nhận giá trị mặc định từ hồ sơ shop (T4.3). Vẫn sửa được trên form. */
@@ -95,6 +96,24 @@ export function RecipeForm() {
       .catch((err) => live && setError(err instanceof ApiError ? err.message : "Không tải được công thức"));
     return () => { live = false; };
   }, [wid, rid]);
+
+  // T6.4: clip thả ở trang Tổng quan, hoặc link dán ở đó, điền sẵn vào form.
+  useEffect(() => {
+    const form = formRef.current;
+    if (!recipe || !form) return;
+    const params = new URLSearchParams(window.location.search);
+    const link = params.get("link");
+    const links = form.elements.namedItem("video_links");
+    if (link && links instanceof HTMLTextAreaElement && !links.value) links.value = link;
+    const files = params.get("tu") === "trang-chu" ? takePendingFiles() : [];
+    const field = recipe.inputs.find((i) => i.type === "files");
+    const input = field && form.elements.namedItem(field.key);
+    if (files.length && input instanceof HTMLInputElement) {
+      const dt = new DataTransfer();
+      files.forEach((f) => dt.items.add(f));
+      input.files = dt.files;
+    }
+  }, [recipe]);
 
   const refreshEstimate = useCallback(() => {
     if (!recipe || !formRef.current) return;

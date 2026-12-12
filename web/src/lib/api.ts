@@ -51,7 +51,12 @@ export type JobDetail = {
   data: { export?: { files: string[] } } & Record<string, unknown>;
   cancelled?: boolean; inputs?: Record<string, unknown>;
 };
-export type JobRow = { id: string; recipe_id: string; status: string; created_at: string };
+export type JobRow = {
+  id: string; recipe_id: string; recipe_title: string; status: string; created_at: string; finished_at: string | null;
+  title: string; price: string | null; progress: { done: number; total: number; current: string | null };
+  videos: number; poster: string | null; expires_at: string; days_left: number;
+};
+export type JobList = { jobs: JobRow[]; keep_days: number };
 
 export type Package = { id: string; amount_vnd: number; credits: number };
 export type Plan = { id: string; name: string; amount_vnd: number; credits: number; own_ai_key: boolean };

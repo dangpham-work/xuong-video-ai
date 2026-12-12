@@ -114,7 +114,8 @@ def _job(scope: api_keys.ApiKeyScope, job_id: str) -> Job:
         jid = uuid.UUID(job_id)
     except ValueError:
         raise _fail(404, *NOT_FOUND_JOB) from None
-    job = scope.db.scalar(select(Job).where(Job.id == jid, Job.workspace_id == scope.workspace_id))
+    job = scope.db.scalar(select(Job).where(Job.id == jid, Job.workspace_id == scope.workspace_id,
+                                           Job.deleted_at.is_(None)))
     if job is None:
         raise _fail(404, *NOT_FOUND_JOB)
     return job
@@ -262,7 +263,7 @@ def _decode_cursor(cursor: str) -> tuple[datetime, uuid.UUID]:
 @router.get("/jobs", summary="Các job gần nhất, mới trước")
 def list_jobs(cursor: str | None = Query(None), scope: api_keys.ApiKeyScope = Auth):
     size = int(api_keys.settings()["jobs_page_size"])
-    q = select(Job).where(Job.workspace_id == scope.workspace_id)
+    q = select(Job).where(Job.workspace_id == scope.workspace_id, Job.deleted_at.is_(None))
     if cursor:
         q = q.where(tuple_(Job.created_at, Job.id) < tuple_(*_decode_cursor(cursor)))
     rows = scope.db.scalars(q.order_by(Job.created_at.desc(), Job.id.desc()).limit(size + 1)).all()

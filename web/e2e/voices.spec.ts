@@ -15,7 +15,7 @@ function wav(seconds = 4): Buffer {
 test("them-chon-va-xoa-giong-rieng", async ({ page }) => {
   test.skip(STACK, "stack thật đòi giọng người đọc câu đồng ý");
   await register(page, newEmail("giong"));
-  await page.getByRole("link", { name: "Giọng riêng của shop" }).click();
+  await page.getByRole("link", { name: "Giọng đọc" }).click();
   await expect(page.getByText("Tôi đồng ý cho Xưởng Video AI dùng giọng của tôi")).toBeVisible();
   await page.getByLabel("Tên giọng").fill("Giọng chị Lan");
   await page.getByLabel("File ghi âm").setInputFiles({ name: "ghi-am.wav", mimeType: "audio/wav", buffer: wav() });
@@ -28,9 +28,9 @@ test("them-chon-va-xoa-giong-rieng", async ({ page }) => {
 
   const wid = page.url().match(/\/w\/([0-9a-f-]{36})/)![1];
   await page.goto(`/w/${wid}/tao/ban_hang_tu_clip`);
-  await expect(page.getByLabel("Giọng đọc")).toHaveValue("vieneu:Trúc Ly");
-  await page.getByLabel("Giọng đọc").selectOption({ label: "Giọng chị Lan" });
-  await expect(page.getByLabel("Giọng đọc")).toHaveValue(/^rieng:/);
+  await expect(page.getByLabel("Giọng đọc", { exact: true })).toHaveValue("vieneu:Trúc Ly");
+  await page.getByLabel("Giọng đọc", { exact: true }).selectOption({ label: "Giọng chị Lan" });
+  await expect(page.getByLabel("Giọng đọc", { exact: true })).toHaveValue(/^rieng:/);
 
   await page.goto(`/w/${wid}/giong`);
   await page.getByRole("button", { name: "Xóa giọng Giọng chị Lan" }).click();

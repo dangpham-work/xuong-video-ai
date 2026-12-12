@@ -53,7 +53,8 @@ class WorkspaceScope:
 
     def get_job(self, job_id: str) -> Job:
         jid = parse_uuid(job_id, NOT_FOUND_JOB)
-        job = self.db.scalar(select(Job).where(Job.id == jid, Job.workspace_id == self.workspace_id))
+        job = self.db.scalar(select(Job).where(Job.id == jid, Job.workspace_id == self.workspace_id,
+                                               Job.deleted_at.is_(None)))
         if job is None:
             raise HTTPException(404, NOT_FOUND_JOB)
         return job
