@@ -1,6 +1,6 @@
 # Kế hoạch 5: API và MCP cho đối tác
 
-Ngày 12/12/2026. **Trạng thái: chờ Đăng duyệt bản kế hoạch.** Đăng đã đồng ý 7 đề xuất về phạm vi cùng ngày (mục 2). Chưa có code nào.
+Ngày 12/12/2026. **Trạng thái:** Đăng đồng ý 7 đề xuất về phạm vi (mục 2) và giao làm T5.0. T5.0 đã vẽ xong, chờ Đăng xem ảnh. Chưa có code.
 
 ## 1. Mục tiêu
 
@@ -95,6 +95,8 @@ Mỗi thẻ một nhánh `feat/t5-<số>-<tên>`, một PR. Viết test thấy �
 - Màn 16 gồm: danh sách key (tên, tiền tố, 4 ký tự cuối, lần dùng gần nhất, nút thu hồi); hộp thoại tạo key chỉ hiện key **một lần**, có nút chép và lời nhắc cất giữ.
 - Màn 17 gồm: secret (ẩn, bấm mới hiện, nút đổi secret), 50 lần gửi gần nhất (trạng thái, mã HTTP, nút gửi lại).
 - **Kiểm:** chụp ảnh từng khung bằng `node.screenshot()` để Đăng xem; Đăng duyệt rồi mới làm T5.6.
+- **Kết quả (12/12/2026):** trang "Máy tính" có thêm khung 15 Tài liệu API (1440×4865), 16 Khóa API, 16b Khóa vừa tạo (hộp thoại hiện khóa một lần), 17 Webhook; trang "Điện thoại" có thêm 16 Khóa API (390 px). Thêm 2 component dùng chung trong section "Component API (T5.0)": `Khối code` (thuộc tính Tiêu đề, Mã) và `Phương thức HTTP`. Màu, khoảng cách, bo góc gắn biến của bộ "Xưởng"; chữ dùng text style có sẵn, mã dùng JetBrains Mono. Đã kiểm bằng ảnh chụp: không có chữ bị cắt hay đè nhau.
+- **Còn để T5.6 quyết:** mục API nằm dưới "Cài đặt shop" (tab Khóa API, Webhook), vì component Thanh bên chưa có mục riêng cho nhà phát triển. Số liệu và nhật ký gọi trong khung là dữ liệu mẫu; thẻ "Gọi gần đây" và "Job qua API tháng này" cần thêm API ghi nhật ký gọi, chưa có trong T5.1–T5.4.
 
 ### T5.1 API key
 - **File:** migration `0005_api_keys.py` (nối sau `0004` của Kế hoạch 4), `saas/models.py` (bảng `api_keys`), `saas/api_keys.py` (mới), `saas/deps.py` (thêm `api_key_scope`), `saas/routes_api_keys.py` (mới, các route web có cookie: tạo, liệt kê, thu hồi), `config/xvai/api_doi_tac.yaml` (mới).
