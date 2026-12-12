@@ -1,0 +1,9 @@
+# Sản xuất hàng loạt (Kế hoạch 6, T6.7; Figma khung 10).
+recipe: ban_hang_tu_clip     # mỗi sản phẩm một job công thức này, ảnh sản phẩm làm clip
+max_items: 30                # số sản phẩm tối đa một lần chạy
+# Nhập sản phẩm từ file (CSV UTF-8 hoặc XLSX). Cột nhận theo tên ở hàng đầu.
+import_max_mb: 2
+import_max_unzipped_mb: 20   # tổng dung lượng giải nén của file XLSX (chặn file nén bom)
+import_max_rows: 300
+columns: {name: "Tên sản phẩm", price: "Giá", highlights: "Điểm nổi bật"}
+highlight_separator: "|"     # trong một ô, các điểm nổi bật cách nhau bằng dấu này hoặc xuống dòng

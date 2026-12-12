@@ -81,6 +81,7 @@ function AppNav({ wid }: { wid: string }) {
   const items: [string, string, string[]][] = [
     [base, "Tổng quan", []],
     [`${base}/tao`, "Tạo video", [`${base}/tao`, `${base}/jobs`]],
+    [`${base}/hang-loat`, "Hàng loạt", [`${base}/hang-loat`]],
     [`${base}/thu-vien`, "Thư viện", [`${base}/thu-vien`]],
     [`${base}/san-pham`, "Sản phẩm", [`${base}/san-pham`]],
     [`${base}/giong`, "Giọng đọc", [`${base}/giong`]],
