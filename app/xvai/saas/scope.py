@@ -11,7 +11,7 @@ import uuid
 from dataclasses import dataclass
 from pathlib import Path
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
@@ -23,6 +23,8 @@ from app.xvai.voice_clone import VOICES_DIR
 
 NOT_FOUND_WS = "Không có workspace này"
 NOT_FOUND_JOB = "Không có job này"
+READ_ONLY = "Bạn có quyền chỉ xem và tải trong shop này. Nhờ chủ shop đổi vai trò nếu cần làm video."
+SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 
 
 def parse_uuid(value: str, message: str) -> uuid.UUID:
@@ -66,9 +68,13 @@ class WorkspaceScope:
         return JobContext.load(job_dir)
 
 
-def require_member(wid: str, user: User = Depends(current_user), db: Session = Depends(get_db)) -> WorkspaceScope:
+def require_member(wid: str, request: Request, user: User = Depends(current_user),
+                   db: Session = Depends(get_db)) -> WorkspaceScope:
     ws_id = parse_uuid(wid, NOT_FOUND_WS)
     role = db.scalar(select(Membership.role).where(Membership.user_id == user.id, Membership.workspace_id == ws_id))
     if role is None:
         raise HTTPException(404, NOT_FOUND_WS)
+    if role == "viewer" and request.method not in SAFE_METHODS:
+        # T6.9: người chỉ xem không tạo, sửa, xóa, nạp được; chặn ở một chỗ cho mọi route ghi của shop.
+        raise HTTPException(403, READ_ONLY)
     return WorkspaceScope(workspace_id=ws_id, user=user, role=role, db=db)

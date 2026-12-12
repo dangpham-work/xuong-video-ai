@@ -83,6 +83,17 @@ def clean_fields(body: dict) -> tuple[dict, dict[str, str]]:
     take("cta", lambda v: _text(v, conf["cta_max"]))
     take("default_voice", lambda v: _text(v, 120))
     take("default_template", template)
+
+    def choice(key: str, message: str):
+        def check(v):
+            text = _text(v, 64)
+            if text and text not in conf[key]:
+                raise ValueError(message)
+            return text
+        return check
+
+    take("subtitle_font", choice("subtitle_fonts", "Phông chữ này chưa có trong danh sách"))
+    take("compliance_mode", choice("compliance_modes", "Chế độ từ khóa không hợp lệ"))
     return out, errors
 
 
@@ -112,7 +123,7 @@ def attach_to_job(db: Session, workspace_id: uuid.UUID, ctx: JobContext, jobs_ro
     if profile is None:
         return
     shop: dict = {k: v for k, v in {"industry": profile.industry, "accent_color": profile.accent_color,
-                                    "cta": profile.cta}.items() if v}
+                                    "cta": profile.cta, "font": profile.subtitle_font}.items() if v}
     src = logo_path(jobs_root)
     if profile.has_logo and src.is_file():
         dst = ctx.job_dir / JOB_LOGO

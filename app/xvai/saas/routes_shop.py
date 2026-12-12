@@ -25,6 +25,8 @@ def _view(scope: WorkspaceScope) -> dict:
         "cta": p.cta if p else None,
         "default_voice": p.default_voice if p else None,
         "default_template": p.default_template if p else None,
+        "subtitle_font": p.subtitle_font if p else None,
+        "compliance_mode": p.compliance_mode if p else None,
         "has_logo": bool(
             p and p.has_logo and shop_profile.logo_path(scope.jobs_root).is_file()
         ),
@@ -34,6 +36,8 @@ def _view(scope: WorkspaceScope) -> dict:
                 {"id": t, "title": load_template(t).title_vi} for t in list_templates()
             ],
             "cta_max": conf["cta_max"],
+            "fonts": conf["subtitle_fonts"],
+            "compliance_modes": conf["compliance_modes"],
             "logo_max_mb": conf["logo_max_mb"],
         },
     }

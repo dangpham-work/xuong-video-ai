@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
 import { ErrorNote, Field, PrimaryButton } from "@/components/ui";
-import { api, ApiError, type Me } from "@/lib/api";
+import { api, ApiError, INVITE_KEY, type Me } from "@/lib/api";
 
 export function AuthForm({ mode }: { mode: "login" | "register" }) {
   const router = useRouter();
@@ -24,6 +24,8 @@ export function AuthForm({ mode }: { mode: "login" | "register" }) {
       const me = await api<Me>(`/auth/${isRegister ? "register" : "login"}`, { method: "POST", body: JSON.stringify(body) });
       // Bấm mua từ trang giới thiệu (/dang-ky?mua=1) thì vào thẳng chỗ chọn gói.
       const buying = new URLSearchParams(window.location.search).has("mua");
+      // Mở link mời khi chưa đăng nhập (T6.9): đăng nhập xong quay lại trang nhận lời mời.
+      if (sessionStorage.getItem(INVITE_KEY)) return router.replace("/moi");
       router.replace(`/w/${me.workspaces[0].id}${isRegister && buying ? "/vi" : ""}`);
     } catch (err) {
       setError(err instanceof ApiError ? err.message : "Có lỗi xảy ra, hãy thử lại");

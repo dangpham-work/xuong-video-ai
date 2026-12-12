@@ -75,4 +75,10 @@ def timeline_brand(shop: dict | None, job_dir: Path) -> tuple[dict | None, list[
         else:
             brand["accent"] = accent
             brand["accent_text"] = text_color_for(accent)
+    font = shop.get("font")
+    if font:
+        if font in settings().get("subtitle_fonts", []):
+            brand["font"] = font
+        else:
+            notes.append("Phông chữ của shop không còn trong danh sách, dùng phông mặc định")
     return (brand or None), notes

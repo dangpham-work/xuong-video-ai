@@ -13,6 +13,7 @@ from pathlib import Path, PurePosixPath
 from typing import Annotated, Literal
 
 from pydantic import (
+    StringConstraints,
     BaseModel,
     ConfigDict,
     Field,
@@ -160,6 +161,7 @@ class Brand(_Model):
     logo_box: LogoBox | None = None
     accent: HexColor | None = None
     accent_text: HexColor | None = None
+    font: Annotated[str, StringConstraints(max_length=64, pattern=r"^[\w ]+$")] | None = None  # T6.9
 
     _logo = field_validator("logo")(lambda v: v if v is None else _check_rel_path(v))
 

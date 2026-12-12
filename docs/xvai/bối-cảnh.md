@@ -88,6 +88,7 @@ Kiểm ngày 05/12/2026 qua Hugging Face API (trọng số) và GitHub API (code
 | pyvi | MIT | Được | |
 | underthesea | Apache-2.0 | Được | |
 | Be Vietnam Pro (font, có sẵn trong `resource/fonts/` của repo gốc) | SIL OFL 1.1 | Được | Font phụ đề mặc định cho giọng tiếng Việt (T0.6) |
+| Charm (font, có sẵn trong `resource/fonts/` của repo gốc) | SIL OFL 1.1 (ghi trong chính file phông, bản quyền The Charm Project Authors) | Được | Phông phụ đề shop chọn được (T6.9). `UTM Kabel KT` cũng có trong thư mục nhưng chưa rõ giấy phép, không cho chọn |
 | Edge TTS | Dùng dịch vụ đọc của trình duyệt Edge, không có hợp đồng | Không dùng cho khách trả tiền | Chỉ làm dự phòng khi thử nghiệm |
 
 ## Giới hạn đã biết

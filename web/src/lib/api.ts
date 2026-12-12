@@ -68,7 +68,9 @@ export type Topup = {
 export type ShopProfile = {
   name: string; industry: string | null; accent_color: string | null; cta: string | null;
   default_voice: string | null; default_template: string | null; has_logo: boolean;
-  options: { industries: string[]; templates: { id: string; title: string }[]; cta_max: number; logo_max_mb: number };
+  subtitle_font: string | null; compliance_mode: string | null;
+  options: { industries: string[]; templates: { id: string; title: string }[]; cta_max: number; logo_max_mb: number;
+    fonts: string[]; compliance_modes: string[] };
 };
 export type Product = { id: string; name: string; price: string | null; highlights: string | null; images: string[]; updated_at: string | null };
 export type ProductList = {
@@ -134,3 +136,13 @@ export type FormTemplate = { id: string; name: string; recipe_id: string; recipe
 /** T6.7: hàng loạt (Figma khung 10). */
 export type BatchResult = { product_id: string; job_id: string | null; error: string | null };
 export type BatchEstimate = { credits: number; videos: number; balance: number; enough: boolean };
+
+/** T6.9: thành viên shop (Figma khung 12). */
+export type MemberRole = "owner" | "member" | "viewer";
+export type Members = {
+  members: { user_id: string; email: string; role: MemberRole }[];
+  invites: { id: string; email: string; role: MemberRole; expires_at: string }[];
+  roles: Record<MemberRole, string>;
+};
+/** Mã mời giữ tạm trong tab (sessionStorage) khi người được mời cần đăng nhập trước. */
+export const INVITE_KEY = "xvai-moi";

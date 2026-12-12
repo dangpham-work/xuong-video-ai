@@ -11,7 +11,7 @@ import { takePendingFiles } from "@/lib/pending";
 import { api, ApiError, type Estimate, type FormTemplate, type JobDetail, type ProductList, type Recipe, type ShopProfile, type Voices } from "@/lib/api";
 
 /** Ô nhập nhận giá trị mặc định từ hồ sơ shop (T4.3). Vẫn sửa được trên form. */
-const SHOP_DEFAULTS: Record<string, keyof ShopProfile> = { voice: "default_voice", template_style: "default_template" };
+const SHOP_DEFAULTS: Record<string, keyof ShopProfile> = { voice: "default_voice", template_style: "default_template", compliance_mode: "compliance_mode" };
 
 function withShopDefaults(r: Recipe, shop: ShopProfile | null): Recipe {
   return {
