@@ -38,6 +38,7 @@ export function WorkspaceHome() {
         className="flex h-12 items-center justify-center rounded-md bg-tape px-5 font-bold text-ink active:bg-tape-deep">
         Tạo video
       </Link>
+      <Link href={`/w/${wid}/giong`} className="self-start text-sm font-medium underline underline-offset-4">Giọng riêng của shop</Link>
       {jobs && jobs.length === 0 && (
         <p className="rounded-md border border-dashed border-line px-4 py-8 text-center text-ink-soft">
           Chưa có video nào. Tạo video đầu tiên từ clip sản phẩm của bạn.

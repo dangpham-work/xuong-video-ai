@@ -192,7 +192,9 @@ def _accept_file(
     is_image = kind in IMAGE_KINDS
     if not is_image and _needs_normalize(info | {"container_ext": ext}, conf["target_fps"]):
         norm = work / f"norm_{index:02d}.mp4"
-        normalize_video(dst, norm, conf["target_fps"], conf["normalize_timeout"])
+        # Video dài trên máy ít nhân cần lâu hơn mức cố định: cho gấp đôi thời lượng video.
+        timeout = max(conf["normalize_timeout"], 2 * float(info.get("duration") or 0))
+        normalize_video(dst, norm, conf["target_fps"], timeout)
         dst.unlink(missing_ok=True)
         dst = norm
         info = probe_streams(dst, timeout=conf["probe_timeout"])

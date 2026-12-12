@@ -161,6 +161,9 @@ def _headline_fallback(text: str, limit: int) -> str:
     if not options:
         return "Xem ngay kẻo lỡ"
     fits = [o for o in options if len(o) <= limit]
+    # Vế ngắn toàn lời chào thì thà cắt bớt câu có khuyến mãi còn hơn.
+    if max(map(keyword_score, fits), default=0) == 0 < max(map(keyword_score, options)):
+        fits = []
     best = max(fits or options, key=lambda o: (keyword_score(o), len(o) if fits else -len(o)))
     if len(best) > limit:
         best = best[: limit - 1].rsplit(" ", 1)[0] + "…"

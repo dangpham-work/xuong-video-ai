@@ -112,6 +112,22 @@ class Job(Base):
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class Voice(Base):
+    """Giọng riêng của workspace (T3.10). File mẫu: `<workspace>/voices/<id>.wav`.
+
+    `consent_heard` là lời máy chép được từ đoạn mẫu, giữ làm bằng chứng đồng ý."""
+
+    __tablename__ = "voices"
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
+    name: Mapped[str] = mapped_column(String(60), nullable=False)
+    consent_heard: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = _now()
+
+
 class Payment(Base):
     __tablename__ = "payments"
     __table_args__ = (

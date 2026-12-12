@@ -17,6 +17,7 @@ from app.xvai.saas import routes_auth as xvai_auth
 from app.xvai.saas import routes_events as xvai_events
 from app.xvai.saas import routes_jobs as xvai_jobs
 from app.xvai.saas import routes_payments as xvai_payments
+from app.xvai.saas import routes_voices as xvai_voices
 
 root_api_router = APIRouter()
 root_api_router.include_router(ping.router)
@@ -29,4 +30,5 @@ root_api_router.include_router(xvai_auth.router)  # Xưởng GĐ2: tài khoản
 root_api_router.include_router(xvai_jobs.router)  # Xưởng GĐ2: workspace và job
 root_api_router.include_router(xvai_events.router)  # Xưởng GĐ2: tiến độ SSE
 root_api_router.include_router(xvai_admin.router)  # Xưởng GĐ2: quản trị
+root_api_router.include_router(xvai_voices.router)  # Xưởng GĐ3: giọng riêng
 root_api_router.include_router(xvai_payments.router)  # Xưởng GĐ2: nạp credit VietQR

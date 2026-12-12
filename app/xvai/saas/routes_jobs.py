@@ -15,6 +15,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.xvai import api as xvai_api
+from app.xvai import voice_clone
 from app.xvai.pipeline.context import UnsafePathError, job_busy
 from app.xvai.saas import credit
 from app.xvai.saas.deps import current_user, get_db
@@ -77,6 +78,9 @@ async def create_job(request: Request, scope: WorkspaceScope = Depends(require_m
         ctx = await xvai_api.create_job_from_form(form, recipe, scope.jobs_root, job_id=str(job_id))
     except xvai_api.JobFormError as err:
         return JSONResponse({"errors": err.errors}, status_code=422)
+    if error := voice_clone.choice_error(str(ctx.inputs.get("voice") or ""), scope.voices_dir):
+        xvai_api._cleanup(ctx.job_dir)
+        return JSONResponse({"errors": {"voice": error}}, status_code=422)
     try:
         scope.db.add(Job(id=job_id, workspace_id=scope.workspace_id, user_id=scope.user.id, recipe_id=recipe.id))
         scope.db.flush()

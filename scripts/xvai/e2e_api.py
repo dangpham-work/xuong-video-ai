@@ -104,6 +104,11 @@ def main() -> int:
     if args.fake_runner:
         xvai_api._schedule = lambda job_dir: threading.Thread(
             target=_fake_run, args=(Path(job_dir), args.step_seconds), daemon=True).start()
+        from app.xvai import vieneu_tts, voice_clone
+
+        # Máy CI không có model Whisper và VieNeu; phần nghe câu đồng ý có test riêng (test_voices.py).
+        voice_clone.check_consent = lambda sample: "(test giao diện)"
+        vieneu_tts.get_voices = lambda **kw: ["vieneu:Trúc Ly", "vieneu:Ngọc Linh"]
     import uvicorn
 
     from app.asgi import app

@@ -1,4 +1,5 @@
 import shutil
+import subprocess
 import sys
 import types
 import unicodedata
@@ -148,3 +149,28 @@ def test_language_choice_sent_and_recorded(ctx, tmp_path, monkeypatch, chosen, s
     run_transcribe(ctx, {"language": chosen} if chosen else {})
     assert model.calls[0][1]["language"] == sent
     assert ctx.data["transcribe"]["language"] == recorded
+
+
+@pytest.mark.ffmpeg
+def test_long_video_is_transcribed_in_chunks_cut_at_silence(ctx, tmp_path, monkeypatch):
+    """Một giờ livestream từng làm Whisper ăn hơn 4 GB RAM: chỉ đưa từng khúc, cắt ở chỗ im."""
+    _ingest(ctx, tmp_path)
+    item = ctx.data["ingest"]["media"][0]
+    # 25 giây tiếng, im ở giây 8–9 và 17–18; khúc tối đa 10 giây.
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i",
+                    "sine=duration=25,volume=0:enable='between(t,8,9)+between(t,17,18)'",
+                    "-f", "lavfi", "-i", "color=size=90x160:rate=10:duration=25", str(ctx.resolve(item["path"]))], check=True)
+    item["duration"] = 25.0
+    monkeypatch.setitem(transcribe.load_config(), "chunk_seconds", 10)
+    monkeypatch.setattr(transcribe, "CUT_WINDOW", 4)
+    model = FakeModel([NS(start=0.5, end=1, text="chào", words=[NS(word="chào", start=0.5, end=1)])])
+    monkeypatch.setattr(transcribe, "load_model", lambda *a, **k: model)
+    assert run_transcribe(ctx, {}).notes == []
+    lengths = [len(c[0]) / 16000 for c in model.calls]
+    assert sum(lengths) == pytest.approx(25, abs=0.2) and max(lengths) <= 10  # không mất đoạn nào
+    cuts = [lengths[0], lengths[0] + lengths[1]]
+    assert 8 <= cuts[0] <= 9 and 17 <= cuts[1] <= 18
+    segs = ctx.data["transcribe"]["segments"]
+    assert [s["start"] for s in segs] == pytest.approx([0.5, cuts[0] + 0.5, cuts[1] + 0.5], abs=0.01)
+    assert segs[1]["words"][0]["start"] == segs[1]["start"]
+    assert not list(ctx.temp_dir("transcribe").glob("*.wav"))

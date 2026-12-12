@@ -75,7 +75,7 @@ docker compose -f compose.yaml -f compose.staging.yaml -f compose.production.yam
 - `--profile vieneu` bật giọng VieNeu chạy CPU (lần đầu build khoảng 10 phút, tải model khoảng 1 GB).
 - `-d` chạy nền; `--build` dựng image từ mã nguồn.
 
-Tải model chép lời (một lần, khoảng 480 MB, giấy phép MIT). Thiếu model thì ba công thức dùng lời gốc của video mất phụ đề hoặc báo lỗi:
+Tải model chép lời (một lần, khoảng 480 MB, giấy phép MIT). Thiếu model thì ba công thức dùng lời gốc của video mất phụ đề hoặc báo lỗi, và khách không tạo được giọng riêng (máy chủ phải nghe được câu đồng ý):
 
 ```bash
 docker compose exec worker-cpu python3 -c "from huggingface_hub import snapshot_download; snapshot_download('Systran/faster-whisper-small', local_dir='models/whisper-small')"
@@ -96,6 +96,7 @@ Kiểm: `docker compose ps` thấy mọi dịch vụ `running`/`healthy`; mở `
 | Việc | Lệnh hoặc chỗ xem |
 | :--- | :--- |
 | Sao lưu database mỗi đêm | `crontab -e` thêm: `0 3 * * * cd /opt/xvai && ./scripts/xvai/backup_db.sh >> backups/backup.log 2>&1`, rồi chép `backups/` ra nơi khác |
+| Đoạn ghi âm giọng riêng | Nằm ở `storage/xvai_jobs/<shop>/voices/`, **không** có trong bản sao lưu database. Mất file thì khách xóa giọng cũ và ghi âm lại |
 | Khôi phục từ bản sao lưu (vào database **trống**) | `zcat backups/<file>.sql.gz \| docker compose exec -T postgres psql -v ON_ERROR_STOP=1 -U xvai -d xvai` |
 | Thêm worker khi job xếp hàng lâu | `docker compose … up -d --scale worker-cpu=2` (mỗi worker cần khoảng 4 nhân) |
 | Cập nhật bản mới | `git pull && docker compose -f … -f … -f … --profile vieneu up -d --build` (migration tự chạy) |
@@ -123,8 +124,8 @@ Các mục dưới đây là việc thường gặp khi bán dịch vụ số �
 Năm công thức mới gọi model nặng qua dịch vụ HTTP ngoài (`config/xvai/dich_vu_ai.yaml`). Chưa có thì công thức vẫn ra video bằng phương án CPU. Khi muốn bật:
 
 1. Thuê GPU theo giờ (RunPod; Đăng đã thử RTX 2000 Ada ngày 08/12/2026).
-2. Chạy máy chủ model (BiRefNet, Demucs, MuseTalk, Wan2.2) theo hợp đồng ở Kế hoạch 3, mục 2.
+2. Cài máy chủ GPU theo [`gpu_server/README.md`](../../gpu_server/README.md); bắt đầu với `cutout` và `separate`.
 3. Đặt `XVAI_SVC_<TÊN>_URL` và `XVAI_AI_TOKEN` trong `.env`, khởi động lại `api` và `worker-cpu`.
 4. Muốn tự bật pod khi có job cần GPU và tự Stop sau 10 phút rảnh: đặt thêm `RUNPOD_API_KEY` và `XVAI_RUNPOD_POD_ID` trong `.env`. Code chỉ Stop, không Terminate. Mới test với API giả; lần đầu bật hãy ngồi xem trang RunPod để chắc pod có tắt. Bật tính năng này là cho phép máy chủ tự tiêu tiền GPU, nên đặt hạn mức chi ở RunPod trước.
 
-Phần chưa có: mã máy chủ model ở bước 2. Cần pod GPU để viết và thử.
+Máy chủ GPU mới test với model giả, chưa chạy trên GPU thật. Trước khi bán nhân vật ảo, phải làm rõ quyền thương mại của trọng số MuseTalk (bảng giấy phép trong `bối-cảnh.md`).

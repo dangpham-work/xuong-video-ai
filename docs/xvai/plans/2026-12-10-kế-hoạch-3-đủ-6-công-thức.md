@@ -15,7 +15,7 @@ Cả 6 công thức của đề bài chạy được từ đầu đến cuối t
 6. Bộ bật/tắt pod GPU theo hàng đợi: có code, có test với API giả; chạy thật cần khóa RunPod của Đăng.
 7. Bộ test `test/xvai` xanh, ruff sạch.
 
-**Ngoài phạm vi (cần Đăng hoặc GPU):** dựng máy chủ GPU thật cho BiRefNet, Wan2.2, MuseTalk/LatentSync, Demucs, video-subtitle-remover; nghiệm thu "livestream 1 giờ trong 10–15 phút" (cần GPU); nghe thử lồng tiếng.
+**Ngoài phạm vi (cần Đăng hoặc GPU):** chạy thật máy chủ GPU (mã ở `gpu_server/`, thẻ T3.9); nghiệm thu "livestream 1 giờ trong 10–15 phút" (cần GPU); nghe thử lồng tiếng.
 
 ## 2. Hợp đồng dịch vụ AI cắm ngoài
 
@@ -23,7 +23,7 @@ Mọi model nặng chạy ngoài tiến trình API, sau một hợp đồng HTTP
 
 - `POST <url>` dạng multipart: `file` (bắt buộc), `file2` (tùy chọn), `params` (chuỗi JSON).
 - Đầu đề `Authorization: Bearer $XVAI_AI_TOKEN` nếu biến môi trường có giá trị.
-- Trả 200 kèm nội dung file kết quả. Đầu đề tùy chọn: `X-Cost-USD`, `X-GPU-Seconds` để ghi chi phí.
+- Trả 200 kèm nội dung file kết quả, hoặc 202 `{"job": id}` rồi `GET <url>?job=<id>` tới khi xong (proxy của RunPod cắt kết nối quá 100 giây). Đầu đề tùy chọn: `X-Cost-USD`, `X-GPU-Seconds` để ghi chi phí.
 - URL để trống (mặc định), hoặc gọi lỗi, thì trạm dùng phương án dự phòng và ghi chú vào báo cáo.
 - URL đặt bằng YAML hoặc biến môi trường `XVAI_SVC_<TÊN>_URL` (ví dụ `XVAI_SVC_CUTOUT_URL`).
 
@@ -47,6 +47,9 @@ Mọi model nặng chạy ngoài tiến trình API, sau một hợp đồng HTTP
 | T3.6 | `ban_dia_hoa_video` (M10, chỉ video có quyền dùng): ô xác nhận quyền bắt buộc, `translate` (LLM, giới hạn độ dài theo thời lượng câu gốc), `separate_audio`, `desub`, `dub` (đọc từng câu, tăng tốc tối đa 1,35x, câu vẫn dài thì đánh dấu), `plan_localize`. Không có remix chống trùng lặp, không xóa watermark | `stations/translate.py`, `stations/dub.py`, `stations/separate_audio.py`, `stations/desub.py`, `stations/plan_localize.py` | test với LLM giả; test FFmpeg |
 | T3.7 | Chi phí và GPU: tổng chi phí trong `job.json`, API quản trị `/admin/costs`, bộ bật/tắt pod RunPod theo hàng đợi (chạy khô khi thiếu khóa) | `app/xvai/saas/routes_admin.py`, `app/xvai/gpu_autoscale.py`, `config/xvai/chi_phi.yaml` | test với API RunPod giả |
 | T3.8 | Bảng giá cho 6 công thức, tên trạm trên web, cập nhật tài liệu | `config/xvai/bang_gia.yaml`, `web/src/lib/stations.ts`, `lộ-trình.md` | test bảng giá; `tsc` |
+| T3.9 | Máy chủ GPU cho 5 dịch vụ, client gửi việc rồi hỏi kết quả | `gpu_server/`, `app/xvai/ai_services.py` | test HTTP thật với model giả; chạy thật trên pod cần Đăng thuê |
+| T3.10 | Nhân bản giọng (M3) bằng VieNeu trên CPU: đoạn mẫu 3–8 giây phải có câu đồng ý (Whisper kiểm, không kiểm được thì từ chối), giọng chỉ dùng trong workspace của nó, luôn gắn nhãn AI | `voice_clone.py`, `saas/routes_voices.py`, migration 0003, `web/src/views/VoiceList.tsx` | `test_voices.py`, `voices.spec.ts`, chạy thật với VieNeu |
+| T3.11 | Chép lời video dài theo khúc 10 phút, cắt ở chỗ im (trước đó livestream 1 giờ ngốn hơn 4 GB RAM và bị hệ thống dừng) | `stations/transcribe.py` | test cắt khúc, chạy thật video 1 giờ |
 
 ## 4. Rủi ro đã biết
 

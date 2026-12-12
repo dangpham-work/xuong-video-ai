@@ -16,7 +16,7 @@ from string import Template
 import yaml
 from loguru import logger
 
-from app.xvai import ai_services, cost
+from app.xvai import ai_services, cost, voice_clone
 from app.xvai.ai_flags import ai_label_on
 from app.xvai.pipeline.context import JobContext
 from app.xvai.pipeline.media import current_media
@@ -107,7 +107,7 @@ def run_dub(ctx: JobContext, params: dict) -> StationResult:
     if not lines:
         raise StationError("Chưa có lời dịch (trạm translate phải chạy trước)")
     limit = float(load_config()["max_speedup"])
-    voice_name = str(params.get("voice") or tts_station.DEFAULT_VOICE)
+    voice_name = voice_clone.resolve(ctx, str(params.get("voice") or tts_station.DEFAULT_VOICE))
     duration = float(_video(ctx)["duration"])
     work = ctx.temp_dir("dub")
     track = np.zeros((round(duration * RATE), 2), dtype=np.int16)

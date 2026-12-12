@@ -60,7 +60,7 @@ Kiểm ngày 05/12/2026 qua Hugging Face API (trọng số) và GitHub API (code
 | YOLOv8 (ultralytics) | AGPL-3.0 | Rủi ro cao: dùng trong dịch vụ mạng thì phải công khai mã, hoặc mua giấy phép | Thay bằng MediaPipe |
 | MediaPipe | Apache-2.0 | Được | Chưa cài; đang dùng YuNet |
 | YuNet (`face_detection_yunet_2023mar.onnx`, opencv_zoo) | MIT | Được | Dò mặt cho `reframe`, để sẵn ở `resource/xvai/`. Kiểm 10/12/2026 theo file LICENSE của model |
-| MuseTalk | MIT | Được | Các model phụ đi kèm cần kiểm khi làm |
+| MuseTalk | MIT (code); trọng số ghi dùng được cho mọi mục đích | **Chưa chắc, kiểm trước khi bán** | README ghi trọng số có huấn luyện trên HDTF và phải liên hệ chủ HDTF về việc thương mại hóa; model phụ (DWPose, face-parsing, sd-vae, whisper) theo giấy phép riêng. Kiểm 10/12/2026 |
 | LatentSync 1.6 | Code Apache-2.0, trọng số OpenRAIL++ | Được, kèm điều khoản cấm dùng sai mục đích | |
 | Demucs | MIT | Được | |
 | VideoLingo; KrillinAI | Apache-2.0 | Được | |

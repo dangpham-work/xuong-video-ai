@@ -130,3 +130,12 @@ def test_headline_picks_clause_with_offer_when_sentence_is_long():
     text = "Giặn máy thoải mái, không bị nhăn nhiều, giá chỉ 199.000, mua 2 giảm 50%, rẻ hơn mình nghĩ nhiều lắm"
     head = hl._headline_fallback(text, 42)
     assert "199.000" in head and "giảm 50%" in head and len(head) <= 42 and "…" not in head
+
+
+def test_headline_prefers_offer_over_short_greeting():
+    from app.xvai.stations.highlights import _headline_fallback
+
+    text = ("Combo hai giày thể thao giảm ngay 50% nhập mã giảm giá liền nha. "
+            "Chào cả nhà, em giới thiệu nồi chiên không dầu loại mới nhất năm nay nha.")
+    head = _headline_fallback(text, 42)
+    assert head.startswith("Combo hai giày thể thao") and len(head) <= 42

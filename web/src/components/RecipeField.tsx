@@ -1,4 +1,4 @@
-import type { RecipeInput } from "@/lib/api";
+import type { RecipeInput, Voices } from "@/lib/api";
 
 const box = "w-full rounded-md border-[1.5px] border-line bg-white px-3 text-base outline-none focus:border-ink";
 
@@ -6,7 +6,7 @@ const box = "w-full rounded-md border-[1.5px] border-line bg-white px-3 text-bas
 const optionText = (v: string) => v.replaceAll("_", " ");
 
 /** Một ô nhập sinh từ `inputs` của công thức (6 kiểu: text, textarea, number, checkbox, select, files). */
-export function RecipeField({ input, error }: { input: RecipeInput; error?: string }) {
+export function RecipeField({ input, error, voices }: { input: RecipeInput; error?: string; voices?: Voices | null }) {
   const id = `f-${input.key}`;
   const label = (
     <label htmlFor={id} className="text-sm font-medium">
@@ -28,7 +28,23 @@ export function RecipeField({ input, error }: { input: RecipeInput; error?: stri
     );
   }
   let control;
-  if (input.type === "textarea") control = <textarea {...common} rows={3} defaultValue={String(input.default ?? "")} className={`${box} py-2`} />;
+  if (input.key === "voice" && voices) {
+    const fallback = String(input.default ?? "");
+    const known = [...voices.own, ...voices.builtin].some((v) => v.value === fallback);
+    control = (
+      <select {...common} defaultValue={fallback} className={`${box} h-12`}>
+        {voices.own.length > 0 && (
+          <optgroup label="Giọng riêng của shop">
+            {voices.own.map((v) => <option key={v.value} value={v.value}>{v.name}</option>)}
+          </optgroup>
+        )}
+        <optgroup label="Giọng có sẵn">
+          {!known && fallback && <option value={fallback}>{fallback.replace(/^vieneu:/, "")}</option>}
+          {voices.builtin.map((v) => <option key={v.value} value={v.value}>{v.name}</option>)}
+        </optgroup>
+      </select>
+    );
+  } else if (input.type === "textarea") control = <textarea {...common} rows={3} defaultValue={String(input.default ?? "")} className={`${box} py-2`} />;
   else if (input.type === "select")
     control = (
       <select {...common} defaultValue={String(input.default ?? input.options?.[0] ?? "")} className={`${box} h-12`}>
