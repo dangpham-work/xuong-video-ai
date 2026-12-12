@@ -59,6 +59,11 @@ export type Topup = {
   id: string; kind: "topup" | "plan"; code: string; amount_vnd: number; credits: number; status: "pending" | "paid" | "expired" | "review";
   expires_at: string; qr_payload?: string; bank?: { bin: string; account: string; name: string };
 };
+export type ShopProfile = {
+  name: string; industry: string | null; accent_color: string | null; cta: string | null;
+  default_voice: string | null; default_template: string | null; has_logo: boolean;
+  options: { industries: string[]; templates: { id: string; title: string }[]; cta_max: number; logo_max_mb: number };
+};
 export type VoiceOption = { value: string; name: string };
 export type OwnVoice = VoiceOption & { id: string; created_at: string };
 export type Voices = { builtin: VoiceOption[]; own: OwnVoice[]; consent_text: string };

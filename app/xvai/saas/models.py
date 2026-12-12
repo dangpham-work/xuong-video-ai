@@ -7,6 +7,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
@@ -103,6 +104,25 @@ class Workspace(Base):
     webhook_secret_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
     webhook_rotated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _now()
+
+
+class ShopProfile(Base):
+    """Hồ sơ shop (T4.3). Tên shop là `workspaces.name`; logo là file `shop/logo.png` của workspace."""
+
+    __tablename__ = "shop_profiles"
+    __table_args__ = (CheckConstraint("accent_color IS NULL OR accent_color ~ '^#[0-9A-F]{6}$'",
+                                      name="ck_shop_profiles_color"),)
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), primary_key=True)
+    industry: Mapped[str | None] = mapped_column(String(60))
+    accent_color: Mapped[str | None] = mapped_column(String(7))
+    cta: Mapped[str | None] = mapped_column(String(80))
+    default_voice: Mapped[str | None] = mapped_column(String(120))
+    default_template: Mapped[str | None] = mapped_column(String(64))
+    has_logo: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(),
+                                                 onupdate=func.now(), nullable=False)
 
 
 class Membership(Base):

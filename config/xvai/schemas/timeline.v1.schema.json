@@ -57,6 +57,63 @@
       "title": "AudioMix",
       "type": "object"
     },
+    "Brand": {
+      "additionalProperties": false,
+      "description": "Nhận diện shop (T4.3): logo và màu hộp chữ của câu kêu gọi, giá.",
+      "properties": {
+        "logo": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Logo"
+        },
+        "logo_box": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LogoBox"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "accent": {
+          "anyOf": [
+            {
+              "pattern": "^#[0-9A-F]{6}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Accent"
+        },
+        "accent_text": {
+          "anyOf": [
+            {
+              "pattern": "^#[0-9A-F]{6}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Accent Text"
+        }
+      },
+      "title": "Brand",
+      "type": "object"
+    },
     "Canvas": {
       "additionalProperties": false,
       "properties": {
@@ -206,6 +263,44 @@
       "title": "Clip",
       "type": "object"
     },
+    "LogoBox": {
+      "additionalProperties": false,
+      "description": "Hộp đặt logo, tính theo tỉ lệ khung; logo co vừa hộp, giữ tỉ lệ.",
+      "properties": {
+        "x": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "X",
+          "type": "number"
+        },
+        "y": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Y",
+          "type": "number"
+        },
+        "width": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Width",
+          "type": "number"
+        },
+        "height": {
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "title": "Height",
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "width",
+        "height"
+      ],
+      "title": "LogoBox",
+      "type": "object"
+    },
     "TextItem": {
       "additionalProperties": false,
       "properties": {
@@ -314,6 +409,17 @@
       },
       "title": "Texts",
       "type": "array"
+    },
+    "brand": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Brand"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "metadata": {
       "additionalProperties": true,
