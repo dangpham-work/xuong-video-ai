@@ -25,7 +25,14 @@ test("tao-khoa-hien-mot-lan-roi-thu-hoi", async ({ page }) => {
   await dialog.getByLabel("Tôi đã cất khóa ở nơi an toàn").check();
   await dialog.getByRole("button", { name: "Xong, đóng lại" }).click();
 
+  // Gọi API thật bằng khóa vừa tạo (qua rewrite /api/open của Next), rồi thấy lượt gọi trên trang.
+  const auth = { Authorization: `Bearer ${secret}` };
+  const balance = await page.request.get("/api/open/v1/balance", { headers: auth });
+  expect(balance.status()).toBe(200);
+  expect((await balance.json()).plan_id).toBe("tron_goi_ban_chay");
+
   await page.reload();
+  await expect(page.getByRole("list", { name: "Lượt gọi API gần đây" }).getByText("/balance")).toBeVisible();
   const list = page.getByRole("list", { name: "Khóa API" });
   await expect(list.getByText("Máy chủ shop")).toBeVisible();
   await expect(list.getByText(`…${secret.slice(-4)}`)).toBeVisible();
@@ -34,6 +41,9 @@ test("tao-khoa-hien-mot-lan-roi-thu-hoi", async ({ page }) => {
   await page.getByRole("button", { name: "Thu hồi khóa Máy chủ shop" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Thu hồi khóa" }).click();
   await expect(list.getByText("Đã thu hồi")).toBeVisible();
+  const revoked = await page.request.get("/api/open/v1/balance", { headers: auth });
+  expect(revoked.status()).toBe(401);
+  expect((await revoked.json()).error.code).toBe("invalid_api_key");
 });
 
 test("khoa-bi-mat-webhook-hien-va-doi", async ({ page }) => {

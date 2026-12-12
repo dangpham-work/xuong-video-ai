@@ -66,7 +66,8 @@ export type LedgerRow = { kind: string; delta: number; job_id: string | null; no
 
 export type ApiKeyRow = { id: string; name: string; hint: string; created_at: string; last_used_at: string | null; revoked_at: string | null };
 export type ApiKeyList = { keys: ApiKeyRow[]; allowed: boolean; reason: string | null; role: string; max_active: number;
-  concurrency: { running: number; queued: number } };
+  concurrency: { running: number; queued: number }; recent_calls: ApiCall[]; calls_this_month: number };
+export type ApiCall = { method: string; path: string; status: number; duration_ms: number; created_at: string };
 export type WebhookDelivery = { id: string; event: string; job_id: string | null; url: string; status: "pending" | "succeeded" | "failed";
   attempts: number; response_code: number | null; duration_ms: number | null; created_at: string };
 export type WebhookInfo = { secret_hint: string | null; rotated_at: string | null; retry_minutes: number[]; role: string;

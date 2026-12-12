@@ -4,11 +4,11 @@ import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
-import { CodeBlock } from "@/components/CodeBlock";
+import { CodeBlock, Method } from "@/components/CodeBlock";
 import { DevTabs } from "@/components/DevTabs";
 import { useSession } from "@/components/Session";
 import { ErrorNote, Field, PrimaryButton, QuietButton } from "@/components/ui";
-import { api, day, errorText, type ApiKeyList, type ApiKeyRow } from "@/lib/api";
+import { api, day, errorText, type ApiCall, type ApiKeyList, type ApiKeyRow } from "@/lib/api";
 
 const ago = (iso: string | null) => (iso ? new Date(iso).toLocaleString("vi-VN", { hour: "2-digit", minute: "2-digit", day: "2-digit", month: "2-digit" }) : "Chưa dùng");
 
@@ -127,6 +127,8 @@ export function ApiKeys() {
         <CodeBlock title="cURL" code={'curl $XVAI_URL/api/open/v1/balance \\\n  -H "Authorization: Bearer $XVAI_API_KEY"'} />
       </div>
 
+      {data && <RecentCalls calls={data.recent_calls} month={data.calls_this_month} />}
+
       {fresh && <NewKeyDialog name={fresh.name} secret={fresh.secret} onClose={() => setFresh(null)} />}
       {confirming && (
         <div className="fixed inset-0 z-20 flex items-end justify-center bg-ink/50 p-4 sm:items-center">
@@ -168,6 +170,33 @@ function NewKeyDialog({ name, secret, onClose }: { name: string; secret: string;
         </label>
         <PrimaryButton onClick={onClose} disabled={!saved}>Xong, đóng lại</PrimaryButton>
       </div>
+    </div>
+  );
+}
+
+/** Nhật ký gọi API (T5.2): chỉ dòng tóm tắt, giữ 30 ngày. Giúp đối tác tự xem lỗi khi tích hợp. */
+function RecentCalls({ calls, month }: { calls: ApiCall[]; month: number }) {
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="font-bold">Gọi gần đây</h2>
+        <span className="text-sm text-ink-soft">{month.toLocaleString("vi-VN")} lượt gọi tháng này</span>
+      </div>
+      {calls.length === 0 ? (
+        <p className="rounded-md border border-dashed border-line px-4 py-6 text-center text-ink-soft">Chưa có lượt gọi nào bằng khóa API.</p>
+      ) : (
+        <ul aria-label="Lượt gọi API gần đây" className="divide-y divide-line rounded-md border border-line bg-white font-mono text-sm">
+          {calls.map((c, i) => (
+            <li key={i} className="flex items-center gap-3 px-4 py-2">
+              <Method m={c.method} />
+              <span className="min-w-0 flex-1 truncate">{c.path}</span>
+              <span className={`font-bold ${c.status < 400 ? "text-done" : "text-fail"}`}>{c.status}</span>
+              <span className="hidden w-28 text-right font-sans text-ink-soft sm:inline">{ago(c.created_at)}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="text-sm text-ink-soft">Chỉ ghi phương thức, đường dẫn, mã trả về và thời điểm; không lưu nội dung gửi lên. Giữ 30 ngày.</p>
     </div>
   );
 }
