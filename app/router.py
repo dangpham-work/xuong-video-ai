@@ -13,6 +13,7 @@ from app.controllers import ping
 from app.controllers.v1 import llm, video
 from app.xvai import api as xvai_api
 from app.xvai.saas import routes_admin as xvai_admin
+from app.xvai.saas import routes_api_keys as xvai_api_keys
 from app.xvai.saas import routes_auth as xvai_auth
 from app.xvai.saas import routes_events as xvai_events
 from app.xvai.saas import routes_jobs as xvai_jobs
@@ -32,3 +33,4 @@ root_api_router.include_router(xvai_events.router)  # Xưởng GĐ2: tiến đ�
 root_api_router.include_router(xvai_admin.router)  # Xưởng GĐ2: quản trị
 root_api_router.include_router(xvai_voices.router)  # Xưởng GĐ3: giọng riêng
 root_api_router.include_router(xvai_payments.router)  # Xưởng GĐ2: nạp credit VietQR
+root_api_router.include_router(xvai_api_keys.router)  # Xưởng GĐ5: khóa API, webhook
