@@ -74,31 +74,31 @@ export function Shell({ children }: { children: ReactNode }) {
   );
 }
 
-/** Menu ngang thay cho thanh bên (Figma: component "Thanh trên ứng dụng"). "Công cụ" xổ xuống các việc làm video. */
+/** Menu theo Figma (khung 03–13): đủ mục, mục đang mở gạch chân vàng. Điện thoại: một hàng cuộn ngang. */
 function AppNav({ wid }: { wid: string }) {
   const path = usePathname();
   const base = `/w/${wid}`;
-  const link = (href: string, label: string, active: boolean) => (
-    <Link key={href} href={href} aria-current={active ? "page" : undefined}
-      className={`border-b-2 py-1.5 ${active ? "border-tape font-bold text-tape" : "border-transparent font-medium hover:text-tape"}`}>{label}</Link>
-  );
-  const inTools = path.startsWith(`${base}/tao`) || path.startsWith(`${base}/giong`) || path.startsWith(`${base}/shop`) || path.startsWith(`${base}/san-pham`);
+  const items: [string, string, string[]][] = [
+    [base, "Tổng quan", []],
+    [`${base}/tao`, "Tạo video", [`${base}/tao`, `${base}/jobs`]],
+    [`${base}/thu-vien`, "Thư viện", [`${base}/thu-vien`]],
+    [`${base}/san-pham`, "Sản phẩm", [`${base}/san-pham`]],
+    [`${base}/giong`, "Giọng đọc", [`${base}/giong`]],
+    [`${base}/vi`, "Ví credit", [`${base}/vi`]],
+    [`${base}/shop`, "Cài đặt shop", [`${base}/shop`]],
+    [`${base}/api`, "API & MCP", [`${base}/api`, `${base}/webhook`]],
+  ];
   return (
-    <nav aria-label="Ứng dụng" className="order-last flex w-full flex-wrap items-center gap-x-5 text-sm md:order-none md:w-auto">
-      {link(base, "Tổng quan", path === base)}
-      <details key={path} className="group relative">
-        <summary className={`flex cursor-pointer list-none items-center gap-1 border-b-2 py-1.5 ${inTools ? "border-tape font-bold text-tape" : "border-transparent font-medium"}`}>
-          Công cụ<span aria-hidden className="text-xs transition-transform group-open:rotate-180">▾</span>
-        </summary>
-        <div className="absolute left-0 z-30 mt-1 flex w-56 flex-col rounded-md bg-white p-1 text-ink shadow-lg">
-          <Link href={`${base}/tao`} className="rounded px-3 py-2 hover:bg-tape-wash">Chọn loại video</Link>
-          <Link href={`${base}/giong`} className="rounded px-3 py-2 hover:bg-tape-wash">Giọng đọc của shop</Link>
-          <Link href={`${base}/shop`} className="rounded px-3 py-2 hover:bg-tape-wash">Hồ sơ shop</Link>
-          <Link href={`${base}/san-pham`} className="rounded px-3 py-2 hover:bg-tape-wash">Sản phẩm</Link>
-        </div>
-      </details>
-      {link(`${base}/vi`, "Ví credit", path === `${base}/vi`)}
-      {link(`${base}/api`, "API & MCP", path === `${base}/api` || path === `${base}/webhook`)}
+    <nav aria-label="Ứng dụng" className="order-last -mx-4 flex w-[calc(100%+2rem)] items-center gap-x-5 overflow-x-auto px-4 text-sm md:order-none md:mx-0 md:w-auto md:flex-wrap md:overflow-visible md:px-0">
+      {items.map(([href, label, prefixes]) => {
+        const active = href === base ? path === base : prefixes.some((p) => path.startsWith(p));
+        return (
+          <Link key={label} href={href} aria-current={active ? "page" : undefined}
+            className={`shrink-0 border-b-2 py-1.5 ${active ? "border-tape font-bold text-tape" : "border-transparent font-medium hover:text-tape"}`}>
+            {label}
+          </Link>
+        );
+      })}
     </nav>
   );
 }

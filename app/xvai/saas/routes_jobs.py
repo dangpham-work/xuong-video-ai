@@ -6,6 +6,7 @@ Dùng lại logic của API công thức GĐ1 (`app/xvai/api.py`), chỉ thêm p
 from __future__ import annotations
 
 import unicodedata
+from datetime import UTC, datetime
 
 from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
@@ -16,7 +17,7 @@ from sqlalchemy.orm import Session
 from app.xvai import api as xvai_api
 from app.xvai import voice_clone
 from app.xvai.pipeline.context import CANCEL_FILE, JobBusyError, JobContext, UnsafePathError, job_busy, job_lock
-from app.xvai.saas import credit, job_service, plans
+from app.xvai.saas import credit, job_service, library, plans
 from app.xvai.saas.deps import current_user, get_db
 from app.xvai.saas.models import CreditLedger, Job, Membership, User, Wallet, Workspace
 from app.xvai.saas.scope import WorkspaceScope, require_member
@@ -96,12 +97,28 @@ async def create_job(request: Request, scope: WorkspaceScope = Depends(require_m
     return {"job_id": str(job_id)}
 
 
-@router.get("/w/{wid}/jobs", summary="Các job của workspace")
-def list_jobs(scope: WorkspaceScope = Depends(require_member)):
-    rows = scope.db.scalars(select(Job).where(Job.workspace_id == scope.workspace_id)
-                            .order_by(Job.created_at.desc()).limit(200)).all()
-    return {"jobs": [{"id": str(j.id), "recipe_id": j.recipe_id, "status": j.status,
-                      "created_at": j.created_at.isoformat()} for j in rows]}
+@router.get("/w/{wid}/jobs", summary="Các job của workspace: tìm theo tên sản phẩm, lọc loại, sắp hết hạn")
+def list_jobs(q: str = "", recipe: str = "", expiring: bool = False, limit: int = 200,
+              scope: WorkspaceScope = Depends(require_member)):
+    rows = scope.db.scalars(select(Job).where(Job.workspace_id == scope.workspace_id, Job.deleted_at.is_(None))
+                            .order_by(Job.created_at.desc()).limit(max(1, min(limit, 500)))).all()
+    ws = scope.workspace
+    out = [library.row(j, ws, scope.jobs_root / str(j.id)) for j in rows]
+    return {"jobs": [r for r in out if library.matches(r, q[:120], recipe, expiring)],
+            "keep_days": library.keep_days(ws)}
+
+
+@router.delete("/w/{wid}/jobs/{job_id}", status_code=204, summary="Xóa video (job chưa xong thì hoàn credit trước)")
+def delete_job(job_id: str, scope: WorkspaceScope = Depends(require_member)):
+    job = scope.get_job(job_id)
+    job_dir = scope.jobs_root / str(job.id)
+    if job_dir.is_dir() and job_busy(job_dir):
+        raise HTTPException(409, "Video đang dựng. Hủy trước rồi mới xóa được.")
+    if not _settled(scope.db, job):
+        credit.settle_job(scope.db, job.id, "system_error", 0)
+    job.deleted_at = datetime.now(UTC)
+    scope.db.commit()
+    library.remove_files(job_dir)
 
 
 @router.get("/w/{wid}/jobs/{job_id}", summary="Trạng thái job")

@@ -15,7 +15,7 @@ function wav(seconds = 4): Buffer {
 test("them-chon-va-xoa-giong-rieng", async ({ page }) => {
   test.skip(STACK, "stack thật đòi giọng người đọc câu đồng ý");
   await register(page, newEmail("giong"));
-  await page.getByRole("link", { name: "Giọng riêng của shop" }).click();
+  await page.getByRole("link", { name: "Giọng đọc" }).click();
   await expect(page.getByText("Tôi đồng ý cho Xưởng Video AI dùng giọng của tôi")).toBeVisible();
   await page.getByLabel("Tên giọng").fill("Giọng chị Lan");
   await page.getByLabel("File ghi âm").setInputFiles({ name: "ghi-am.wav", mimeType: "audio/wav", buffer: wav() });

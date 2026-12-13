@@ -181,6 +181,7 @@ class Job(Base):
     created_at: Mapped[datetime] = _now()
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     webhook_url: Mapped[str | None] = mapped_column(Text)  # job tạo qua API đối tác (T5.4)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # khách xóa ở Thư viện (T6.4)
 
 
 class Voice(Base):
