@@ -22,6 +22,8 @@ const nextConfig: NextConfig = {
       { source: "/api/app/:path*", destination: `${API_URL}/api/app/:path*` },
       // API đối tác (T5.2): gọi bằng khóa API, không dùng cookie.
       { source: "/api/open/:path*", destination: `${API_URL}/api/open/:path*` },
+      // Máy chủ MCP (T6.12): trợ lý AI gọi bằng khóa API.
+      { source: "/mcp", destination: `${API_URL}/mcp` },
     ];
   },
 };

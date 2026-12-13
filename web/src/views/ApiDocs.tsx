@@ -164,7 +164,7 @@ export function ApiDocs() {
               <CodeBlock title="Prompt cho trợ lý AI" code={PROMPT} wrap />
               <div className="flex flex-col gap-2">
                 <CodeBlock title="Cấu hình MCP (JSON)" code={MCP} wrap />
-                <p className="text-sm text-ink-mute"><span className="rounded bg-tape px-1.5 py-0.5 text-xs font-bold text-ink">Sắp có</span> Máy chủ MCP đang làm. Khi mở, trợ lý gọi thẳng 4 công cụ dưới đây mà không cần viết code.</p>
+                <p className="text-sm text-ink-mute">Thêm cấu hình này vào Claude Code, Cursor hoặc trợ lý có MCP: trợ lý gọi thẳng 4 công cụ dưới đây mà không cần viết code. Qua MCP chỉ gửi được link video (ô <code className="font-mono">video_links</code>), không gửi file.</p>
               </div>
             </div>
             <p className="flex flex-wrap items-center gap-2 text-sm text-ink-mute">
