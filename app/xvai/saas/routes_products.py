@@ -56,6 +56,31 @@ def create_product(body: dict, scope: WorkspaceScope = Depends(require_member)):
     return _view(p)
 
 
+@router.post("/w/{wid}/products/import", summary="Nhập sản phẩm từ file CSV (UTF-8) hoặc Excel (.xlsx)")
+async def import_products(file: UploadFile = File(...), scope: WorkspaceScope = Depends(require_member)):
+    from app.xvai.saas import batch
+
+    data = await file.read(int(float(batch.settings()["import_max_mb"]) * 1024 * 1024) + 1)
+    try:
+        rows = batch.parse_rows(file.filename or "", data)
+        existing = scope.db.scalar(select(func.count(Product.id)).where(Product.workspace_id == scope.workspace_id))
+        result = batch.import_products(scope.db, scope.workspace_id, rows, existing)
+    except batch.BatchError as err:
+        raise HTTPException(422, str(err)) from None
+    scope.db.commit()
+    return result
+
+
+@router.get("/w/{wid}/products/import-template.csv", summary="File mẫu để nhập sản phẩm")
+def import_template(scope: WorkspaceScope = Depends(require_member)):
+    from fastapi.responses import Response
+
+    from app.xvai.saas import batch
+
+    return Response(batch.template_csv(), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="mau-san-pham.csv"'})
+
+
 @router.get("/w/{wid}/products/{product_id}", summary="Chi tiết sản phẩm")
 def get_product(product_id: str, scope: WorkspaceScope = Depends(require_member)):
     return _view(_get(scope, product_id))

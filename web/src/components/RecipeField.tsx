@@ -1,9 +1,8 @@
 import type { RecipeInput, Voices } from "@/lib/api";
+import { optionText } from "@/lib/stations";
 
 const box = "w-full rounded-md border-[1.5px] border-line bg-white px-3 text-base outline-none focus:border-ink";
 
-// Mã lựa chọn trong công thức (vd. hook_can_canh) chưa có nhãn riêng: hiện dạng dễ đọc.
-const optionText = (v: string) => v.replaceAll("_", " ");
 
 /** Một ô nhập sinh từ `inputs` của công thức (6 kiểu: text, textarea, number, checkbox, select, files). */
 export function RecipeField({ input, error, voices }: { input: RecipeInput; error?: string; voices?: Voices | null }) {

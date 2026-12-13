@@ -112,3 +112,7 @@ export type ScriptView = {
 /** T6.6: mẫu đã lưu (Figma khung 04, 05). */
 export type FormTemplate = { id: string; name: string; recipe_id: string; recipe_title: string;
   inputs: Record<string, unknown>; created_at: string };
+
+/** T6.7: hàng loạt (Figma khung 10). */
+export type BatchResult = { product_id: string; job_id: string | null; error: string | null };
+export type BatchEstimate = { credits: number; videos: number; balance: number; enough: boolean };
