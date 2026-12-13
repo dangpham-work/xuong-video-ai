@@ -49,7 +49,7 @@ export type Station = { status: StationStatus; error?: string | null; notes?: st
 export type JobDetail = {
   status: string; job_id: string; recipe_id: string; stations: Record<string, Station>;
   data: { export?: { files: string[] } } & Record<string, unknown>;
-  cancelled?: boolean; inputs?: Record<string, unknown>;
+  cancelled?: boolean; inputs?: Record<string, unknown>; created_at?: string; expires_at?: string;
 };
 export type JobRow = {
   id: string; recipe_id: string; recipe_title: string; status: string; created_at: string; finished_at: string | null;

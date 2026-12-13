@@ -85,6 +85,10 @@ def _fake_outputs(ctx, job_dir: Path) -> None:
                         str(out / f"v{k}.mp4")], check=True)
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(out / f"v{k}.mp4"), "-frames:v", "1",
                         str(out / f"v{k}.jpg")], check=True)
+        (out / f"subtitles_v{k}.ass").write_text("[Script Info]\n", encoding="utf-8")
+    script = ctx.data.get("script") or {}
+    (out / "caption.txt").write_text(f"{script.get('caption', '')}\n", encoding="utf-8")
+    (out / "bao_cao.md").write_text("# Báo cáo\n", encoding="utf-8")
     ctx.data["export"] = {"files": sorted(p.name for p in out.iterdir())}
 
 
