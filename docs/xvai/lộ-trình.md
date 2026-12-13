@@ -12,12 +12,12 @@ File này luôn được cập nhật: sửa mỗi khi xong một thẻ hoặc �
 | Giai đoạn hiện tại | **Giai đoạn 2: Web app và MVP thương mại** ([Kế hoạch 2](plans/2026-12-08-kế-hoạch-2-web-app-và-mvp.md), Đăng duyệt 08/12/2026) |
 | Đã xong | Giai đoạn 1 ✅ (13/13 tiêu chí, #27); Giai đoạn 0 (code đã merge, còn T0.4); Kế hoạch 1 (#11); T1.1–T1.12 (#24); gói trạm, hướng dẫn nvenc, timeout CI 45 phút (#26); toàn bộ test 4.467 đạt; tiêu chí 7 (link YouTube thật) và 9 (Đăng nghe) đạt |
 | Đang làm thêm | Giai đoạn 3 mở sớm theo yêu cầu của Đăng (10/12/2026): [Kế hoạch 3](plans/2026-12-10-kế-hoạch-3-đủ-6-công-thức.md), code đủ 6 công thức bản CPU; đưa lên bán theo [hướng dẫn triển khai](hướng-dẫn-triển-khai.md) |
-| Bán theo gói | [Kế hoạch 4](plans/2026-12-10-kế-hoạch-4-bán-theo-gói.md), Đăng duyệt 10/12/2026. Đợt 1 (T4.1 gói tháng, T4.2 email và dùng thử, T4.7 trang giới thiệu) xong code ([#46](https://github.com/dangpham-work/xuong-video-ai/pull/46)), chờ merge. Đợt 2: T4.3 hồ sơ shop xong code ([#56](https://github.com/dangpham-work/xuong-video-ai/pull/56), xếp trên #51); T4.4 danh sách sản phẩm xong code ([#57](https://github.com/dangpham-work/xuong-video-ai/pull/57), xếp trên #56); còn T4.6 |
+| Bán theo gói | [Kế hoạch 4](plans/2026-12-10-kế-hoạch-4-bán-theo-gói.md), Đăng duyệt 10/12/2026. Đợt 1 (T4.1 gói tháng, T4.2 email và dùng thử, T4.7 trang giới thiệu) xong code ([#46](https://github.com/dangpham-work/xuong-video-ai/pull/46)), chờ merge. Đợt 2: T4.3 hồ sơ shop xong code ([#56](https://github.com/dangpham-work/xuong-video-ai/pull/56), xếp trên #51); T4.4 danh sách sản phẩm xong code ([#57](https://github.com/dangpham-work/xuong-video-ai/pull/57), xếp trên #56). Đợt 2–3 (13/12/2026): T4.5 khóa AI của khách và T4.6 màn thiết lập 4 bước xong code, PR xếp trên #68; gói Tự có khóa mở bán. Còn T4.8 nghiệm thu (cần máy chủ) |
 | Đủ chức năng Figma | [Kế hoạch 6](plans/2026-12-12-kế-hoạch-6-đủ-chức-năng-figma.md): code xong 13/13 thẻ T6.1–T6.13, PR xếp chồng [#58](https://github.com/dangpham-work/xuong-video-ai/pull/58) → [#68](https://github.com/dangpham-work/xuong-video-ai/pull/68), chưa merge. Test trên nhánh trên cùng: pytest `test/xvai` 1055 đạt, 6 bỏ qua; Playwright 37/37; `npm run build` đạt (12/12/2026). Cần Đăng: soát #64 (phân quyền), điền `giong_doc.yaml` và `vi.yaml` |
 | Thẻ đang làm | Code GĐ2 đủ 13/13 thẻ, đã merge (#29–#41); chờ các bước cần Đăng |
 | Việc tiếp theo | Đăng: máy chủ và tên miền để deploy staging (T2.13, điền `.env` theo `compose.staging.yaml`); chuyển khoản thật (T2.5 bước 6); đọc 10 kịch bản M7, xem 2 video M8; mở thử 10–20 shop; Terminate pod RunPod `drhxn9iv90610v`; T0.4 |
 | Kế hoạch | [Kế hoạch 0](plans/2026-12-05-kế-hoạch-0-dọn-nền.md) (đã duyệt); [Kế hoạch 1](plans/2026-12-06-kế-hoạch-1-trạm-và-bộ-dựng.md) (xong); [Kế hoạch 2](plans/2026-12-08-kế-hoạch-2-web-app-và-mvp.md) (đã duyệt) |
-| Cập nhật lần cuối | 12/12/2026 |
+| Cập nhật lần cuối | 13/12/2026 |
 
 ## Bản đồ giai đoạn
 
@@ -99,6 +99,8 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 - **CI sát trần thời gian (07/12/2026):** job `Python 3.11 tests` chạy 25–28 phút, `timeout-minutes: 30` trong `.github/workflows/ci.yml`; lần chạy của #25 commit `d2f7ca4` bị hủy ở 30 phút 19 giây dù mọi test đạt. Lặp lại lần hai ở #26 (`87041ae`, hủy ở 30 phút 3 giây, bước cuối). Đã nâng lên 45 phút trong #26 (commit riêng, Đăng có thể bỏ); tách job xvai riêng để sau.
 
 - **GĐ3, việc còn lại:** máy chủ GPU đã viết (`gpu_server/`, T3.9) nhưng chưa chạy trên GPU thật; quyền thương mại của trọng số MuseTalk chưa rõ (HDTF); chạy thật bước dịch của `ban_dia_hoa_video` với LLM; Whisper `small` nghe sai vài từ tiếng Việt nên phụ đề cần `large-v3`; 5 giá mới trong `bang_gia.yaml` chờ Đăng chốt; nhân bản giọng chưa làm.
+- **T4.5 (13/12/2026):** model của khóa khách để trống trong `config/xvai/khoa_ai.yaml`, nghĩa là dùng model mặc định của repo gốc (Gemini đang là `gemini-3.1-pro-preview`, đắt với khách). Đăng chọn model rẻ hơn (vd. bản flash) rồi điền một dòng. Job đã tạo giữ dấu "dùng khóa shop" dù shop đổi gói sau đó.
+- **T4.6 (13/12/2026):** "Để sau" ở thẻ nhắc thiết lập chỉ lưu trên trình duyệt (localStorage), đổi máy thì thẻ hiện lại.
 - **T4.2, chống lạm dụng thư:** chưa giới hạn số lần đăng ký theo IP. Cần làm ở Caddy hoặc thêm CAPTCHA trước khi quảng cáo rộng.
 - **T4.7:** hình video ở trang giới thiệu là hình vẽ minh họa; thay bằng ảnh chụp video thật khi Đăng có video mẫu được phép dùng.
 - **Thanh menu (có từ trước T4.3):** `Shell.tsx:89` đặt `<details key={path}>`, trùng key với link "Tổng quan" khi đang ở trang chủ workspace; React cảnh báo trong console. Sửa nhỏ, làm cùng T4.6 (thanh menu mới).

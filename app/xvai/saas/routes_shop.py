@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
+from sqlalchemy import func, select
 
-from app.xvai.saas import shop_profile
-from app.xvai.saas.models import ShopProfile
+from app.xvai.saas import ai_keys, shop_profile
+from app.xvai.saas.models import AiKey, Product, ShopProfile
 from app.xvai.saas.scope import WorkspaceScope, require_member
 from app.xvai.templates import list_templates, load_template
 
@@ -54,6 +55,21 @@ def _profile(scope: WorkspaceScope) -> ShopProfile:
 @router.get("/w/{wid}/shop", summary="Hồ sơ shop")
 def get_shop(scope: WorkspaceScope = Depends(require_member)):
     return _view(scope)
+
+
+@router.get("/w/{wid}/setup", summary="Tiến độ màn thiết lập shop (T4.6)")
+def get_setup(scope: WorkspaceScope = Depends(require_member)):
+    """Mỗi bước xong khi dữ liệu của nó đã lưu, nên thoát giữa chừng thì lần sau vào tiếp đúng bước."""
+    db, wid = scope.db, scope.workspace_id
+    p = db.get(ShopProfile, wid)
+    products = db.scalar(select(func.count(Product.id)).where(Product.workspace_id == wid))
+    steps = [{"id": "shop", "done": bool(p and p.industry)},
+             {"id": "product", "done": products > 0},
+             {"id": "voice", "done": bool(p and p.default_voice)}]
+    if ai_keys.plan_uses_own_key(scope.workspace.plan_id):
+        steps.append({"id": "ai_key", "done": db.get(AiKey, wid) is not None})
+    nxt = next((s["id"] for s in steps if not s["done"]), None)
+    return {"steps": steps, "next": nxt, "done": nxt is None}
 
 
 @router.put(

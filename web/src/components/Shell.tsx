@@ -87,7 +87,7 @@ function navItems(wid: string): NavItem[] {
     { href: `${base}/san-pham`, label: "Sản phẩm", prefixes: [`${base}/san-pham`], icon: "" },
     { href: `${base}/giong`, label: "Giọng đọc", prefixes: [`${base}/giong`], icon: "" },
     { href: `${base}/vi`, label: "Ví credit", prefixes: [`${base}/vi`], icon: "M3 7h18v12H3zM16 13h2M3 7l3-3h12" },
-    { href: `${base}/shop`, label: "Cài đặt shop", prefixes: [`${base}/shop`], icon: "" },
+    { href: `${base}/shop`, label: "Cài đặt shop", prefixes: [`${base}/shop`, `${base}/thiet-lap`], icon: "" },
     { href: `${base}/api`, label: "API & MCP", prefixes: [`${base}/api`, `${base}/webhook`], icon: "" },
   ];
 }
