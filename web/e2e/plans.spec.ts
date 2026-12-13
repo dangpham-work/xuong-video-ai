@@ -6,7 +6,7 @@ test("tu-trang-gioi-thieu-toi-mo-goi", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /Ra video chốt đơn/ })).toBeVisible();
   const prices = page.getByRole("list", { name: "Bảng giá" });
-  await expect(prices.getByRole("listitem")).toHaveCount(3); // dùng thử và 2 gói đang bán
+  await expect(prices.getByRole("listitem")).toHaveCount(5); // dùng thử và 4 gói đang bán (Trọn gói, Tự có khóa)
   await expect(prices.getByText("199.000 đ")).toBeVisible();
   await prices.getByRole("link", { name: "Mua Trọn gói Khởi đầu" }).click();
   await page.getByLabel("Email").fill(newEmail("mua"));

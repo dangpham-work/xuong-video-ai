@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { useSession } from "@/components/Session";
 import { ErrorNote, Field, PrimaryButton, QuietButton } from "@/components/ui";
+import { AiKeyPanel } from "@/components/AiKeyPanel";
 import { MemberList } from "@/components/MemberList";
 import { api, ApiError, type ShopProfile, type Voices } from "@/lib/api";
 import { optionText } from "@/lib/stations";
@@ -212,6 +213,7 @@ export function ShopSettings() {
         {saved && <p role="status" className="text-sm font-medium text-done">Đã lưu hồ sơ shop.</p>}
         <PrimaryButton type="submit" disabled={busy}>{busy ? "Đang lưu…" : "Lưu hồ sơ"}</PrimaryButton>
       </form>
+      <AiKeyPanel />
       <MemberList />
     </section>
   );

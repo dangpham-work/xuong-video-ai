@@ -72,6 +72,15 @@ export type ShopProfile = {
   options: { industries: string[]; templates: { id: string; title: string }[]; cta_max: number; logo_max_mb: number;
     fonts: string[]; compliance_modes: string[] };
 };
+/** Màn thiết lập (T4.6): bước nào xong suy từ dữ liệu đã lưu. */
+export type SetupStepId = "shop" | "product" | "voice" | "ai_key";
+export type SetupStatus = { steps: { id: SetupStepId; done: boolean }[]; next: SetupStepId | null; done: boolean };
+/** Khóa AI của shop (T4.5): máy chủ chỉ trả 4 ký tự cuối, không bao giờ trả cả khóa. */
+export type AiKeyView = {
+  key: { provider: string; last4: string; updated_at: string } | null;
+  own_ai_key: boolean;
+  providers: { id: string; label: string; help: string }[];
+};
 export type Product = { id: string; name: string; price: string | null; highlights: string | null; images: string[]; updated_at: string | null };
 export type ProductList = {
   products: Product[];

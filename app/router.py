@@ -27,6 +27,7 @@ from app.xvai.saas import routes_members as xvai_members
 from app.xvai.saas import routes_wallet as xvai_wallet
 from app.xvai.saas import routes_mcp as xvai_mcp
 from app.xvai.saas import routes_shop as xvai_shop
+from app.xvai.saas import routes_ai_keys as xvai_ai_keys
 from app.xvai.saas import routes_voices as xvai_voices
 
 root_api_router = APIRouter()
@@ -42,6 +43,7 @@ root_api_router.include_router(xvai_events.router)  # Xưởng GĐ2: tiến đ�
 root_api_router.include_router(xvai_admin.router)  # Xưởng GĐ2: quản trị
 root_api_router.include_router(xvai_voices.router)  # Xưởng GĐ3: giọng riêng
 root_api_router.include_router(xvai_shop.router)  # Xưởng KH4: hồ sơ shop
+root_api_router.include_router(xvai_ai_keys.router)  # Xưởng T4.5: khóa AI của shop
 root_api_router.include_router(xvai_products.router)  # Xưởng KH4: sản phẩm
 root_api_router.include_router(xvai_review.router)  # Xưởng KH6: duyệt kịch bản
 root_api_router.include_router(xvai_templates.router)  # Xưởng KH6: mẫu đã lưu

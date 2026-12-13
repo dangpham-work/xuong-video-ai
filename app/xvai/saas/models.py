@@ -127,6 +127,21 @@ class ShopProfile(Base):
                                                  onupdate=func.now(), nullable=False)
 
 
+class AiKey(Base):
+    """Khóa AI của khách (T4.5), một khóa cho một shop. `key_enc` mã hóa Fernet; web chỉ thấy `last4`."""
+
+    __tablename__ = "ai_keys"
+    __table_args__ = (CheckConstraint("provider IN ('gemini', 'openai')", name="ck_ai_keys_provider"),)
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), primary_key=True)
+    provider: Mapped[str] = mapped_column(String(16), nullable=False)
+    key_enc: Mapped[str] = mapped_column(Text, nullable=False)
+    last4: Mapped[str] = mapped_column(String(4), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(),
+                                                 onupdate=func.now(), nullable=False)
+
+
 class Product(Base):
     """Sản phẩm của shop (T4.4). Ảnh là file trong `products/<id>/` của workspace, `images` giữ tên theo thứ tự."""
 

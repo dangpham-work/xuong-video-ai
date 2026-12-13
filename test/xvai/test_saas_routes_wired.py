@@ -51,3 +51,8 @@ def test_product_routes_registered():
     paths = {r.path for r in root_api_router.routes}
     assert {"/api/app/w/{wid}/products", "/api/app/w/{wid}/products/{product_id}",
             "/api/app/w/{wid}/products/{product_id}/images/{name}"} <= paths
+
+
+def test_ai_key_routes_registered():
+    paths = {r.path for r in root_api_router.routes}
+    assert {"/api/app/w/{wid}/ai-key", "/api/app/w/{wid}/ai-key/check"} <= paths

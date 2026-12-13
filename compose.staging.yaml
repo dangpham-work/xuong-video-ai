@@ -23,6 +23,8 @@ x-staging-env: &staging-env
   XVAI_MAIL_FROM: ${XVAI_MAIL_FROM:?Thiếu XVAI_MAIL_FROM (vd. Xưởng Video AI <no-reply@tên-miền>)}
   # Khóa gốc để suy ra khóa bí mật webhook của từng shop (T5.1). Đổi khóa này là mọi shop phải cập nhật khóa webhook.
   XVAI_WEBHOOK_SECRET: ${XVAI_WEBHOOK_SECRET:?Thiếu XVAI_WEBHOOK_SECRET (tạo bằng openssl rand -hex 32)}
+  # Khóa gốc mã hóa khóa AI của khách gói Tự có khóa (T4.5). Mất hoặc đổi khóa này là mọi shop phải nhập lại khóa AI.
+  XVAI_KEYS_SECRET: ${XVAI_KEYS_SECRET:?Thiếu XVAI_KEYS_SECRET (tạo bằng openssl rand -hex 32)}
 
 services:
   migrate:

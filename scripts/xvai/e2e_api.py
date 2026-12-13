@@ -114,6 +114,7 @@ def main() -> int:
         "XVAI_BANK_BIN": "970436", "XVAI_BANK_ACCOUNT": "0000000000", "XVAI_BANK_ACCOUNT_NAME": "XUONG VIDEO AI E2E",
         "XVAI_PUBLIC_URL": args.web_origin, "XVAI_MAIL_DIR": str(mail_dir),
         "XVAI_WEBHOOK_SECRET": "khoa-goc-webhook-chi-dung-cho-e2e-0123456789",
+        "XVAI_KEYS_SECRET": "khoa-goc-ma-hoa-khoa-ai-chi-dung-cho-e2e-0123456789",
     })
     from alembic import command
 
@@ -144,6 +145,10 @@ def main() -> int:
             return object()
 
         voice.tts = _fake_tts
+        from app.xvai.saas import ai_keys
+
+        # Khóa AI của khách (T4.5): không gọi Gemini/OpenAI thật; khóa có chữ "tot" coi là dùng được.
+        ai_keys._try_key = lambda provider, key: None if "tot" in key else "API key not valid"
     import uvicorn
 
     from app.asgi import app

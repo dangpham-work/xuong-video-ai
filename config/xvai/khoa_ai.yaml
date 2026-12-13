@@ -1,0 +1,13 @@
+# Khóa AI của khách (Kế hoạch 4, T4.5), dùng cho gói "Tự có khóa".
+# Chỉ nhận các nhà cung cấp dưới đây, gọi tới địa chỉ cố định của họ: khách không nhập được địa chỉ máy chủ
+# riêng, để không ai lợi dụng máy chủ Xưởng gọi vào mạng nội bộ (SSRF).
+# `llm_provider`: tên nhà cung cấp trong `app/models/llm_provider.py` của repo gốc.
+# `model`: để trống thì dùng model mặc định của repo gốc cho nhà cung cấp đó.
+providers:
+  - {id: gemini, label: "Google Gemini", llm_provider: gemini, model: "", help: "Lấy khóa ở Google AI Studio (aistudio.google.com), mục Get API key."}
+  - {id: openai, label: "OpenAI", llm_provider: openai, model: "", help: "Lấy khóa ở platform.openai.com, mục API keys."}
+key_min: 20
+key_max: 300
+# Câu gọi thử khi bấm "Kiểm tra khóa": ngắn để tốn ít lượt của khách.
+check_prompt: "Trả lời đúng một chữ: OK"
+check_timeout_s: 20
