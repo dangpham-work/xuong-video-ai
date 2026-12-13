@@ -218,3 +218,10 @@ def test_recipe_without_review_input_accepted(api):
     r = api.key_a.post("/api/open/v1/jobs", data={"recipe_id": "cat_livestream",
                                                    "inputs": '{"video_links": "https://example.com/v.mp4"}'})
     assert r.status_code == 202, r.text
+
+
+def test_sales_recipe_with_link_only(api):
+    """Đăng chốt 13/12/2026: ban_hang_tu_clip nhận clip HOẶC link, không bắt thêm clip khi đã có link."""
+    r = api.key_a.post("/api/open/v1/jobs", data={"recipe_id": "ban_hang_tu_clip", "inputs": json.dumps(
+        {"product_name": "Áo thun", "highlights": "Mát", "video_links": "https://example.com/v.mp4"})})
+    assert r.status_code == 202, r.text

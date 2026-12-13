@@ -4,8 +4,8 @@ description: Biến clip quay thô và ảnh sản phẩm thành nhiều phiên 
 # Theo đề bài (docs/xvai/đề-bài.md): thêm transcribe (tắt mặc định), compliance (M7, GĐ2)
 # sau script và caption sau tts.
 inputs:
-  - {key: clips, label: "Clip hoặc ảnh sản phẩm", type: files, required: true}
-  - {key: video_links, label: "Link video nguồn (tùy chọn, video bạn có quyền dùng)", type: textarea, required: false}
+  - {key: clips, label: "Clip hoặc ảnh sản phẩm", type: files, required: false}
+  - {key: video_links, label: "Link video nguồn (video bạn có quyền dùng)", type: textarea, required: false}
   - {key: product_name, label: "Tên sản phẩm", type: text, required: true}
   - {key: price, label: "Giá bán & khuyến mãi", type: text, required: false}
   - {key: highlights, label: "Điểm nổi bật của sản phẩm (mỗi dòng một ý)", type: textarea, required: true}
@@ -27,6 +27,9 @@ inputs:
     type: select
     options: ["thay_the", "canh_bao"]
     default: "thay_the"
+# Cần clip HOẶC link (Đăng chốt 13/12/2026): dán link ở Tổng quan hay qua MCP không phải thêm clip.
+require_one_of:
+  - [clips, video_links]
 steps:
   - {use: ingest, with: {files: "${inputs.clips}", links: "${inputs.video_links}"}}
   - {use: silence_cut, when: "${inputs.cut_silence}"}
