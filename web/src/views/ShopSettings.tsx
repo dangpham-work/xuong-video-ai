@@ -5,7 +5,9 @@ import { useCallback, useEffect, useState, type FormEvent } from "react";
 
 import { useSession } from "@/components/Session";
 import { ErrorNote, Field, PrimaryButton, QuietButton } from "@/components/ui";
+import { MemberList } from "@/components/MemberList";
 import { api, ApiError, type ShopProfile, type Voices } from "@/lib/api";
+import { optionText } from "@/lib/stations";
 
 const box = "h-12 w-full rounded-md border-[1.5px] border-line bg-white px-3 text-base outline-none focus:border-ink";
 
@@ -188,10 +190,29 @@ export function ShopSettings() {
           {errors.default_template && <p className="text-sm text-fail">{errors.default_template}</p>}
         </div>
 
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="subtitle_font" className="text-sm font-medium">Phông chữ phụ đề</label>
+          <select id="subtitle_font" name="subtitle_font" defaultValue={shop.subtitle_font ?? ""} className={box}>
+            <option value="">Mặc định (Be Vietnam Pro)</option>
+            {shop.options.fonts.map((f) => <option key={f} value={f} style={{ fontFamily: f }}>{f}</option>)}
+          </select>
+          {errors.subtitle_font && <p className="text-sm text-fail">{errors.subtitle_font}</p>}
+        </div>
+
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="compliance_mode" className="text-sm font-medium">Từ khóa dễ bị sàn quét</label>
+          <select id="compliance_mode" name="compliance_mode" defaultValue={shop.compliance_mode ?? ""} className={box}>
+            <option value="">Theo công thức</option>
+            {shop.options.compliance_modes.map((m) => <option key={m} value={m}>{optionText(m)}</option>)}
+          </select>
+          {errors.compliance_mode && <p className="text-sm text-fail">{errors.compliance_mode}</p>}
+        </div>
+
         <ErrorNote>{error}</ErrorNote>
         {saved && <p role="status" className="text-sm font-medium text-done">Đã lưu hồ sơ shop.</p>}
         <PrimaryButton type="submit" disabled={busy}>{busy ? "Đang lưu…" : "Lưu hồ sơ"}</PrimaryButton>
       </form>
+      <MemberList />
     </section>
   );
 }

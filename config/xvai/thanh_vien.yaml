@@ -1,0 +1,7 @@
+# Thành viên của shop (Kế hoạch 6, T6.9; Figma khung 12).
+invite_days: 7        # link mời hết hạn sau số ngày này
+max_members: 10       # tính cả chủ shop và lời mời còn hạn
+roles:                # tên vai trò hiện trên web
+  owner: "Chủ shop"
+  member: "Dựng video"
+  viewer: "Chỉ xem và tải"

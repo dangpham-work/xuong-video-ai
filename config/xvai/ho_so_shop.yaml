@@ -21,3 +21,9 @@ name_max: 120
 industry_max: 60
 cta_max: 80
 industries: ["Thời trang", "Mỹ phẩm", "Đồ gia dụng", "Mẹ và bé", "Thực phẩm", "Điện tử", "Phụ kiện", "Khác"]
+
+# Phông chữ phụ đề (T6.9): chỉ phông có giấy phép OFL, file nằm trong resource/fonts.
+# Không đưa "UTM Kabel KT" vào đây: chưa rõ giấy phép dùng thương mại.
+subtitle_fonts: ["Be Vietnam Pro", "Charm"]
+# Chế độ xử lý từ khóa dễ bị sàn quét, mặc định cho form tạo video.
+compliance_modes: ["thay_the", "canh_bao"]

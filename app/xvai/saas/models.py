@@ -120,6 +120,8 @@ class ShopProfile(Base):
     cta: Mapped[str | None] = mapped_column(String(80))
     default_voice: Mapped[str | None] = mapped_column(String(120))
     default_template: Mapped[str | None] = mapped_column(String(64))
+    subtitle_font: Mapped[str | None] = mapped_column(String(64))  # T6.9: chỉ phông OFL trong ho_so_shop.yaml
+    compliance_mode: Mapped[str | None] = mapped_column(String(16))
     has_logo: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(),
                                                  onupdate=func.now(), nullable=False)
@@ -145,7 +147,7 @@ class Product(Base):
 
 class Membership(Base):
     __tablename__ = "memberships"
-    __table_args__ = (CheckConstraint(_in("role", ("owner", "member")), name="ck_memberships_role"),)
+    __table_args__ = (CheckConstraint(_in("role", ("owner", "member", "viewer")), name="ck_memberships_role"),)
 
     user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), primary_key=True)
     workspace_id: Mapped[uuid.UUID] = mapped_column(
@@ -334,3 +336,20 @@ class FormTemplate(Base):
     recipe_id: Mapped[str] = mapped_column(String(64), nullable=False)
     inputs: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+
+
+class Invite(Base):
+    """Lời mời vào shop (T6.9). Chỉ lưu mã băm; mã gốc nằm trong link gửi qua email."""
+
+    __tablename__ = "invites"
+    __table_args__ = (CheckConstraint(_in("role", ("member", "viewer")), name="ck_invites_role"),
+                      Index("ix_invites_workspace", "workspace_id"))
+
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    email: Mapped[str] = mapped_column(String(254), nullable=False)
+    role: Mapped[str] = mapped_column(String(16), nullable=False)
+    token_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    invited_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)

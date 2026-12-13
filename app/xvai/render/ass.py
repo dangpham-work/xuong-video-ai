@@ -175,7 +175,11 @@ def ass_color(hex_color: str, alpha: str = "00") -> str:
 def _branded(conf: dict, t: Timeline) -> dict:
     """Hộp chữ câu kêu gọi và giá theo màu shop (T4.3). Không sửa bảng kiểu dùng chung (đã cache)."""
     brand = t.brand
-    if brand is None or brand.accent is None:
+    if brand is None:
+        return conf
+    if brand.font:
+        conf = conf | {"font": brand.font}
+    if brand.accent is None:
         return conf
     styles = dict(conf["styles"])
     for name in BRAND_STYLES:

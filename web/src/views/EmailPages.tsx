@@ -1,10 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 
 import { ErrorNote, Field, PrimaryButton } from "@/components/ui";
-import { api, errorText } from "@/lib/api";
+import { api, ApiError, errorText, INVITE_KEY } from "@/lib/api";
 
 // Mã nằm sau dấu # của link trong thư, nên không tới máy chủ web hay log.
 const tokenFromLink = () => new URLSearchParams(window.location.hash.slice(1)).get("ma") ?? "";
@@ -100,6 +100,45 @@ export function VerifyEmail() {
           {error && <p className="text-sm text-ink-soft">Đăng nhập rồi bấm &quot;Gửi lại thư&quot; để lấy link mới. <Link className={link} href="/dang-nhap">Đăng nhập</Link></p>}
         </>
       )}
+    </Card>
+  );
+}
+
+/** Nhận lời mời vào shop (T6.9). Chưa đăng nhập thì giữ mã trong tab rồi mời đăng nhập đúng email. */
+export function AcceptInvite() {
+  const [state, setState] = useState<{ status: "busy" | "login" | "error"; error?: string }>({ status: "busy" });
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    const token = tokenFromLink() || sessionStorage.getItem(INVITE_KEY) || "";
+    if (window.location.hash) history.replaceState(null, "", window.location.pathname);
+    (token ? api<{ workspace_id: string }>("/invites/accept", { method: "POST", body: JSON.stringify({ token }) })
+      : Promise.reject(new ApiError(0, "Link mời thiếu mã. Hãy mở lại link trong thư.")))
+      .then((r) => { sessionStorage.removeItem(INVITE_KEY); window.location.replace(`/w/${r.workspace_id}`); })
+      .catch((err) => {
+        if (err instanceof ApiError && err.status === 401) {
+          sessionStorage.setItem(INVITE_KEY, token);
+          setState({ status: "login" });
+        } else {
+          sessionStorage.removeItem(INVITE_KEY);
+          setState({ status: "error", error: errorText(err) });
+        }
+      });
+  }, []);
+  return (
+    <Card title="Lời mời vào shop">
+      {state.status === "busy" && <p className="text-ink-soft">Đang nhận lời mời…</p>}
+      {state.status === "login" && (
+        <>
+          <p>Đăng nhập, hoặc tạo tài khoản, bằng đúng email nhận lời mời. Xong bạn vào thẳng shop.</p>
+          <div className="flex gap-4">
+            <Link className={link} href="/dang-nhap">Đăng nhập</Link>
+            <Link className={link} href="/dang-ky">Tạo tài khoản</Link>
+          </div>
+        </>
+      )}
+      {state.status === "error" && <ErrorNote>{state.error}</ErrorNote>}
     </Card>
   );
 }
