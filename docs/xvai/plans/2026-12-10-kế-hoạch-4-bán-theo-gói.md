@@ -1,6 +1,6 @@
 # Kế hoạch 4: Bán phần mềm theo gói tháng
 
-Ngày 10/12/2026. **Trạng thái: Đăng duyệt 10/12/2026.** Đợt 1 (T4.1, T4.2, T4.7) đã viết xong, chờ merge; đợt 2 và 3 chưa làm.
+Ngày 10/12/2026. **Trạng thái: Đăng duyệt 10/12/2026.** Đợt 1 (T4.1, T4.2, T4.7) đã viết xong, chờ merge. Đợt 2: T4.3 (#56), T4.4 (#57) xong code; T4.6 xong code 13/12/2026 (màn thiết lập, menu đã làm ở T6.13). Đợt 3: T4.5 xong code 13/12/2026, gói Tự có khóa đã bật `selling: true` trong `goi.yaml`; T4.8 nghiệm thu chờ deploy.
 
 ## 1. Mục tiêu
 

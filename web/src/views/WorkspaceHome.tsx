@@ -7,12 +7,40 @@ import { useEffect, useRef, useState, type DragEvent, type FormEvent } from "rea
 import { PlanNotice } from "@/components/PlanNotice";
 import { useSession } from "@/components/Session";
 import { VideoCard } from "@/components/VideoCard";
-import { api, type JobList } from "@/lib/api";
+import { api, type JobList, type SetupStatus } from "@/lib/api";
 import { setPendingFiles } from "@/lib/pending";
 import { jobStatusText, stationName } from "@/lib/stations";
 
 const SALES = "ban_hang_tu_clip"; // thả clip ở trang chủ thì mở công thức này (Figma khung 03)
 const ACTIVE = new Set(["queued", "running"]);
+const hideKey = (wid: string) => `xvai-an-thiet-lap-${wid}`;
+
+/** T4.6: nhắc thiết lập shop khi còn bước chưa xong; "Để sau" ẩn trên máy này. */
+function SetupCard({ wid }: { wid: string }) {
+  const [status, setStatus] = useState<SetupStatus | null>(null);
+  useEffect(() => {
+    let live = true;
+    api<SetupStatus>(`/w/${wid}/setup`)
+      .then((st) => live && setStatus(window.localStorage.getItem(hideKey(wid)) ? null : st))
+      .catch(() => null);
+    return () => { live = false; };
+  }, [wid]);
+  if (!status || status.done) return null;
+  const done = status.steps.filter((s) => s.done).length;
+  return (
+    <section aria-label="Thiết lập shop" className="flex flex-wrap items-center justify-between gap-3 rounded-md border-l-4 border-tape bg-white p-3">
+      <span className="min-w-0 text-sm">
+        <span className="font-medium">Thiết lập shop: xong {done}/{status.steps.length} bước</span>
+        <br /><span className="text-ink-soft">Điền thông tin shop, sản phẩm, giọng đọc một lần để video sau tự dùng.</span>
+      </span>
+      <span className="flex shrink-0 items-center gap-1">
+        <button type="button" className="h-10 px-2 text-sm text-ink-soft underline-offset-4 hover:underline"
+          onClick={() => { window.localStorage.setItem(hideKey(wid), "1"); setStatus(null); }}>Để sau</button>
+        <Link href={`/w/${wid}/thiet-lap`} className="text-sm font-bold underline underline-offset-4">Tiếp tục thiết lập</Link>
+      </span>
+    </section>
+  );
+}
 
 export function WorkspaceHome() {
   const { me } = useSession();
@@ -74,6 +102,7 @@ export function WorkspaceHome() {
         </p>
       </div>
       <PlanNotice ws={ws} />
+      {ws.role !== "viewer" && <SetupCard wid={wid} />}
 
       <div onDragOver={(e) => { e.preventDefault(); setDragging(true); }} onDragLeave={() => setDragging(false)} onDrop={onDrop}
         className={`flex flex-col items-center gap-3 rounded-md border-2 border-dashed px-4 py-8 text-center ${dragging ? "border-ink bg-tape-wash" : "border-line bg-white"}`}>
