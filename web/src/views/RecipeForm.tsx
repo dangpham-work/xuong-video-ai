@@ -257,7 +257,7 @@ export function RecipeForm() {
           </p>
         )}
         {recipe.inputs.map((i) => <RecipeField key={i.key} input={i} error={errors[i.key]} voices={voices} />)}
-        <div className="sticky bottom-0 -mx-4 flex flex-col gap-3 border-t border-line bg-paper px-4 py-4">
+        <div className="sticky bottom-14 md:bottom-0 -mx-4 flex flex-col gap-3 border-t border-line bg-paper px-4 py-4">
           {estimate && (
             <p aria-live="polite" className="text-sm">
               <span className="font-bold">Video này cần {estimate.credits} credit.</span>{" "}

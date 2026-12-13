@@ -8,6 +8,9 @@ import type { NextConfig } from "next";
 const API_URL = process.env.XVAI_API_URL ?? "http://127.0.0.1:8080";
 
 const nextConfig: NextConfig = {
+  // Nút chỉ báo của Next (chỉ có khi dev) nằm góc dưới trái, đè lên thanh menu dưới trên điện thoại (T6.13).
+  // Lỗi vẫn hiện lớp phủ như cũ.
+  devIndicators: false,
   output: "standalone", // ảnh Docker gọn: chỉ server.js và gói cần chạy (T2.13)
   cacheComponents: true,
   partialPrefetching: true,

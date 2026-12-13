@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { buyPlan, newEmail, register, workspaceId } from "./helpers";
+import { buyPlan, newEmail, register, workspaceId, nav } from "./helpers";
 
 /** PNG 1×1 đỏ. */
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==", "base64");
@@ -10,7 +10,7 @@ test("hang-loat-nhap-excel-roi-chay", async ({ page }) => {
   await register(page, newEmail("hangloat"));
   await buyPlan(page);
   const wid = workspaceId(page);
-  await page.getByRole("link", { name: "Hàng loạt" }).click();
+  await nav(page, "Hàng loạt");
   await expect(page.getByRole("heading", { name: "Sản xuất hàng loạt" })).toBeVisible();
   await page.getByLabel("Nhập từ Excel").setInputFiles({ name: "sp.csv", mimeType: "text/csv", buffer: Buffer.from(CSV) });
   await expect(page.getByRole("status")).toContainText("Đã thêm 2 sản phẩm");

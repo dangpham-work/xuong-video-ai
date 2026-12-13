@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-import { mailLink, newEmail, register, workspaceId } from "./helpers";
+import { mailLink, newEmail, register, workspaceId, nav } from "./helpers";
 
 test("moi-thanh-vien-chi-xem", async ({ page, browser }) => {
   await register(page, newEmail("chushop"), "Shop Mời Người");
   const wid = workspaceId(page);
-  await page.getByRole("link", { name: "Cài đặt shop" }).click();
+  await nav(page, "Cài đặt shop");
   await page.getByLabel("Phông chữ phụ đề").selectOption("Charm");
   await page.getByLabel("Từ khóa dễ bị sàn quét").selectOption("canh_bao");
   await page.getByRole("button", { name: "Lưu hồ sơ" }).click();
