@@ -91,6 +91,24 @@ docker compose exec worker-cpu python3 -c "from huggingface_hub import snapshot_
 
 Kiểm: `docker compose ps` thấy mọi dịch vụ `running`/`healthy`; mở `https://<tên miền>` thấy trang giới thiệu có ổ khóa HTTPS và bảng giá.
 
+### Diễn tập trên máy trước khi lên máy chủ (T4.8, T5.8)
+
+Chạy trọn các tiêu chí bán hàng bằng webhook Sepay giả, trên một bản clone sạch, không đụng dữ liệu thật:
+
+```bash
+git clone <repo> nt && cd nt
+printf 'XVAI_SEPAY_API_KEY=e2e-sepay-key\nXVAI_BANK_BIN=970436\nXVAI_BANK_ACCOUNT=0000000000\nXVAI_BANK_ACCOUNT_NAME=THU\nXVAI_WEBHOOK_SECRET=%s\nXVAI_KEYS_SECRET=%s\n' \
+  "$(openssl rand -hex 32)" "$(openssl rand -hex 32)" > .env
+XVAI_PG_PORT=5434 docker compose -p xvai-nt up -d --build
+uv run python scripts/xvai/nghiem_thu_api.py --sepay-key e2e-sepay-key --compose-project xvai-nt
+cd web && XVAI_E2E_BASE_URL=http://127.0.0.1:3000 XVAI_E2E_COMPOSE_DIR=.. npx playwright test
+```
+
+- `-p xvai-nt`: tên project riêng, để không lẫn với stack đang dùng. Máy đã có container tên cố định (`xvai-redis`, `xvai-postgres`…) thì thêm file override đặt `container_name: !reset null` cho các dịch vụ đó.
+- `XVAI_PG_PORT=5434`: đổi cổng Postgres nếu 5433 đang bận (vd. database test).
+- Script in từng tiêu chí ĐẠT/TRƯỢT: mua gói qua webhook, khóa API chỉ hiện một lần, `Idempotency-Key`, tạo job và tải MP4 bằng khóa, cô lập shop, mã lỗi 401/402, video cũ vẫn tải khi hết gói, MCP, gói Tự có khóa không dùng khóa của Xưởng.
+- Xong thì tắt: `docker compose -p xvai-nt down -v` (`-v` xóa luôn volume dữ liệu thử của project này).
+
 ## 5. Tài khoản quản trị và thử chuyển khoản thật
 
 1. Đăng ký tài khoản của Đăng trên web. Thư xác nhận phải tới trong vài phút; bấm link thì shop có gói dùng thử 15 credit. Không thấy thư thì xem hộp rác, rồi `docker compose logs api | grep "gửi được thư"`.

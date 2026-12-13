@@ -138,3 +138,9 @@ def test_compose_staging_thieu_khoa_thi_bao_loi():
     out = subprocess.run(["docker", "compose", "-f", "compose.yaml", "-f", "compose.staging.yaml", "config", "-q"],
                          cwd=ROOT, capture_output=True, text=True, env=env)
     assert out.returncode != 0 and "XVAI_" in out.stderr
+
+
+def test_web_image_chep_thu_muc_public():
+    # Next standalone không tự chép public/: thiếu dòng này thì /llms.txt (T5.5) trả 404 trên Docker.
+    dockerfile = (ROOT / "web" / "Dockerfile").read_text(encoding="utf-8")
+    assert "/app/public ./public" in dockerfile

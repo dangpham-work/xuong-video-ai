@@ -1,10 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-import { JOB_TIMEOUT, buyPlan, fillSalesForm, newEmail, register, skipReview } from "./helpers";
+import { JOB_TIMEOUT, STACK, buyPlan, fillSalesForm, newEmail, register, skipReview } from "./helpers";
 
 test.setTimeout(JOB_TIMEOUT + 60_000);
 
 test("duyet-kich-ban-truoc-khi-dung", async ({ page }) => {
+  // So khớp từng câu của kịch bản giả (FAKE_SCRIPT trong e2e_api.py); stack thật viết kịch bản khác.
+  test.skip(STACK, "so khớp nội dung kịch bản giả của API thử");
   await register(page, newEmail("review"));
   await buyPlan(page);
   await page.getByRole("link", { name: "Tạo video" }).click();
