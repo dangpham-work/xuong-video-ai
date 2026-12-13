@@ -6,9 +6,9 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 
 import { collectInputs, RecipeField } from "@/components/RecipeField";
 import { useSession } from "@/components/Session";
-import { ErrorNote, PrimaryButton } from "@/components/ui";
+import { ErrorNote, PrimaryButton, QuietButton } from "@/components/ui";
 import { takePendingFiles } from "@/lib/pending";
-import { api, ApiError, type Estimate, type JobDetail, type ProductList, type Recipe, type ShopProfile, type Voices } from "@/lib/api";
+import { api, ApiError, type Estimate, type FormTemplate, type JobDetail, type ProductList, type Recipe, type ShopProfile, type Voices } from "@/lib/api";
 
 /** Ô nhập nhận giá trị mặc định từ hồ sơ shop (T4.3). Vẫn sửa được trên form. */
 const SHOP_DEFAULTS: Record<string, keyof ShopProfile> = { voice: "default_voice", template_style: "default_template" };
@@ -108,20 +108,29 @@ export function RecipeForm() {
     const links = form.elements.namedItem("video_links");
     if (link && links instanceof HTMLTextAreaElement && !links.value) links.value = link;
     const from = params.get("tu-job"); // T6.5: "Tạo bản mới từ video này"
+    const fill = (inputs: Record<string, unknown>) => {
+      for (const i of recipe.inputs) {
+        const el = form.elements.namedItem(i.key);
+        const value = inputs[i.key];
+        if (value == null || i.type === "files") continue;
+        if (el instanceof HTMLInputElement && i.type === "checkbox") el.checked = Boolean(value);
+        else if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) el.value = String(value);
+      }
+      onChangeRef.current?.();
+    };
+    const mau = params.get("mau"); // T6.6: dùng lại mẫu đã lưu
+    if (mau) {
+      api<{ templates: FormTemplate[] }>(`/w/${wid}/templates`)
+        .then((r) => { const t = r.templates.find((x) => x.id === mau); if (t) fill(t.inputs); })
+        .catch(() => undefined);
+    }
     if (from) {
       api<JobDetail>(`/w/${wid}/jobs/${from}`).then((j) => {
         const inputs = j.inputs ?? {};
-        for (const i of recipe.inputs) {
-          const el = form.elements.namedItem(i.key);
-          const value = inputs[i.key];
-          if (value == null || i.type === "files") continue;
-          if (el instanceof HTMLInputElement && i.type === "checkbox") el.checked = Boolean(value);
-          else if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) el.value = String(value);
-        }
+        fill(inputs);
         const count = recipe.inputs.filter((i) => i.type === "files")
           .reduce((n, i) => n + (Array.isArray(inputs[i.key]) ? (inputs[i.key] as unknown[]).length : 0), 0);
         setSourceJob({ id: from, files: count });
-        onChangeRef.current?.();
       }).catch(() => setError("Không đọc được video cũ, hãy điền lại"));
     }
     const files = params.get("tu") === "trang-chu" ? takePendingFiles() : [];
@@ -168,6 +177,23 @@ export function RecipeForm() {
     onChange();
   }
 
+  const [saving, setSaving] = useState<"" | "naming" | "saved">("");
+  const [templateName, setTemplateName] = useState("");
+
+  async function saveTemplate() {
+    if (!recipe || !formRef.current) return;
+    setError("");
+    try {
+      await api(`/w/${wid}/templates`, { method: "POST", body: JSON.stringify({
+        name: templateName.normalize("NFC").trim(), recipe_id: recipe.id, inputs: collectInputs(formRef.current, recipe.inputs),
+      }) });
+      setSaving("saved");
+      setTemplateName("");
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : "Không lưu được mẫu");
+    }
+  }
+
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!recipe) return;
@@ -202,10 +228,25 @@ export function RecipeForm() {
   const reviewOn = reviewChecked && recipe.inputs.some((i) => i.key === "review_script");
   return (
     <section className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-2xl font-bold leading-tight">{recipe.title}</h1>
-        <p className="mt-1 text-ink-soft">{recipe.description}</p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-bold leading-tight">{recipe.title}</h1>
+          <p className="mt-1 text-ink-soft">{recipe.description}</p>
+        </div>
+        {saving === "" && <QuietButton type="button" onClick={() => setSaving("naming")}>Lưu thành mẫu</QuietButton>}
+        {saving === "saved" && <p role="status" className="text-sm font-medium text-done">Đã lưu mẫu</p>}
       </div>
+      {saving === "naming" && (
+        <div className="flex flex-col gap-2 rounded-md bg-white p-3">
+          <label htmlFor="template-name" className="text-sm font-medium">Tên mẫu (không lưu clip, chỉ lưu các ô đã điền)</label>
+          <input id="template-name" value={templateName} maxLength={60} onChange={(e) => setTemplateName(e.target.value)}
+            className="h-12 rounded-md border-[1.5px] border-line bg-white px-3 outline-none focus:border-ink" />
+          <div className="flex gap-2">
+            <PrimaryButton type="button" onClick={saveTemplate} disabled={!templateName.trim()}>Lưu mẫu</PrimaryButton>
+            <QuietButton type="button" onClick={() => setSaving("")}>Bỏ qua</QuietButton>
+          </div>
+        </div>
+      )}
       <form ref={formRef} onSubmit={submit} onChange={onChange} className="flex flex-col gap-4" noValidate>
         {products && recipe.inputs.some((i) => i.key in products.fill.text_fields) && (
           <ProductPicker wid={wid} recipe={recipe} list={products} chosen={productId} onChoose={chooseProduct} />

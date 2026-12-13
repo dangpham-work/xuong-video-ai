@@ -1,0 +1,4 @@
+# Mẫu đã lưu (Kế hoạch 6, T6.6; Figma khung 04, 05): khách lưu thiết lập form để dùng lại. Không lưu file.
+max_templates: 50     # mỗi shop
+name_max: 60          # ký tự
+value_max: 2000       # ký tự mỗi ô

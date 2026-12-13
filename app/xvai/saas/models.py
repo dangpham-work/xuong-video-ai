@@ -319,3 +319,18 @@ class WebhookDelivery(Base):
     payload: Mapped[dict | None] = mapped_column(JSONB)  # thân đã gửi (T5.4); gửi lại dùng đúng thân này
     created_at: Mapped[datetime] = _now()
     updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class FormTemplate(Base):
+    """Mẫu đã lưu của form tạo video (T6.6): ô nhập không gồm file."""
+
+    __tablename__ = "form_templates"
+    __table_args__ = (CheckConstraint("jsonb_typeof(inputs) = 'object'", name="ck_form_templates_inputs"),
+                      Index("ix_form_templates_workspace", "workspace_id", "created_at"))
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    name: Mapped[str] = mapped_column(String(60), nullable=False)
+    recipe_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    inputs: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb"))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)

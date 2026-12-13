@@ -108,3 +108,7 @@ export type ScriptView = {
   limits: { hook: number; caption: number; body_lines: number };
   inputs: Record<string, unknown>;
 };
+
+/** T6.6: mẫu đã lưu (Figma khung 04, 05). */
+export type FormTemplate = { id: string; name: string; recipe_id: string; recipe_title: string;
+  inputs: Record<string, unknown>; created_at: string };
