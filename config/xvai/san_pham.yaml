@@ -1,0 +1,21 @@
+# Danh sách sản phẩm của shop (Kế hoạch 4, T4.4). Chỉnh ở đây, không sửa code.
+
+# Giới hạn ô nhập
+max_products: 300
+name_max: 120
+price_max: 80
+highlights_max: 1000
+
+# Ảnh sản phẩm: mã hóa lại (bỏ metadata), cạnh dài nhất tối đa image_max_side px.
+# Ảnh có nền trong suốt lưu PNG, còn lại lưu JPEG.
+max_images: 5
+image_max_mb: 8
+image_max_side: 1920
+image_formats: ["PNG", "JPEG", "WEBP"]
+jpeg_quality: 90
+
+# Khi tạo video từ sản phẩm đã lưu:
+# ảnh sản phẩm đi vào ô file đầu tiên có trong công thức (theo thứ tự dưới), nếu khách chưa tải file khác vào ô đó;
+image_fields: ["images", "clips"]
+# ô chữ của công thức lấy từ sản phẩm, nếu khách để trống ô đó.
+text_fields: {product_name: name, price: price, highlights: highlights}

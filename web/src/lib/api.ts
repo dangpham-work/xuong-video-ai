@@ -64,6 +64,13 @@ export type ShopProfile = {
   default_voice: string | null; default_template: string | null; has_logo: boolean;
   options: { industries: string[]; templates: { id: string; title: string }[]; cta_max: number; logo_max_mb: number };
 };
+export type Product = { id: string; name: string; price: string | null; highlights: string | null; images: string[]; updated_at: string | null };
+export type ProductList = {
+  products: Product[];
+  limits: { max_products: number; name_max: number; price_max: number; highlights_max: number; max_images: number; image_max_mb: number };
+  /** Ô của công thức tự điền từ sản phẩm (config/xvai/san_pham.yaml): khóa ô → thuộc tính sản phẩm. */
+  fill: { text_fields: Record<string, "name" | "price" | "highlights">; image_fields: string[] };
+};
 export type VoiceOption = { value: string; name: string };
 export type OwnVoice = VoiceOption & { id: string; created_at: string };
 export type Voices = { builtin: VoiceOption[]; own: OwnVoice[]; consent_text: string };

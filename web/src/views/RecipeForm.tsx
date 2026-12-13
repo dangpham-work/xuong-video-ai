@@ -7,7 +7,7 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { collectInputs, RecipeField } from "@/components/RecipeField";
 import { useSession } from "@/components/Session";
 import { ErrorNote, PrimaryButton } from "@/components/ui";
-import { api, ApiError, type Estimate, type Recipe, type ShopProfile, type Voices } from "@/lib/api";
+import { api, ApiError, type Estimate, type ProductList, type Recipe, type ShopProfile, type Voices } from "@/lib/api";
 
 /** Ô nhập nhận giá trị mặc định từ hồ sơ shop (T4.3). Vẫn sửa được trên form. */
 const SHOP_DEFAULTS: Record<string, keyof ShopProfile> = { voice: "default_voice", template_style: "default_template" };
@@ -25,6 +25,47 @@ function withShopDefaults(r: Recipe, shop: ShopProfile | null): Recipe {
   };
 }
 
+/** Chọn sản phẩm đã lưu (T4.4): điền tên, giá, điểm nổi bật vào form; ảnh do máy chủ chép vào job. */
+function ProductPicker({ wid, recipe, list, chosen, onChoose }: {
+  wid: string; recipe: Recipe; list: ProductList; chosen: string; onChoose: (id: string) => void;
+}) {
+  const product = list.products.find((p) => p.id === chosen);
+  const fileKeys = recipe.inputs.filter((i) => i.type === "files").map((i) => i.key);
+  const imageField = recipe.inputs.find((i) => i.key === list.fill.image_fields.find((k) => fileKeys.includes(k)));
+  if (list.products.length === 0) {
+    return (
+      <p className="text-sm text-ink-soft">
+        Hay bán sản phẩm này? <Link href={`/w/${wid}/san-pham`} className="font-medium text-ink underline">Lưu sản phẩm</Link> để lần sau khỏi gõ lại.
+      </p>
+    );
+  }
+  return (
+    <div className="flex flex-col gap-1.5 rounded-md bg-tape-wash p-3">
+      <label htmlFor="product_id" className="text-sm font-medium">Sản phẩm đã lưu</label>
+      <select id="product_id" value={chosen} onChange={(e) => onChoose(e.target.value)}
+        className="h-12 w-full rounded-md border-[1.5px] border-line bg-white px-3 text-base outline-none focus:border-ink">
+        <option value="">Không dùng, tự nhập</option>
+        {list.products.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+      </select>
+      {product && (
+        <p className="text-sm text-ink-soft">
+          Đã điền tên, giá và điểm nổi bật, bạn vẫn sửa được.
+          {imageField && product.images.length > 0 && ` Ô "${imageField.label}" để trống thì dùng ${product.images.length} ảnh của sản phẩm.`}
+        </p>
+      )}
+      {product && imageField && product.images.length > 0 && (
+        <ul aria-label="Ảnh của sản phẩm" className="flex gap-2">
+          {product.images.map((name, i) => (
+            // eslint-disable-next-line @next/next/no-img-element
+            <li key={name}><img src={`/api/app/w/${wid}/products/${product.id}/images/${name}`} alt={`Ảnh ${i + 1}`}
+              className="size-12 rounded bg-white object-cover" /></li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 export function RecipeForm() {
   const { wid, rid } = useParams<{ wid: string; rid: string }>();
   const router = useRouter();
@@ -34,6 +75,8 @@ export function RecipeForm() {
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [voices, setVoices] = useState<Voices | null>(null);
+  const [products, setProducts] = useState<ProductList | null>(null);
+  const [productId, setProductId] = useState("");
   const [estimate, setEstimate] = useState<Estimate | null>(null);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
@@ -44,8 +87,8 @@ export function RecipeForm() {
     const noVoices: Voices = { builtin: [], own: [], consent_text: "" };
     // Lấy giọng trước khi hiện form, để ô chọn giọng không đổi dưới tay người dùng.
     Promise.all([api<Recipe>(`/w/${wid}/recipes/${rid}`), api<Voices>(`/w/${wid}/voices`).catch(() => noVoices),
-      api<ShopProfile>(`/w/${wid}/shop`).catch(() => null)])
-      .then(([r, v, shop]) => { if (live) { setVoices(v); setRecipe(withShopDefaults(r, shop)); } })
+      api<ShopProfile>(`/w/${wid}/shop`).catch(() => null), api<ProductList>(`/w/${wid}/products`).catch(() => null)])
+      .then(([r, v, shop, list]) => { if (live) { setVoices(v); setProducts(list); setRecipe(withShopDefaults(r, shop)); } })
       .catch((err) => live && setError(err instanceof ApiError ? err.message : "Không tải được công thức"));
     return () => { live = false; };
   }, [wid, rid]);
@@ -68,12 +111,25 @@ export function RecipeForm() {
     timer.current = setTimeout(refreshEstimate, 300);
   }
 
+  function chooseProduct(id: string) {
+    setProductId(id);
+    const product = products?.products.find((p) => p.id === id);
+    const form = formRef.current;
+    if (!product || !form || !products) return;
+    for (const [key, attr] of Object.entries(products.fill.text_fields)) {
+      const el = form.elements.namedItem(key);
+      if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) el.value = product[attr] ?? "";
+    }
+    onChange();
+  }
+
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!recipe) return;
     const form = e.currentTarget;
     const body = new FormData();
     body.set("recipe_id", recipe.id);
+    if (productId) body.set("product_id", productId);
     body.set("inputs", JSON.stringify(collectInputs(form, recipe.inputs)));
     for (const i of recipe.inputs.filter((x) => x.type === "files")) {
       const el = form.elements.namedItem(i.key) as HTMLInputElement | null;
@@ -103,6 +159,9 @@ export function RecipeForm() {
         <p className="mt-1 text-ink-soft">{recipe.description}</p>
       </div>
       <form ref={formRef} onSubmit={submit} onChange={onChange} className="flex flex-col gap-4" noValidate>
+        {products && recipe.inputs.some((i) => i.key in products.fill.text_fields) && (
+          <ProductPicker wid={wid} recipe={recipe} list={products} chosen={productId} onChoose={chooseProduct} />
+        )}
         {recipe.inputs.map((i) => <RecipeField key={i.key} input={i} error={errors[i.key]} voices={voices} />)}
         <div className="sticky bottom-0 -mx-4 flex flex-col gap-3 border-t border-line bg-paper px-4 py-4">
           {estimate && (

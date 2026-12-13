@@ -15,7 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.xvai import api as xvai_api
 from app.xvai import voice_clone
-from app.xvai.saas import credit, shop_profile
+from app.xvai.saas import credit, products, shop_profile
 from app.xvai.saas.models import Job, Workspace
 
 # Trạng thái công khai của API. Đổi trạng thái nội bộ thì chỉ sửa bảng này, API giữ nguyên.
@@ -77,6 +77,10 @@ async def create(db: Session, workspace_id: uuid.UUID, user_id: uuid.UUID, form,
     """
     recipe = recipe_on_sale(str(form.get("recipe_id") or ""))
     job_id = uuid.uuid4()
+    try:
+        form = products.apply_to_form(db, workspace_id, form, recipe, jobs_root)  # T4.4: sản phẩm đã lưu
+    except products.ProductNotFound:
+        raise InvalidInput({"product_id": products.NOT_FOUND}) from None
     try:
         ctx = await xvai_api.create_job_from_form(form, recipe, jobs_root, job_id=str(job_id))
     except xvai_api.JobFormError as err:
