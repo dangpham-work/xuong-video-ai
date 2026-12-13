@@ -111,13 +111,16 @@ def test_compose_staging_bat_buoc_khoa_va_https():
                    "XVAI_BANK_BIN": "970436", "XVAI_BANK_ACCOUNT": "123", "XVAI_BANK_ACCOUNT_NAME": "TEN",
                    "XVAI_SMTP_HOST": "smtp.vidu.vn", "XVAI_SMTP_USER": "u", "XVAI_SMTP_PASSWORD": "p",
                    "XVAI_MAIL_FROM": "Xưởng <no-reply@vidu.vn>",
-                   "XVAI_WEBHOOK_SECRET": "goc-webhook-thu-" + "x" * 32}
+                   "XVAI_WEBHOOK_SECRET": "goc-webhook-thu-" + "x" * 32,
+                   "XVAI_KEYS_SECRET": "goc-khoa-ai-thu-" + "y" * 32}
     services = _compose("compose.yaml", "compose.staging.yaml", env=staging_env)["services"]
     api = services["api"]["environment"]
     assert api["XVAI_DEV"] == "0" and api["CORS_ALLOWED_ORIGINS"] == "https://app.vidu.vn"
     assert "xvai-local" not in api["XVAI_DATABASE_URL"]
     assert api["XVAI_PUBLIC_URL"] == "https://app.vidu.vn" and api["XVAI_SMTP_PORT"] == "587"
     assert api["XVAI_WEBHOOK_SECRET"].startswith("goc-webhook-thu-")
+    # T4.5: API lưu, worker đọc khóa AI của khách: cả hai cần cùng khóa gốc.
+    assert api["XVAI_KEYS_SECRET"] == services["worker-cpu"]["environment"]["XVAI_KEYS_SECRET"]
     hooks = services["webhooks"]["environment"]  # bộ gửi webhook (T5.4) cần khóa gốc và địa chỉ công khai
     assert hooks["XVAI_WEBHOOK_SECRET"].startswith("goc-webhook-thu-") and hooks["XVAI_PUBLIC_URL"] == "https://app.vidu.vn"
     assert "webui" not in services or services["webui"].get("profiles")  # Streamlit nội bộ không lên staging

@@ -52,8 +52,8 @@ def _translate_batch(ctx: JobContext, batch: list[dict]) -> list[str]:
     prompt = Template(script.load_prompts()["translate_user"]).safe_substitute(lines=listing, count=len(batch))
     error = None
     for _ in range(2):
-        raw = script._call_llm(prompt)
-        cost.record(ctx, "translate", "llm")
+        raw = script.call_llm(ctx, prompt)
+        cost.record(ctx, "translate", "llm", usd=script.llm_usd(ctx))
         try:
             data = script._loads_lenient(raw)
             lines = [to_nfc(str(x)).strip() for x in data["lines"]]
@@ -79,7 +79,7 @@ def run_translate(ctx: JobContext, params: dict) -> StationResult:
     if block.get("language") == "vi":
         texts = [s["text"] for s in segments]  # lời gốc đã là tiếng Việt: chỉ lồng giọng mới
     else:
-        if not script.llm_configured():
+        if not script.llm_ready(ctx):
             raise StationError("Máy chủ chưa cấu hình LLM nên chưa dịch được")
         texts, size = [], conf["batch_size"]
         try:
@@ -87,6 +87,8 @@ def run_translate(ctx: JobContext, params: dict) -> StationResult:
                 texts += _translate_batch(ctx, segments[i : i + size])
         except Exception as err:
             logger.bind(job_id=ctx.job_id, station="translate").warning("dịch lỗi: {}", str(err)[:300])
+            if type(err).__name__ == "ShopKeyError":  # T4.5: báo shop sửa khóa, không dùng khóa của Xưởng
+                raise StationError(str(err)) from None
             raise StationError("Dịch lời video lỗi, hãy thử chạy lại job") from None
     ctx.data["translate"] = {"lines": [{"start": s["start"], "end": s["end"], "source": s["text"], "text": t}
                                        for s, t in zip(segments, texts)]}

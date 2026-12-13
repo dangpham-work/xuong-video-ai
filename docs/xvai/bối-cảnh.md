@@ -83,6 +83,7 @@ Kiểm ngày 05/12/2026 qua Hugging Face API (trọng số) và GitHub API (code
 | @playwright/test 1.65.2 | Apache-2.0 | Được | Test giao diện (chỉ lúc phát triển, T2.9) |
 | Font Be Vietnam Pro | SIL OFL 1.1 (theo Google Fonts) | Được | Chữ của web app; `next/font` tự lưu font cùng ứng dụng, trình duyệt người dùng không gọi Google |
 | psycopg 3.3.9 (`psycopg[binary]`) | LGPL-3.0-only | Được: dùng như thư viện, không sửa mã | Trình điều khiển Postgres (T2.1). Kiểm 08/12/2026 |
+| cryptography 50.0.2 | Apache-2.0 hoặc BSD-3-Clause (chọn một) | Được | Mã hóa khóa AI của khách bằng Fernet (T4.5). Đã có sẵn qua `pyjwt[crypto]`. Kiểm 13/12/2026 |
 | Postgres 16 (image `postgres:16-alpine`) | PostgreSQL License | Được | |
 | Caddy 2.10 (image `caddy:2.10-alpine`) | Apache-2.0 | Được | Reverse proxy HTTPS cho production (Kế hoạch 3) |
 | pyvi | MIT | Được | |

@@ -264,14 +264,47 @@ def llm_configured() -> bool:
     return not provider.requires_api_key or bool(config.app.get(provider.config_key("api_key")))
 
 
-def _call_llm(prompt: str) -> str:
+def _call_llm(prompt: str, app_config: dict | None = None) -> str:
     from app.services.llm import _generate_response
 
-    reply = _generate_response(prompt)
+    reply = _generate_response(prompt) if app_config is None else _generate_response(prompt, app_config=app_config)
     # Repo gốc báo lỗi (khóa sai, mất mạng…) bằng chuỗi "Error: …" thay vì ném lỗi.
     if isinstance(reply, str) and reply.lstrip().startswith("Error:"):
         raise RuntimeError(reply.strip()[:300])
     return reply
+
+
+def uses_shop_key(ctx: JobContext | None) -> bool:
+    """Job của gói "Tự có khóa" (T4.5): chỉ được gọi LLM bằng khóa của shop, không bao giờ bằng khóa của Xưởng."""
+    return ctx is not None and (ctx.data or {}).get("ai_key") == "shop"
+
+
+def llm_ready(ctx: JobContext | None = None) -> bool:
+    """Có nên thử gọi LLM không. Job dùng khóa shop luôn thử (lỗi thì trạm dùng mẫu và báo shop)."""
+    return True if uses_shop_key(ctx) else llm_configured()
+
+
+def call_llm(ctx: JobContext | None, prompt: str) -> str:
+    """Gọi LLM cho một job: khóa của shop nếu job thuộc gói Tự có khóa, ngược lại khóa của Xưởng."""
+    if not uses_shop_key(ctx):
+        return _call_llm(prompt)
+    from app.xvai.saas import ai_keys
+
+    conf: dict = {}
+    try:
+        conf = ai_keys.config_for_job(ctx.job_id)
+        return _call_llm(prompt, conf)
+    except Exception as err:
+        key = next((v for k, v in conf.items() if k.endswith("_api_key")), None)
+        message = ai_keys.redact(str(err), key)[:200]
+        if not message.startswith("Khóa AI của shop"):
+            message = f"Khóa AI của shop lỗi: {message}"
+        raise ai_keys.ShopKeyError(message) from None
+
+
+def llm_usd(ctx: JobContext | None) -> float | None:
+    """Chi phí LLM Xưởng phải trả: 0 khi job dùng khóa của shop, None để tính theo đơn giá."""
+    return 0.0 if uses_shop_key(ctx) else None
 
 
 def _params(params: dict) -> tuple[str, str, list[str], int, float, str | None]:
@@ -294,8 +327,8 @@ def _params(params: dict) -> tuple[str, str, list[str], int, float, str | None]:
 
 
 def _call_recorded(ctx: JobContext, prompt: str) -> str:
-    raw = _call_llm(prompt)
-    cost.record(ctx, "script", "llm")
+    raw = call_llm(ctx, prompt)
+    cost.record(ctx, "script", "llm", usd=llm_usd(ctx))
     return raw
 
 
@@ -307,7 +340,7 @@ def run_script(ctx: JobContext, params: dict) -> StationResult:
     script = None
     fallback = "mau"
 
-    if llm_configured():
+    if llm_ready(ctx):
         prompt = build_prompt(product, price, highlights, variants, duration)
         try:
             raw = _call_recorded(ctx, prompt)

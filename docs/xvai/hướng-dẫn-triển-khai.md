@@ -66,6 +66,7 @@ XVAI_SMTP_USER=<tên đăng nhập SMTP>
 XVAI_SMTP_PASSWORD=<mật khẩu SMTP>
 XVAI_MAIL_FROM="Xưởng Video AI <no-reply@xuongvideo.vn>"
 XVAI_WEBHOOK_SECRET=<chuỗi ngẫu nhiên, tạo bằng: openssl rand -hex 32; đổi là mọi shop phải lấy lại khóa webhook>
+XVAI_KEYS_SECRET=<chuỗi ngẫu nhiên khác, tạo bằng: openssl rand -hex 32; mã hóa khóa AI của khách gói Tự có khóa, mất hoặc đổi là mọi shop phải nhập lại khóa AI; sao lưu cùng database>
 ```
 
 Rồi `chmod 600 .env` (chỉ chủ file đọc được).

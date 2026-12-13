@@ -49,15 +49,29 @@ def me_ws(c):
     return next(w for w in c.get("/api/app/auth/me").json()["workspaces"] if w["id"] == c.wid)
 
 
-def test_plan_list_is_public_and_hides_unreleased(shop):
+def test_plan_list_is_public_and_hides_unreleased(shop, monkeypatch):
+    from app.xvai.saas import plans
+
     data = shop.new_client().get("/api/app/plans").json()
-    assert [p["id"] for p in data["plans"]] == ["tron_goi_khoi_dau", "tron_goi_ban_chay"]
+    # T4.5 xong thì mở bán gói Tự có khóa (Kế hoạch 4, đợt 3).
+    assert [p["id"] for p in data["plans"]] == ["tron_goi_khoi_dau", "tron_goi_ban_chay",
+                                                "tu_khoa_khoi_dau", "tu_khoa_ban_chay"]
+    conf = plans.settings() | {"plans": [p | {"selling": p["id"] != "tu_khoa_ban_chay"}
+                                         for p in plans.settings()["plans"]]}
+    monkeypatch.setattr(plans, "settings", lambda: conf)
+    hidden = shop.new_client().get("/api/app/plans").json()
+    assert "tu_khoa_ban_chay" not in [p["id"] for p in hidden["plans"]]
     assert data["plans"][0] | {"id": None} == {"id": None, "name": "Trọn gói Khởi đầu", "amount_vnd": 199000,
                                                "credits": 240, "own_ai_key": False}
     assert data["plan_days"] == 30 and data["trial"] == {"days": 7, "credits": 15}
 
 
-def test_cannot_order_unreleased_or_unknown_plan(shop):
+def test_cannot_order_unreleased_or_unknown_plan(shop, monkeypatch):
+    from app.xvai.saas import plans
+
+    conf = plans.settings() | {"plans": [p | {"selling": p["id"] != "tu_khoa_khoi_dau"}
+                                         for p in plans.settings()["plans"]]}
+    monkeypatch.setattr(plans, "settings", lambda: conf)
     for plan in ("tu_khoa_khoi_dau", "khong_co", "dung_thu"):
         r = shop.a.post(f"/api/app/w/{shop.a.wid}/plan-orders", json={"plan_id": plan})
         assert r.status_code == 422, plan

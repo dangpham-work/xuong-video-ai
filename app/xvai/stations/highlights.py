@@ -171,15 +171,15 @@ def _headline_fallback(text: str, limit: int) -> str:
 
 
 def _headlines_llm(ctx: JobContext, items: list[dict], limit: int) -> list[str] | None:
-    from app.xvai.stations.script import _call_llm, _loads_lenient, llm_configured, load_prompts
+    from app.xvai.stations.script import _loads_lenient, call_llm, llm_ready, llm_usd, load_prompts
 
-    if not llm_configured():
+    if not llm_ready(ctx):
         return None
     listing = "\n".join(f"Đoạn {i}: {it['text'][:600]}" for i, it in enumerate(items, 1))
     prompt = Template(load_prompts()["headline_user"]).safe_substitute(
         max_chars=limit, segments=listing, count=len(items))
-    data = _loads_lenient(_call_llm(prompt))
-    cost.record(ctx, "highlights", "llm")
+    data = _loads_lenient(call_llm(ctx, prompt))
+    cost.record(ctx, "highlights", "llm", usd=llm_usd(ctx))
     heads = [to_nfc(str(h)).strip().strip('"“”') for h in (data.get("headlines") or [])]
     if len(heads) != len(items) or not all(heads):
         raise ValueError("thiếu tiêu đề")

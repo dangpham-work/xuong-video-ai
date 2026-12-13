@@ -32,7 +32,10 @@ export function Pricing() {
         <li key={p.id} className={`${cell} border-2 border-ink`}>
           <h3 className="font-bold">{p.name}</h3>
           <p><span className="text-3xl font-bold">{vnd(p.amount_vnd)}</span> <span className="text-ink-soft">/ {offer.plan_days} ngày</span></p>
-          <p className="flex-1 text-ink-soft">Kèm {p.credits} credit, khoảng {Math.floor(p.credits / CREDIT_PER_VIDEO)} video 30 giây. Hết thì nạp thêm.</p>
+          <p className="flex-1 text-ink-soft">
+            Kèm {p.credits} credit, khoảng {Math.floor(p.credits / CREDIT_PER_VIDEO)} video 30 giây. Hết thì nạp thêm.
+            {p.own_ai_key ? " Viết kịch bản bằng khóa Gemini hoặc OpenAI của bạn." : " Xưởng lo phần AI, bạn không cần khóa gì."}
+          </p>
           <Link href="/dang-ky?mua=1" aria-label={`Mua ${p.name}`} className="mt-3 flex h-12 items-center justify-center rounded-md bg-tape font-bold active:bg-tape-deep">Mua gói</Link>
         </li>
       ))}
