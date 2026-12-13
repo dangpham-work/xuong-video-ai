@@ -24,6 +24,11 @@ test("duyet-kich-ban-truoc-khi-dung", async ({ page }) => {
   await expect(page.getByLabel("Câu 2")).toHaveValue("Đây là chiếc áo rất đáng thử trong tủ.");
   await page.getByLabel(/^Phiên bản 2/).fill("Mặc cả ngày mà không bí là có thật");
   await expect(page.getByRole("button", { name: "Thêm câu mở đầu" })).toHaveCount(0); // đã đủ 2 bản đã trả credit
+  const heard = page.waitForResponse((r) => r.url().endsWith("/voices/preview"));
+  await page.getByRole("button", { name: "Nghe cả bài" }).click();
+  const preview = await heard;
+  expect(preview.status()).toBe(200);
+  expect(preview.request().postDataJSON().text).toContain("Giá chỉ");
   await page.getByRole("button", { name: "Dựng video" }).click();
 
   await expect(page.getByRole("heading", { name: "Video đã xong" })).toBeVisible({ timeout: JOB_TIMEOUT });

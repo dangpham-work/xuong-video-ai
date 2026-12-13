@@ -37,3 +37,24 @@ test("them-chon-va-xoa-giong-rieng", async ({ page }) => {
   await page.getByRole("button", { name: "Xóa hẳn" }).click();
   await expect(page.getByRole("list", { name: "Giọng riêng" })).toHaveCount(0);
 });
+
+test("loc-giong-va-dung-giong-nay", async ({ page }) => {
+  test.skip(STACK, "danh sách giọng phụ thuộc máy VieNeu thật");
+  await register(page, newEmail("giongmacdinh"));
+  await page.getByRole("link", { name: "Giọng đọc" }).click();
+  const builtin = page.getByRole("list", { name: "Giọng có sẵn" });
+  await expect(builtin.getByText("Trúc Ly")).toBeVisible();
+  await expect(builtin.getByText("Nữ, miền Bắc")).toBeVisible();
+  await expect(builtin.getByText("Đang dùng")).toHaveCount(1);
+  await page.getByRole("button", { name: "Miền Nam", exact: true }).click();
+  await expect(builtin.getByText("Trúc Ly")).toHaveCount(0);
+  await page.getByRole("button", { name: "Tất cả" }).click();
+  await expect(page.getByRole("button", { name: "Nghe thử Trúc Ly" })).toBeEnabled();
+  await page.getByRole("button", { name: "Sửa câu" }).click();
+  await page.getByLabel("Câu nghe thử").fill("Chào cả nhà");
+  await page.getByRole("button", { name: "Xong" }).click();
+  await expect(page.getByText("Chào cả nhà")).toBeVisible();
+  await page.getByRole("button", { name: "Dùng giọng Ngọc Linh" }).click();
+  await expect(builtin.getByRole("listitem").filter({ hasText: "Ngọc Linh" }).getByText("Đang dùng")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Dùng giọng Trúc Ly" })).toBeVisible();
+});

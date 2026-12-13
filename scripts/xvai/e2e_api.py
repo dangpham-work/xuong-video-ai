@@ -137,6 +137,13 @@ def main() -> int:
         # Máy CI không có model Whisper và VieNeu; phần nghe câu đồng ý có test riêng (test_voices.py).
         voice_clone.check_consent = lambda sample: "(test giao diện)"
         vieneu_tts.get_voices = lambda **kw: ["vieneu:Trúc Ly", "vieneu:Ngọc Linh"]
+        from app.services import voice
+
+        def _fake_tts(text, voice_name, voice_rate, voice_file, **kw):  # nghe thử: file giả, không gọi VieNeu
+            Path(voice_file).write_bytes(b"ID3" + bytes(64))
+            return object()
+
+        voice.tts = _fake_tts
     import uvicorn
 
     from app.asgi import app
