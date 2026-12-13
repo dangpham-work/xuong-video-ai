@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 
+import { AdminBusiness, AdminGpu } from "@/components/AdminBusiness";
 import { useSession } from "@/components/Session";
 import { ErrorNote, PrimaryButton, QuietButton } from "@/components/ui";
 import { api, ApiError, vnd, type PlanList } from "@/lib/api";
@@ -68,6 +69,8 @@ export function Admin() {
       </div>
       <ErrorNote>{error}</ErrorNote>
 
+      <AdminBusiness />
+      <AdminGpu />
       {costs && (
         <section className="flex flex-col gap-3">
           <h2 className="font-bold">Lãi gộp {costs.days} ngày qua</h2>

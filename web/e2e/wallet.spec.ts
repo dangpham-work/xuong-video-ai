@@ -74,3 +74,16 @@ test("bieu-do-csv-va-phieu-thu", async ({ page }) => {
   await expect(page.getByText("không phải hóa đơn giá trị gia tăng")).toBeVisible();
   await expect(page.getByRole("button", { name: "In hoặc lưu PDF" })).toBeVisible();
 });
+
+test("quan-tri-kinh-doanh-va-may-gpu", async ({ page }) => {
+  const email = newEmail("quantri-kd");
+  await register(page, email);
+  promoteAdmin(email);
+  await page.goto("/quan-tri");
+  const biz = page.getByRole("region", { name: "Kinh doanh" });
+  await expect(biz.getByText("Lãi gộp", { exact: true }).first()).toBeVisible();
+  await biz.getByRole("button", { name: "30 ngày" }).click();
+  await expect(biz.getByRole("button", { name: "30 ngày" })).toHaveAttribute("aria-pressed", "true");
+  await expect(biz.getByRole("list", { name: "Theo ngày" }).getByRole("listitem")).toHaveCount(30);
+  await expect(page.getByRole("region", { name: "Máy GPU" })).toContainText("Chưa cấu hình máy GPU");
+});

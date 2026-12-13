@@ -116,3 +116,36 @@ def stop_if_idle(now: float | None = None) -> bool:
             return False
         path.unlink(missing_ok=True)  # chưa dùng lại thì không hỏi RunPod nữa
         return stopped
+
+
+def status_view() -> dict:
+    """Trạng thái pod cho trang quản trị (T6.11). Không có cấu hình thì chỉ báo chưa cấu hình."""
+    if _settings() is None:
+        return {"configured": False}
+    path = _lock_path()
+    idle = round((time.time() - path.stat().st_mtime) / 60) if path.exists() else None
+    try:
+        info = _request("GET")
+    except (PodError, requests.RequestException) as err:
+        return {"configured": True, "status": "UNKNOWN", "error": type(err).__name__, "idle_minutes": idle}
+    return {"configured": True, "status": str(info.get("status") or info.get("desiredStatus") or "").upper(),
+            "cost_per_hour_usd": info.get("costPerHr"), "idle_minutes": idle,
+            "idle_stop_minutes": load_prices()["gpu_idle_stop_minutes"]}
+
+
+def stop_now() -> None:
+    """Quản trị viên bấm tắt máy. Có job đang dùng GPU (giữ khóa chung) thì từ chối, không cắt ngang job."""
+    if _settings() is None:
+        raise PodError("Chưa cấu hình máy GPU")
+    path = _lock_path()
+    with open(path, "a") as fh:
+        try:
+            fcntl.flock(fh, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise PodError("Đang có video dùng máy GPU, chờ xong rồi tắt") from None
+        try:
+            _request("POST", "/action", {"action": "stop"})
+        except requests.RequestException as err:
+            raise PodError(f"không gọi được RunPod: {type(err).__name__}") from None
+        logger.info("quản trị viên tắt pod GPU")
+        path.unlink(missing_ok=True)
