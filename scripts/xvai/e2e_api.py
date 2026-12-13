@@ -20,6 +20,7 @@ import sys
 import tempfile
 import threading
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -40,6 +41,12 @@ def _fresh_database(base_url: str) -> str:
     return url.set(database=name).render_as_string(hide_password=False)
 
 
+FAKE_SCRIPT = {"hooks": ["Đừng mua áo khi chưa xem video này", "Mặc cả ngày không bí", "Ai hay nóng xem ngay"],
+               "body": ["Mình mặc cả ngày không thấy bí.", "Đây là chiếc áo tốt nhất trong tủ.", "Giá chỉ 199k."],
+               "cta": "Bấm giỏ hàng để chọn size nhé!", "caption": "Áo thun mặc là mê",
+               "hashtags": ["#thoitrang", "#outfit", "#review"], "source": "mau"}
+
+
 def _fake_run(job_dir: Path, step_seconds: float) -> None:
     from app.xvai.pipeline.context import JobContext, StationState
     from app.xvai.saas.jobs_sync import expected_steps, on_job_finished
@@ -47,12 +54,24 @@ def _fake_run(job_dir: Path, step_seconds: float) -> None:
     ctx = JobContext.load(job_dir)
     steps = expected_steps(ctx) or []
     for name in steps:
+        if name in ctx.stations and ctx.stations[name].status in ("done", "skipped"):
+            continue  # chạy tiếp sau khi duyệt hoặc sửa nhanh: như bộ chạy thật
+        if (job_dir / "cancel").exists():  # khách bấm hủy (T6.3): dừng trước trạm kế như bộ chạy thật
+            break
         ctx.stations[name] = StationState(status="running")
         ctx.save()
         time.sleep(step_seconds)
+        if name == "script":
+            ctx.data["script"] = dict(FAKE_SCRIPT, hooks=FAKE_SCRIPT["hooks"][:int(ctx.inputs.get("variants") or 1)])
+        if name == "review" and ctx.inputs.get("review_script") and not (ctx.data.get("review") or {}).get("approved"):
+            ctx.data["review"] = {"waiting": True}  # như trạm review thật: dừng chờ khách duyệt (T6.1)
+            ctx.stations[name] = StationState(status="pending", notes=["Chờ bạn duyệt kịch bản"])
+            ctx.save()
+            on_job_finished(job_dir)
+            return
         if name == steps[-1]:
             _fake_outputs(ctx, job_dir)  # như trạm export thật: ghi file và data trước khi báo xong
-        ctx.stations[name] = StationState(status="done")
+        ctx.stations[name] = StationState(status="done", ended_at=datetime.now(UTC).isoformat(timespec="seconds"))
         ctx.save()
     on_job_finished(job_dir)
 

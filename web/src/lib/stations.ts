@@ -6,6 +6,7 @@ const NAMES: Record<string, string> = {
   transcribe: "Chép lời clip gốc",
   script: "Viết kịch bản",
   compliance: "Kiểm từ khóa sàn",
+  review: "Duyệt kịch bản",
   tts: "Đọc giọng",
   caption: "Làm phụ đề",
   plan_sales: "Lên bố cục video",
@@ -32,6 +33,6 @@ export const stationName = (id: string) => NAMES[id] ?? id;
 export const STATUS_TEXT = { pending: "Chờ", running: "Đang chạy", done: "Xong", skipped: "Bỏ qua", failed: "Lỗi" } as const;
 
 const JOB_TEXT: Record<string, string> = {
-  queued: "Đang chờ", running: "Đang làm", done: "Xong", failed: "Lỗi", cancelled: "Đã hủy",
+  queued: "Đang chờ", running: "Đang làm", review: "Chờ duyệt kịch bản", done: "Xong", failed: "Lỗi", cancelled: "Đã hủy",
 };
 export const jobStatusText = (s: string) => JOB_TEXT[s] ?? s;

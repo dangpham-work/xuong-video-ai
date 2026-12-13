@@ -29,6 +29,7 @@ StationStatus = Literal["pending", "running", "done", "failed", "skipped"]
 JOB_FILE = "job.json"
 TEMP_DIR = "workspace_temp"
 OUTPUT_DIR = "output"
+CANCEL_FILE = "cancel"  # khách bấm hủy: bộ chạy dừng trước trạm kế tiếp (T6.3)
 _STATION_NAME = re.compile(r"^[a-z0-9_]+$")
 
 

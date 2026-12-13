@@ -16,14 +16,18 @@ from typing import Any
 
 from loguru import logger
 
-from app.xvai.pipeline.context import JobContext, StationState, job_lock
+from app.xvai.pipeline.context import CANCEL_FILE, JobContext, StationState, job_lock
 from app.xvai.pipeline.recipe import RECIPES_DIR, Recipe, load_recipe, validate_inputs
-from app.xvai.pipeline.station import StationError, get_station, load_builtin_stations
+from app.xvai.pipeline.station import StationError, StationPaused, get_station, load_builtin_stations
 
 _EXPR = re.compile(r"\$\{([^}]*)\}")
 _FALSE = {"false", "0", "", "no", "off"}
 
 ProgressFn = Callable[[str, StationState], None]
+
+
+class JobCancelled(Exception):
+    """Khách đã bấm hủy (có file `cancel` trong thư mục job); hoàn credit do bước đồng bộ lo."""
 
 
 def _now() -> str:
@@ -81,6 +85,9 @@ def _run_steps(recipe: Recipe, ctx: JobContext, on_progress: ProgressFn | None) 
     for step in recipe.steps:
         step_id = step.id or step.use
         log = logger.bind(job_id=ctx.job_id, station=step_id)
+        if (ctx.job_dir / CANCEL_FILE).exists():
+            log.info("dừng: khách đã hủy job")
+            raise JobCancelled(ctx.job_id)
         previous = ctx.stations.get(step_id)
         if previous and previous.status in ("done", "skipped"):
             log.info("bỏ qua: đã {} ở lần chạy trước", previous.status)
@@ -99,6 +106,11 @@ def _run_steps(recipe: Recipe, ctx: JobContext, on_progress: ProgressFn | None) 
             _finish(ctx, step_id, state, on_progress)
             log.info("bắt đầu")
             result = func(ctx, params)
+        except StationPaused as pause:
+            state.status, state.notes = "pending", [pause.message_vi]
+            _finish(ctx, step_id, state, on_progress)
+            log.info("dừng chờ người: {}", pause.message_vi)
+            return ctx
         except StationError as err:
             state.status, state.ended_at, state.error = "failed", _now(), err.message_vi
             _finish(ctx, step_id, state, on_progress)

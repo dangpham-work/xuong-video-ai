@@ -19,6 +19,8 @@ inputs:
   - {key: variants, label: "Số phiên bản hook muốn tạo", type: number, default: 3, min: 1, max: 5}
   - {key: duration, label: "Độ dài video mong muốn (giây)", type: number, default: 20, min: 10, max: 60}
   - {key: voice, label: "Giọng đọc", type: text, default: "vieneu:Trúc Ly"}
+  - {key: voice_speed, label: "Tốc độ giọng đọc (0,8 đến 1,3)", type: number, default: 1.0, min: 0.8, max: 1.3}
+  - {key: review_script, label: "Duyệt kịch bản trước khi dựng", type: checkbox, default: false}
   - {key: ai_motion, label: "Cảnh chuyển động AI (tốn thêm credit)", type: checkbox, default: false}
   - {key: ai_label, label: "Gắn nhãn Video có sử dụng AI", type: checkbox, default: false}
   - key: compliance_mode
@@ -35,7 +37,8 @@ steps:
     with: {product: "${inputs.product_name}", price: "${inputs.price}", highlights: "${inputs.highlights}",
            variants: "${inputs.variants}", duration: "${inputs.duration}"}
   - {use: compliance, with: {mode: "${inputs.compliance_mode}"}}
-  - {use: tts, with: {voice: "${inputs.voice}"}}
+  - {use: review, when: "${inputs.review_script}"}
+  - {use: tts, with: {voice: "${inputs.voice}", rate: "${inputs.voice_speed}"}}
   - {use: caption}
   - {use: plan_sales, with: {template: "${inputs.template_style}", price: "${inputs.price}", ai_label: "${inputs.ai_label}"}}
   - {use: render}

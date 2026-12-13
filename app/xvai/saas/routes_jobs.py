@@ -7,14 +7,15 @@ from __future__ import annotations
 
 import unicodedata
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Body, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.xvai import api as xvai_api
-from app.xvai.pipeline.context import UnsafePathError, job_busy
+from app.xvai import voice_clone
+from app.xvai.pipeline.context import CANCEL_FILE, JobBusyError, JobContext, UnsafePathError, job_busy, job_lock
 from app.xvai.saas import credit, job_service, plans
 from app.xvai.saas.deps import current_user, get_db
 from app.xvai.saas.models import CreditLedger, Job, Membership, User, Wallet, Workspace
@@ -107,7 +108,8 @@ def list_jobs(scope: WorkspaceScope = Depends(require_member)):
 def get_job(job_id: str, scope: WorkspaceScope = Depends(require_member)):
     job = scope.get_job(job_id)
     ctx = scope.load_context(job)
-    return {"status": job.status, **xvai_api._public(ctx.to_dict(), ctx.job_dir)}
+    return {"status": job.status, **xvai_api._public(ctx.to_dict(), ctx.job_dir),
+            "cancelled": (ctx.job_dir / CANCEL_FILE).exists()}
 
 
 @router.post("/w/{wid}/jobs/estimate", summary="Ước tính credit trước khi chạy")
@@ -130,29 +132,48 @@ def wallet(scope: WorkspaceScope = Depends(require_member)):
                         "note": r.note, "created_at": r.created_at.isoformat()} for r in rows]}
 
 
+class ResumeRequest(BaseModel):
+    voice: str | None = None  # T6.3: đổi giọng khi trạm đọc giọng lỗi
+
+
 @router.post("/w/{wid}/jobs/{job_id}/resume", summary="Chạy tiếp job từ trạm lỗi (không trừ credit lần hai)")
-def resume_job(job_id: str, scope: WorkspaceScope = Depends(require_member)):
+def resume_job(job_id: str, body: ResumeRequest | None = Body(None), scope: WorkspaceScope = Depends(require_member)):
     job = scope.get_job(job_id)
     ctx = scope.load_context(job)
-    if _settled(scope.db, job):
+    quick_edit = bool(ctx.data.get("quick_edit")) and job.status == "failed"  # T6.2: dựng lại sau sửa nhanh bị lỗi
+    if (_settled(scope.db, job) and not quick_edit) or (ctx.job_dir / CANCEL_FILE).exists():
         raise HTTPException(409, "Job đã kết thúc hoặc đã hủy, không chạy tiếp được")
     if job_busy(ctx.job_dir):
         raise HTTPException(409, "Job đang chạy, chờ xong rồi thử lại")
+    if body and body.voice:
+        if error := voice_clone.choice_error(body.voice, scope.voices_dir):
+            raise HTTPException(422, error)
+        try:
+            with job_lock(ctx.job_dir):
+                fresh = JobContext.load(ctx.job_dir)
+                fresh.inputs["voice"] = body.voice
+                fresh.save()
+        except JobBusyError:
+            raise HTTPException(409, "Job đang chạy, chờ xong rồi thử lại") from None
     job.status = "queued"
     scope.db.commit()
     xvai_api._schedule(ctx.job_dir)
     return {"job_id": ctx.job_id}
 
 
-@router.post("/w/{wid}/jobs/{job_id}/cancel", summary="Hủy job lỗi và hoàn 100% credit")
+@router.post("/w/{wid}/jobs/{job_id}/cancel", summary="Hủy job (đang chờ, đang chạy, chờ duyệt hoặc lỗi) và hoàn 100% credit")
 def cancel_job(job_id: str, scope: WorkspaceScope = Depends(require_member)):
     job = scope.get_job(job_id)
     ctx = scope.load_context(job)
-    if job.status != "failed" or _settled(scope.db, job) or job_busy(ctx.job_dir):
-        raise HTTPException(409, "Chỉ hủy được job đang lỗi")
+    if job.status == "done" or _settled(scope.db, job):
+        raise HTTPException(409, "Video đã xong hoặc đã hủy, không hủy được nữa")
+    (ctx.job_dir / CANCEL_FILE).write_text("1", encoding="utf-8")  # worker thấy thì dừng trước trạm kế
+    if job_busy(ctx.job_dir):  # đang chạy: hoàn credit khi worker dừng (jobs_sync)
+        scope.db.commit()
+        return JSONResponse({"job_id": str(job.id), "status": "cancelling"}, status_code=202)
     credit.settle_job(scope.db, job.id, "system_error", 0)
     scope.db.commit()
-    return {"job_id": str(job.id), "balance": credit.balance_of(scope.db, scope.workspace_id)}
+    return {"job_id": str(job.id), "status": "cancelled", "balance": credit.balance_of(scope.db, scope.workspace_id)}
 
 
 @router.get("/w/{wid}/jobs/{job_id}/files/{name}", summary="Tải file đầu ra")

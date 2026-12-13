@@ -41,7 +41,7 @@ test("san-pham-luu-roi-chon-o-form-tao-video", async ({ page }) => {
   await expect(page.getByLabel("Điểm nổi bật của sản phẩm (mỗi dòng một ý)")).toHaveValue("Vải mát\nKhông xù lông");
   await expect(page.getByRole("list", { name: "Ảnh của sản phẩm" }).getByRole("img")).toHaveCount(1);
   await page.getByLabel("Giá bán & khuyến mãi").fill("149k hôm nay");
-  await page.getByRole("button", { name: "Tạo video" }).click();
+  await page.getByRole("button", { name: "Viết kịch bản" }).click();
   await expect(page).toHaveURL(/\/jobs\/[0-9a-f-]{36}$/);
 
   // Xóa sản phẩm không ảnh hưởng video đã tạo.

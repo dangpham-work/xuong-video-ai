@@ -217,7 +217,7 @@ async def create_job(request: Request, idempotency_key: str | None = Header(None
     try:
         job_id = await job_service.create(scope.db, scope.workspace_id, _job_owner(scope), form,
                                           _root(scope), _root(scope) / VOICES_DIR, limit=_limit(),
-                                          webhook_url=webhook_url)
+                                          webhook_url=webhook_url, allow_review=False)
     except BaseException as exc:
         if rid is not None:
             idempotency.abandon(scope.db, rid)

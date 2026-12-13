@@ -35,7 +35,8 @@ def _stream(job_dir: Path):
             last = mtime
             ctx = JobContext.load(job_dir)
             outcome = outcome_of(ctx)
-            data = {"outcome": outcome, "stations": {k: asdict(v) for k, v in ctx.stations.items()}}
+            data = {"outcome": outcome, "stations": {k: asdict(v) for k, v in ctx.stations.items()},
+                    "review": bool((ctx.data.get("review") or {}).get("waiting"))}
             yield f"data: {json.dumps(data, ensure_ascii=False)}\n\n"
         if outcome is not None or time.monotonic() - started > MAX_SECONDS:
             return

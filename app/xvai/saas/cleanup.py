@@ -66,7 +66,7 @@ def run(db: Session, root: Path, now: datetime | None = None) -> dict:
                 shutil.rmtree(job_dir / "output", ignore_errors=True)
                 report["output_removed"] += 1
     deadline = now - timedelta(hours=int(conf["failed_refund_hours"]))
-    for job in db.scalars(select(Job).where(Job.status == "failed", Job.failure_kind.is_(None),
+    for job in db.scalars(select(Job).where(Job.status.in_(("failed", "review")), Job.failure_kind.is_(None),
                                             Job.created_at < deadline)).all():
         credit.settle_job(db, job.id, "system_error", 0)
         report["refunded"] += 1

@@ -89,3 +89,8 @@ export function promoteAdmin(email: string) {
     env: { ...process.env, XVAI_DATABASE_URL: url.toString().replace("postgresql://", "postgresql+psycopg://") },
   });
 }
+
+/** Tắt duyệt kịch bản (T6.1) để job chạy thẳng tới khi xong, như trước khi có màn duyệt. */
+export async function skipReview(page: Page) {
+  await page.getByLabel("Duyệt kịch bản trước khi dựng").uncheck();
+}

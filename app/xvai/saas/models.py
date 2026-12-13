@@ -165,7 +165,7 @@ class Wallet(Base):
 class Job(Base):
     __tablename__ = "jobs"
     __table_args__ = (
-        CheckConstraint(_in("status", ("queued", "running", "done", "failed")), name="ck_jobs_status"),
+        CheckConstraint(_in("status", ("queued", "running", "review", "done", "failed")), name="ck_jobs_status"),
         CheckConstraint(f"failure_kind IS NULL OR {_in('failure_kind', ('system', 'user'))}",
                         name="ck_jobs_failure_kind"),
         Index("ix_jobs_workspace_created", "workspace_id", "created_at"),

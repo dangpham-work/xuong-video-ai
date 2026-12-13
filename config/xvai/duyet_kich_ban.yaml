@@ -1,0 +1,3 @@
+# Duyệt kịch bản trước khi dựng (Kế hoạch 6, T6.1; Figma khung 06).
+max_rewrites: 3        # số lần bấm "Viết lại cả ba" cho một job (mỗi lần gọi LLM một lần)
+max_body_lines: 6      # khớp giới hạn của trạm script
