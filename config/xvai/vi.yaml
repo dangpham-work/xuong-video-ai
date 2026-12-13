@@ -1,0 +1,13 @@
+# Báo cáo ví (Kế hoạch 6, T6.10; Figma khung 13).
+usage_days_default: 14
+usage_days_max: 90
+timezone: "Asia/Ho_Chi_Minh"   # chia ngày theo giờ Việt Nam
+export_max_rows: 20000
+# Phiếu thu: xác nhận đã nhận tiền, KHÔNG phải hóa đơn giá trị gia tăng (hóa đơn điện tử cần đăng ký với cơ quan thuế).
+# ĐĂNG ĐIỀN: tên người bán, mã số thuế (nếu có), địa chỉ, email hỗ trợ trước khi bán thật.
+receipt:
+  seller_name: "Xưởng Video AI"
+  seller_tax_id: ""
+  seller_address: ""
+  support_email: ""
+  note: "Phiếu thu xác nhận đã nhận tiền, không phải hóa đơn giá trị gia tăng."

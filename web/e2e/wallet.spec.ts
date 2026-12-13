@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { buyPlan, newEmail, promoteAdmin, register, sepayWebhook } from "./helpers";
+import { buyPlan, newEmail, promoteAdmin, register, sepayWebhook, workspaceId } from "./helpers";
 
 async function openTopup(page: import("@playwright/test").Page) {
   await buyPlan(page); // nạp lẻ chỉ mở khi shop có gói
@@ -57,4 +57,20 @@ test("quan-tri-tang-credit-va-khoa-tai-khoan", async ({ page, browser }) => {
   await expect(row.getByRole("button", { name: "Mở khóa" })).toBeVisible();
   await shop.reload();
   await expect(shop.getByText("Tài khoản đang bị khóa, hãy liên hệ quản trị viên")).toBeVisible();
+});
+
+test("bieu-do-csv-va-phieu-thu", async ({ page }) => {
+  await register(page, newEmail("phieuthu"), "Shop Phiếu Thu");
+  await buyPlan(page);
+  const wid = workspaceId(page);
+  await page.goto(`/w/${wid}/vi`);
+  await expect(page.getByRole("region", { name: "Credit đã dùng 14 ngày" })).toContainText("Tổng 0 credit");
+  const csv = await page.request.get(`/api/app/w/${wid}/wallet/export.csv`);
+  expect(csv.status()).toBe(200);
+  expect(await csv.text()).toContain("Nạp credit");
+  await page.getByRole("link", { name: "Xem phiếu thu" }).click();
+  await expect(page.getByRole("heading", { name: "Phiếu thu" })).toBeVisible();
+  await expect(page.getByRole("article").getByText("Shop Phiếu Thu")).toBeVisible();
+  await expect(page.getByText("không phải hóa đơn giá trị gia tăng")).toBeVisible();
+  await expect(page.getByRole("button", { name: "In hoặc lưu PDF" })).toBeVisible();
 });
