@@ -7,12 +7,15 @@ from datetime import datetime
 
 from sqlalchemy import (
     BigInteger,
+    Boolean,
     CheckConstraint,
     DateTime,
     ForeignKey,
     Index,
+    Integer,
     String,
     Text,
+    UniqueConstraint,
     func,
     text,
 )
@@ -97,7 +100,29 @@ class Workspace(Base):
     plan: Mapped[str] = mapped_column(String(16), nullable=False, default="le", server_default="le")
     plan_id: Mapped[str | None] = mapped_column(String(32))  # gói trong goi.yaml (T4.1)
     plan_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Khóa bí mật webhook suy ra từ XVAI_WEBHOOK_SECRET và số phiên bản này; đổi khóa thì tăng số (T5.1).
+    webhook_secret_version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    webhook_rotated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = _now()
+
+
+class ShopProfile(Base):
+    """Hồ sơ shop (T4.3). Tên shop là `workspaces.name`; logo là file `shop/logo.png` của workspace."""
+
+    __tablename__ = "shop_profiles"
+    __table_args__ = (CheckConstraint("accent_color IS NULL OR accent_color ~ '^#[0-9A-F]{6}$'",
+                                      name="ck_shop_profiles_color"),)
+
+    workspace_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("workspaces.id", ondelete="CASCADE"), primary_key=True)
+    industry: Mapped[str | None] = mapped_column(String(60))
+    accent_color: Mapped[str | None] = mapped_column(String(7))
+    cta: Mapped[str | None] = mapped_column(String(80))
+    default_voice: Mapped[str | None] = mapped_column(String(120))
+    default_template: Mapped[str | None] = mapped_column(String(64))
+    has_logo: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(),
+                                                 onupdate=func.now(), nullable=False)
 
 
 class Membership(Base):
@@ -137,6 +162,7 @@ class Job(Base):
     failure_kind: Mapped[str | None] = mapped_column(String(16))
     created_at: Mapped[datetime] = _now()
     finished_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    webhook_url: Mapped[str | None] = mapped_column(Text)  # job tạo qua API đối tác (T5.4)
 
 
 class Voice(Base):
@@ -195,3 +221,82 @@ class CreditLedger(Base):
     payment_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("payments.id", ondelete="SET NULL"))
     note: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = _now()
+
+
+class ApiKey(Base):
+    """Khóa API của đối tác (T5.1). Chỉ lưu SHA-256 của khóa; `hint` để người dùng nhận ra khóa."""
+
+    __tablename__ = "api_keys"
+    __table_args__ = (Index("ix_api_keys_workspace", "workspace_id", "created_at"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"))
+    name: Mapped[str] = mapped_column(String(64), nullable=False)
+    key_hash: Mapped[str] = mapped_column(String(64), nullable=False, unique=True)
+    hint: Mapped[str] = mapped_column(String(32), nullable=False)
+    created_at: Mapped[datetime] = _now()
+    last_used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ApiCallLog(Base):
+    """Một lần gọi `/api/open/v1` đã xác thực (T5.2): chỉ dòng tóm tắt, không lưu thân request hay khóa.
+
+    `path` là mẫu đường dẫn (`/jobs/{job_id}`), không phải đường dẫn thật. Giữ `call_log_days` ngày.
+    """
+
+    __tablename__ = "api_call_logs"
+    __table_args__ = (Index("ix_api_call_logs_workspace", "workspace_id", "created_at"),)
+
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    key_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("api_keys.id", ondelete="SET NULL"))
+    method: Mapped[str] = mapped_column(String(8), nullable=False)
+    path: Mapped[str] = mapped_column(String(128), nullable=False)
+    status: Mapped[int] = mapped_column(Integer, nullable=False)
+    duration_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = _now()
+
+
+class IdempotencyKey(Base):
+    """Kết quả của `POST /jobs` theo `Idempotency-Key` (T5.3): gửi lại cùng khóa thì trả lại kết quả cũ.
+
+    `status_code` rỗng là yêu cầu đầu đang chạy. Chỉ nhớ kết quả thành công; lỗi thì xóa dòng để gửi lại được.
+    """
+
+    __tablename__ = "idempotency_keys"
+    __table_args__ = (UniqueConstraint("workspace_id", "key", name="uq_idempotency_workspace_key"),)
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    key: Mapped[str] = mapped_column(String(128), nullable=False)
+    request_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    status_code: Mapped[int | None] = mapped_column(Integer)
+    response: Mapped[dict | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = _now()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class WebhookDelivery(Base):
+    """Một lần báo job xong hoặc lỗi (hoặc sự kiện thử `ping`) tới `webhook_url` của đối tác (T5.1, T5.4)."""
+
+    __tablename__ = "webhook_deliveries"
+    __table_args__ = (
+        CheckConstraint(_in("status", ("pending", "succeeded", "failed")), name="ck_webhook_deliveries_status"),
+        Index("ix_webhook_deliveries_workspace", "workspace_id", "created_at"),
+    )
+
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    workspace_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False)
+    job_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("jobs.id", ondelete="SET NULL"))
+    event: Mapped[str] = mapped_column(String(32), nullable=False)
+    url: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False, default="pending", server_default="pending")
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+    response_code: Mapped[int | None] = mapped_column(Integer)
+    duration_ms: Mapped[int | None] = mapped_column(Integer)
+    next_attempt_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    payload: Mapped[dict | None] = mapped_column(JSONB)  # thân đã gửi (T5.4); gửi lại dùng đúng thân này
+    created_at: Mapped[datetime] = _now()
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

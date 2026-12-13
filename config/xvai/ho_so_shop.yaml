@@ -1,0 +1,23 @@
+# Hồ sơ shop (Kế hoạch 4, T4.3): logo, màu chính, câu kêu gọi tự áp vào video.
+# Chỉnh ở đây, không sửa code.
+
+# Hộp đặt logo, tính theo tỉ lệ khung (góc trên phải, trên dòng hook).
+# Logo co lại vừa hộp, giữ tỉ lệ; bộ dựng làm tròn kích thước lên số chẵn.
+logo_box: {x: 0.80, y: 0.03, width: 0.14, height: 0.06}
+
+# Màu chữ trên hộp câu kêu gọi và giá khi dùng màu chính của shop.
+# Chữ trắng đọc không rõ (tương phản WCAG dưới min_contrast) thì đổi sang dark_text.
+light_text: "#FFFFFF"
+dark_text: "#111111"
+min_contrast: 4.5
+
+# Giới hạn tải logo. Ảnh được mã hóa lại thành PNG, cạnh dài nhất tối đa max_side px.
+logo_max_mb: 2
+logo_max_side: 512
+logo_formats: ["PNG", "JPEG", "WEBP"]
+
+# Giới hạn ô nhập
+name_max: 120
+industry_max: 60
+cta_max: 80
+industries: ["Thời trang", "Mỹ phẩm", "Đồ gia dụng", "Mẹ và bé", "Thực phẩm", "Điện tử", "Phụ kiện", "Khác"]

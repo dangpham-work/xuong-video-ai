@@ -40,3 +40,8 @@ def test_event_routes_registered():
 
 def test_admin_routes_registered():
     assert "/api/app/admin/overview" in {r.path for r in root_api_router.routes}
+
+
+def test_shop_routes_registered():
+    paths = {r.path for r in root_api_router.routes}
+    assert {"/api/app/w/{wid}/shop", "/api/app/w/{wid}/shop/logo"} <= paths

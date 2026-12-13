@@ -5,9 +5,7 @@ Dùng lại logic của API công thức GĐ1 (`app/xvai/api.py`), chỉ thêm p
 
 from __future__ import annotations
 
-import os
 import unicodedata
-import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
@@ -16,9 +14,8 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.xvai import api as xvai_api
-from app.xvai import voice_clone
 from app.xvai.pipeline.context import UnsafePathError, job_busy
-from app.xvai.saas import credit, plans
+from app.xvai.saas import credit, job_service, plans
 from app.xvai.saas.deps import current_user, get_db
 from app.xvai.saas.models import CreditLedger, Job, Membership, User, Wallet, Workspace
 from app.xvai.saas.scope import WorkspaceScope, require_member
@@ -35,15 +32,14 @@ class EstimateRequest(BaseModel):
     inputs: dict = {}
 
 
-def _hidden() -> set[str]:
-    """Công thức chưa bán, ẩn khỏi khách: `XVAI_HIDDEN_RECIPES=ma_1,ma_2`. Job cũ vẫn xem và chạy tiếp được."""
-    return {x.strip() for x in os.environ.get("XVAI_HIDDEN_RECIPES", "").split(",") if x.strip()}
+_hidden = job_service.hidden_recipes
 
 
 def _recipe_on_sale(recipe_id: str):
-    if recipe_id in _hidden():
-        raise HTTPException(404, "Không có công thức này")
-    return xvai_api._recipe_or_404(recipe_id)
+    try:
+        return job_service.recipe_on_sale(recipe_id)
+    except job_service.RecipeNotFound:
+        raise HTTPException(404, "Không có công thức này") from None
 
 
 def _settled(db: Session, job: Job) -> bool:
@@ -87,29 +83,15 @@ async def create_job(request: Request, scope: WorkspaceScope = Depends(require_m
     if reason := plans.blocked_reason(scope.workspace):
         raise HTTPException(402, reason)
     form = await request.form()
-    recipe = _recipe_on_sale(str(form.get("recipe_id") or ""))
-    job_id = uuid.uuid4()
     try:
-        ctx = await xvai_api.create_job_from_form(form, recipe, scope.jobs_root, job_id=str(job_id))
-    except xvai_api.JobFormError as err:
-        return JSONResponse({"errors": err.errors}, status_code=422)
-    if error := voice_clone.choice_error(str(ctx.inputs.get("voice") or ""), scope.voices_dir):
-        xvai_api._cleanup(ctx.job_dir)
-        return JSONResponse({"errors": {"voice": error}}, status_code=422)
-    try:
-        scope.db.add(Job(id=job_id, workspace_id=scope.workspace_id, user_id=scope.user.id, recipe_id=recipe.id))
-        scope.db.flush()
-        credit.hold(scope.db, scope.workspace_id, job_id, credit.estimate(recipe.id, ctx.inputs))
-        scope.db.commit()
+        job_id = await job_service.create(scope.db, scope.workspace_id, scope.user.id, form,
+                                          scope.jobs_root, scope.voices_dir)
+    except job_service.RecipeNotFound:
+        raise HTTPException(404, "Không có công thức này") from None
+    except job_service.InvalidInput as err:
+        return JSONResponse({"errors": err.fields}, status_code=422)
     except credit.InsufficientCredit as err:
-        scope.db.rollback()
-        xvai_api._cleanup(ctx.job_dir)
         raise HTTPException(402, f"Cần {err.needed} credit, số dư còn {err.balance}. Hãy nạp thêm.") from None
-    except Exception:
-        scope.db.rollback()
-        xvai_api._cleanup(ctx.job_dir)
-        raise
-    xvai_api._schedule(ctx.job_dir)
     return {"job_id": str(job_id)}
 
 

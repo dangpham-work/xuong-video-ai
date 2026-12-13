@@ -60,6 +60,11 @@ class RenderPlan:
     final_cmd: list[str] = field(default_factory=list)
 
 
+def _even(x: float) -> int:
+    """Làm tròn về số chẵn gần nhất (bộ mã hóa yuv420p cần cạnh chẵn), tối thiểu 2."""
+    return max(2, 2 * round(x / 2))
+
+
 def _f(x: float) -> str:
     return f"{x:.3f}"
 
@@ -315,18 +320,34 @@ def build_render_plan(
         "-t", _f(total), *BITEXACT, str(mix_path),
     ]
 
-    # Bước 4: lệnh cuối, chỉ ghép hình, chèn phụ đề, gắn tiếng đã trộn.
+    # Bước 4: lệnh cuối, chỉ ghép hình, đặt logo shop, chèn phụ đề, gắn tiếng đã trộn.
+    logo_inputs: list[str] = []
+    video = "[0:v]"
+    vparts: list[str] = []
+    brand = t.brand
+    if brand is not None and brand.logo is not None:
+        box = brand.logo_box
+        w, h = t.canvas.width, t.canvas.height
+        logo_inputs = ["-i", str(base / brand.logo)]
+        vparts.append(
+            f"[2:v]scale={_even(w * box.width)}:{_even(h * box.height)}:force_original_aspect_ratio=decrease,"
+            f"format=rgba[logo]"
+        )
+        vparts.append(f"{video}[logo]overlay=x={round(w * box.x)}:y={round(h * box.y)}:eof_action=repeat[vlogo]")
+        video = "[vlogo]"
     if ass_path is not None:
-        vgraph = (
-            f"[0:v]ass=filename={escape_filter_path(str(ass_path))}"
+        vparts.append(
+            f"{video}ass=filename={escape_filter_path(str(ass_path))}"
             f":fontsdir={escape_filter_path(str(FONTS_DIR))}[vout]"
         )
     else:
-        vgraph = "[0:v]null[vout]"
+        vparts.append(f"{video}null[vout]")
+    vgraph = ";".join(vparts)
     plan.final_cmd = [
         ffmpeg_bin, "-hide_banner", "-nostdin", "-loglevel", "error", "-y",
         "-f", "concat", "-safe", "0", "-i", str(plan.concat_path),
         "-i", str(mix_path),
+        *logo_inputs,
         "-filter_complex", vgraph,
         "-map", "[vout]", "-map", "1:a",
         *ENCODER_ARGS[encoder], "-threads", "4",

@@ -47,6 +47,7 @@ export function Landing() {
           <nav aria-label="Chính" className="flex items-center gap-5 text-sm font-medium">
             <a href="#gia" className="hidden underline-offset-4 hover:underline sm:inline">Bảng giá</a>
             <a href="#hoi-dap" className="hidden underline-offset-4 hover:underline sm:inline">Hỏi đáp</a>
+            <Link href="/api-docs" className="hidden underline-offset-4 hover:underline sm:inline">Tài liệu API</Link>
             <Link href="/dang-nhap" className="underline-offset-4 hover:underline">Đăng nhập</Link>
           </nav>
         </div>

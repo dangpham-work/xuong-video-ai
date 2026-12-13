@@ -78,6 +78,8 @@ def _collect_media(t: Timeline, base: Path) -> dict[str, MediaInfo]:
     for extra in (t.audio.voice, t.audio.music):
         if extra and not (base / extra).is_file():
             raise RenderError(f"Không tìm thấy file âm thanh: {extra}")
+    if t.brand is not None and t.brand.logo and not (base / t.brand.logo).is_file():
+        raise RenderError(f"Không tìm thấy logo: {t.brand.logo}")
     for src in sources:
         if src in media:
             continue

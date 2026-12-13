@@ -191,3 +191,27 @@ def shops(db, monkeypatch, tmp_path):
 
     Shops.make_admin = make_admin
     return Shops
+
+
+@pytest.fixture
+def api(shops, db):
+    """API đối tác (T5.2): shop A, B có gói Bán chạy và mỗi shop một khóa; `api.key_a`, `api.key_b` là TestClient đã gắn khóa."""
+    from fastapi.testclient import TestClient
+    from sqlalchemy import select
+
+    from app.xvai.saas import api_keys, routes_api_keys, routes_open_api
+    from app.xvai.saas.models import Membership, Workspace
+
+    shops.app.include_router(routes_open_api.router)
+    shops.app.include_router(routes_api_keys.router)
+    for c in (shops.a, shops.b):
+        ws = db.get(Workspace, uuid.UUID(c.wid))
+        ws.plan_id = "tron_goi_ban_chay"
+        owner = db.scalar(select(Membership.user_id).where(Membership.workspace_id == ws.id))
+        _, secret = api_keys.create(db, ws, owner, "Máy chủ")
+        client = TestClient(shops.app)
+        client.headers["Authorization"] = f"Bearer {secret}"
+        client.wid, client.secret = c.wid, secret
+        setattr(shops, "key_a" if c is shops.a else "key_b", client)
+    db.flush()
+    return shops

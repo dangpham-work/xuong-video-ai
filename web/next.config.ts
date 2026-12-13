@@ -18,7 +18,11 @@ const nextConfig: NextConfig = {
     },
   },
   async rewrites() {
-    return [{ source: "/api/app/:path*", destination: `${API_URL}/api/app/:path*` }];
+    return [
+      { source: "/api/app/:path*", destination: `${API_URL}/api/app/:path*` },
+      // API đối tác (T5.2): gọi bằng khóa API, không dùng cookie.
+      { source: "/api/open/:path*", destination: `${API_URL}/api/open/:path*` },
+    ];
   },
 };
 

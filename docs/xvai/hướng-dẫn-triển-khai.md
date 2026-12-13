@@ -65,6 +65,7 @@ XVAI_SMTP_PORT=587
 XVAI_SMTP_USER=<tên đăng nhập SMTP>
 XVAI_SMTP_PASSWORD=<mật khẩu SMTP>
 XVAI_MAIL_FROM="Xưởng Video AI <no-reply@xuongvideo.vn>"
+XVAI_WEBHOOK_SECRET=<chuỗi ngẫu nhiên, tạo bằng: openssl rand -hex 32; đổi là mọi shop phải lấy lại khóa webhook>
 ```
 
 Rồi `chmod 600 .env` (chỉ chủ file đọc được).

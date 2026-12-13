@@ -19,11 +19,11 @@ from pathlib import Path
 
 import yaml
 from loguru import logger
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
-from app.xvai.saas import credit
-from app.xvai.saas.models import Job, Workspace
+from app.xvai.saas import api_keys, credit, idempotency
+from app.xvai.saas.models import ApiCallLog, Job, Workspace
 
 CONFIG_PATH = Path(__file__).resolve().parents[3] / "config" / "xvai" / "luu_tru.yaml"
 
@@ -70,6 +70,10 @@ def run(db: Session, root: Path, now: datetime | None = None) -> dict:
                                             Job.created_at < deadline)).all():
         credit.settle_job(db, job.id, "system_error", 0)
         report["refunded"] += 1
+    # Nhật ký gọi API đối tác (T5.2): chỉ giữ số ngày ghi trong api_doi_tac.yaml.
+    keep_calls = now - timedelta(days=int(api_keys.settings()["call_log_days"]))
+    report["api_calls_removed"] = db.execute(delete(ApiCallLog).where(ApiCallLog.created_at < keep_calls)).rowcount
+    report["idempotency_removed"] = idempotency.purge(db, now)
     db.flush()
     return report
 

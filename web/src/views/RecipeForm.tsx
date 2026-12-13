@@ -7,7 +7,23 @@ import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import { collectInputs, RecipeField } from "@/components/RecipeField";
 import { useSession } from "@/components/Session";
 import { ErrorNote, PrimaryButton } from "@/components/ui";
-import { api, ApiError, type Estimate, type Recipe, type Voices } from "@/lib/api";
+import { api, ApiError, type Estimate, type Recipe, type ShopProfile, type Voices } from "@/lib/api";
+
+/** Ô nhập nhận giá trị mặc định từ hồ sơ shop (T4.3). Vẫn sửa được trên form. */
+const SHOP_DEFAULTS: Record<string, keyof ShopProfile> = { voice: "default_voice", template_style: "default_template" };
+
+function withShopDefaults(r: Recipe, shop: ShopProfile | null): Recipe {
+  if (!shop) return r;
+  return {
+    ...r,
+    inputs: r.inputs.map((i) => {
+      const value = SHOP_DEFAULTS[i.key] ? shop[SHOP_DEFAULTS[i.key]] : null;
+      if (typeof value !== "string" || !value) return i;
+      if (i.type === "select" && !i.options?.includes(value)) return i;
+      return { ...i, default: value };
+    }),
+  };
+}
 
 export function RecipeForm() {
   const { wid, rid } = useParams<{ wid: string; rid: string }>();
@@ -27,8 +43,9 @@ export function RecipeForm() {
     let live = true;
     const noVoices: Voices = { builtin: [], own: [], consent_text: "" };
     // Lấy giọng trước khi hiện form, để ô chọn giọng không đổi dưới tay người dùng.
-    Promise.all([api<Recipe>(`/w/${wid}/recipes/${rid}`), api<Voices>(`/w/${wid}/voices`).catch(() => noVoices)])
-      .then(([r, v]) => { if (live) { setVoices(v); setRecipe(r); } })
+    Promise.all([api<Recipe>(`/w/${wid}/recipes/${rid}`), api<Voices>(`/w/${wid}/voices`).catch(() => noVoices),
+      api<ShopProfile>(`/w/${wid}/shop`).catch(() => null)])
+      .then(([r, v, shop]) => { if (live) { setVoices(v); setRecipe(withShopDefaults(r, shop)); } })
       .catch((err) => live && setError(err instanceof ApiError ? err.message : "Không tải được công thức"));
     return () => { live = false; };
   }, [wid, rid]);

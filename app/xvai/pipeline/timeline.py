@@ -1,8 +1,8 @@
 """Hợp đồng Timeline JSON (phiên bản 1) giữa trạm lập kế hoạch và bộ dựng.
 
 Theo đề bài (`docs/xvai/đề-bài.md`, mục "Timeline JSON"), thêm: `version`,
-`clips[].transition_duration`, `clips[].layout` (+ `src_b`, `in_b`, `out_b`)
-và `audio.loudness_lufs`. File JSON Schema ở `SCHEMA_PATH` sinh từ các model
+`clips[].transition_duration`, `clips[].layout` (+ `src_b`, `in_b`, `out_b`),
+`audio.loudness_lufs` và `brand` (T4.3, không bắt buộc). File JSON Schema ở `SCHEMA_PATH` sinh từ các model
 này bằng `scripts/xvai/export_timeline_schema.py`; test giữ hai bên khớp nhau.
 """
 
@@ -135,12 +135,50 @@ class TextItem(_Model):
         return self
 
 
+HexColor = Annotated[str, Field(pattern=r"^#[0-9A-F]{6}$")]
+
+
+class LogoBox(_Model):
+    """Hộp đặt logo, tính theo tỉ lệ khung; logo co vừa hộp, giữ tỉ lệ."""
+
+    x: Unit
+    y: Unit
+    width: Annotated[float, Field(gt=0, le=1)]
+    height: Annotated[float, Field(gt=0, le=1)]
+
+    @model_validator(mode="after")
+    def _inside(self) -> LogoBox:
+        if self.x + self.width > 1 + 1e-6 or self.y + self.height > 1 + 1e-6:
+            raise ValueError("hộp logo phải nằm trong khung")
+        return self
+
+
+class Brand(_Model):
+    """Nhận diện shop (T4.3): logo và màu hộp chữ của câu kêu gọi, giá."""
+
+    logo: str | None = None
+    logo_box: LogoBox | None = None
+    accent: HexColor | None = None
+    accent_text: HexColor | None = None
+
+    _logo = field_validator("logo")(lambda v: v if v is None else _check_rel_path(v))
+
+    @model_validator(mode="after")
+    def _pairs(self) -> Brand:
+        if (self.logo is None) != (self.logo_box is None):
+            raise ValueError("logo và logo_box phải đi cùng nhau")
+        if (self.accent is None) != (self.accent_text is None):
+            raise ValueError("accent và accent_text phải đi cùng nhau")
+        return self
+
+
 class Timeline(_Model):
     version: Literal[1]
     canvas: Canvas = Field(default_factory=Canvas)
     clips: Annotated[list[Clip], Field(min_length=1)]
     audio: AudioMix = Field(default_factory=AudioMix)
     texts: list[TextItem] = Field(default_factory=list)
+    brand: Brand | None = None
     metadata: dict = Field(default_factory=dict)
 
     @model_validator(mode="after")
