@@ -10,6 +10,9 @@ CALLS: dict[str, int] = {}
 
 @pytest.fixture(autouse=True)
 def fake_stations(monkeypatch):
+    # Nạp trạm thật vào sổ gốc trước khi sao chép: nếu module trạm được import lần đầu trong lúc sổ đang là
+    # bản sao tạm, trạm chỉ đăng ký vào bản sao và mất khỏi sổ gốc cho các test chạy sau.
+    station_mod.load_builtin_stations()
     registry = dict(station_mod._REGISTRY)
     monkeypatch.setattr(station_mod, "_REGISTRY", registry)
     CALLS.clear()

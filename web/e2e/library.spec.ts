@@ -58,5 +58,11 @@ test("tong-quan-chon-clip-mo-form", async ({ page }) => {
   await page.getByRole("link", { name: "Tổng quan" }).click();
   await page.getByLabel("Dán link video của bạn").fill("https://example.com/video.mp4");
   await page.getByRole("button", { name: "Dùng link" }).click();
-  await expect(page.getByLabel("Link video nguồn (tùy chọn, video bạn có quyền dùng)")).toHaveValue("https://example.com/video.mp4");
+  await expect(page.getByLabel("Link video nguồn (video bạn có quyền dùng)")).toHaveValue("https://example.com/video.mp4");
+  // Chỉ link, không thêm clip: vẫn tạo được video (Đăng chốt 13/12/2026).
+  await page.getByLabel("Tên sản phẩm").fill("Áo thun cotton");
+  await page.getByLabel("Điểm nổi bật của sản phẩm (mỗi dòng một ý)").fill("Vải mát");
+  await skipReview(page);
+  await page.getByRole("button", { name: "Tạo video" }).click();
+  await expect(page).toHaveURL(/\/jobs\/[0-9a-f-]{36}$/);
 });

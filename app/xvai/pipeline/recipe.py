@@ -73,6 +73,8 @@ class Recipe(_Model):
     title: str
     description: str = ""
     inputs: list[RecipeInput] = Field(default_factory=list)
+    # Mỗi nhóm: phải điền ít nhất một ô trong nhóm (vd. clip hoặc link video).
+    require_one_of: list[list[str]] = Field(default_factory=list)
     steps: list[RecipeStep] = Field(min_length=1)
 
     @model_validator(mode="after")
@@ -81,6 +83,10 @@ class Recipe(_Model):
             dup = sorted({n for n in names if names.count(n) > 1})
             if dup:
                 raise ValueError(f"{kind} trùng tên: {', '.join(dup)} (đặt 'id' riêng cho từng bước)")
+        keys = {i.key for i in self.inputs}
+        for group in self.require_one_of:
+            if len(group) < 2 or not set(group) <= keys:
+                raise ValueError(f"require_one_of cần ít nhất hai ô có trong công thức: {group}")
         return self
 
 
@@ -161,6 +167,9 @@ def validate_inputs(recipe: Recipe, raw: dict) -> dict:
                 errors[key] = f"Cần xác nhận «{field.label}»"
         except ValueError as err:
             errors[key] = str(err)
+    for group in recipe.require_one_of:
+        if all(_is_empty(raw.get(k)) for k in group) and group[0] not in errors:
+            errors[group[0]] = "Cần " + " hoặc ".join(f"«{fields[k].label}»" for k in group)
     if errors:
         raise RecipeInputError(errors)
     return result

@@ -103,3 +103,52 @@ def test_unknown_input_key_rejected():
     with pytest.raises(RecipeInputError) as e:
         validate_inputs(r, {"product_name": "Áo", "la": 1})
     assert "la" in e.value.errors
+
+
+ONE_OF = """id: x
+title: X
+inputs:
+  - {key: clips, label: "Clip", type: files}
+  - {key: video_links, label: "Link video", type: textarea}
+require_one_of:
+  - [clips, video_links]
+steps:
+  - {use: echo}
+"""
+
+
+def test_require_one_of_accepts_either():
+    from app.xvai.pipeline.recipe import Recipe
+    import yaml
+
+    recipe = Recipe.model_validate(yaml.safe_load(ONE_OF))
+    assert validate_inputs(recipe, {"clips": ["a.mp4"]})["video_links"] is None
+    assert validate_inputs(recipe, {"video_links": "https://vidu.vn/v"})["clips"] == []
+
+
+def test_require_one_of_rejects_both_empty():
+    from app.xvai.pipeline.recipe import Recipe
+    import yaml
+
+    recipe = Recipe.model_validate(yaml.safe_load(ONE_OF))
+    with pytest.raises(RecipeInputError) as err:
+        validate_inputs(recipe, {"video_links": "   "})
+    assert err.value.errors["clips"] == "Cần «Clip» hoặc «Link video»"
+
+
+def test_require_one_of_unknown_key_rejected():
+    from app.xvai.pipeline.recipe import Recipe
+    import yaml
+
+    with pytest.raises(ValueError):
+        Recipe.model_validate(yaml.safe_load(ONE_OF.replace("[clips, video_links]", "[clips, khong_co]")))
+
+
+def test_sales_recipe_accepts_link_only():
+    from app.xvai.pipeline.recipe import load_recipe as load
+
+    recipe = load("ban_hang_tu_clip", Path(__file__).resolve().parents[3] / "recipes")
+    out = validate_inputs(recipe, {"video_links": "https://vidu.vn/v", "product_name": "Áo", "highlights": "Mát"})
+    assert out["clips"] == []
+    with pytest.raises(RecipeInputError):
+        validate_inputs(recipe, {"product_name": "Áo", "highlights": "Mát"})

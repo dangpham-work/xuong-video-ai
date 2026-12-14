@@ -77,7 +77,7 @@ Chi tiết từng thẻ (làm gì, phụ thuộc, "Nhìn thấy ở", ngoài ph�
 
 ## Việc phát sinh
 
-- **12/12/2026 (Kế hoạch 6):** công thức `ban_hang_tu_clip` bắt buộc ô file `clips` kể cả khi có `video_links`. Vì vậy dán link ở trang Tổng quan vẫn phải thêm clip, và MCP chỉ tạo được job bằng công thức nhận link (vd. `cat_livestream`). Muốn cho phép chỉ dùng link thì cần đổi luật kiểm ô nhập (bắt buộc một trong hai ô), việc này Đăng quyết.
+- ~~**12/12/2026 (Kế hoạch 6):** `ban_hang_tu_clip` bắt buộc ô file `clips` kể cả khi có link.~~ **Đã xử lý 13/12/2026** (Đăng chốt, [#73](https://github.com/dangpham-work/xuong-video-ai/pull/73)): công thức cần clip HOẶC link (`require_one_of`), dán link ở Tổng quan và MCP tạo được video không cần clip.
 - **12/12/2026:** `resource/fonts/UTM Kabel KT.ttf` của repo gốc chưa rõ giấy phép dùng thương mại; T6.9 không cho chọn phông này.
 - Repo gốc có code tích hợp riêng cho nhiều dịch vụ tài trợ (`aigei`, `loomloom`, `ofox`, `useapi`, `infistar`, `jalapeno`…). Giai đoạn 0 chỉ dọn link trong README và giao diện; quyết định giữ, ẩn hay xóa phần code ở Giai đoạn 2.
 - **Edge TTS hỏng với giọng tiếng Việt (05/12/2026, từ khoảng 10 giờ):** câu tiếng Việt ≥ khoảng 30 ký tự trả `NoAudioReceived` (cả HoaiMy và NamMinh, có hay không có dấu câu); câu rất ngắn và câu tiếng Anh vẫn đọc được. Lỗi phía dịch vụ, không do chuẩn hóa. Vì vậy kết luận "Edge từ chối số điện thoại viết thành chữ" ở T0.5 có thể sai nguyên nhân; quy tắc giữ nguyên chữ số điện thoại vẫn an toàn, nhưng nên thử lại khi Edge ổn. Chuỗi dự phòng đỡ được; VieNeu nên là giọng mặc định (chờ Đăng chốt).

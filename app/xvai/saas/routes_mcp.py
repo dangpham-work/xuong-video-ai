@@ -36,8 +36,7 @@ TOOLS = [
     {"name": "create_video_job", "title": "Tạo video",
      "description": ("Tạo một job làm video. `inputs` là các ô nhập của công thức (xem list_recipes). "
                      "Video nguồn đưa qua ô `video_links` (mỗi dòng một link, video bạn có quyền dùng); "
-                     "không gửi được file qua MCP, nên công thức có ô file bắt buộc (vd. ban_hang_tu_clip) báo thiếu ô đó; "
-                     "dùng công thức nhận link như cat_livestream. Credit bị giữ ngay, hoàn lại nếu job lỗi do hệ thống."),
+                     "không gửi được file qua MCP; ban_hang_tu_clip và cat_livestream chạy được chỉ bằng link. Credit bị giữ ngay, hoàn lại nếu job lỗi do hệ thống."),
      "inputSchema": {"type": "object", "required": ["recipe_id", "inputs"], "properties": {
          "recipe_id": {"type": "string", "description": "Mã công thức, ví dụ ban_hang_tu_clip"},
          "inputs": {"type": "object", "description": "Ô nhập của công thức, ví dụ {\"product_name\": \"Áo thun\", "
