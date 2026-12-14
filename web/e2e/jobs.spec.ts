@@ -18,7 +18,7 @@ test("tao-job-tu-form-sinh-tu-yaml", async ({ page }) => {
   await openSalesForm(page);
   // Form sinh từ inputs của công thức: đủ 6 kiểu ô.
   await expect(page.getByLabel("Clip hoặc ảnh sản phẩm")).toHaveAttribute("type", "file");
-  await expect(page.getByLabel("Link video nguồn (tùy chọn, video bạn có quyền dùng)")).toBeVisible();
+  await expect(page.getByLabel("Link video nguồn (video bạn có quyền dùng)")).toBeVisible();
   await expect(page.getByLabel("Phong cách dựng")).toBeVisible();
   await expect(page.getByLabel("Số phiên bản hook muốn tạo")).toHaveValue("3");
   await expect(page.getByLabel("Tự động cắt khoảng lặng")).toBeChecked();
